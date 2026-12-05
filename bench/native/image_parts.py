@@ -423,7 +423,6 @@ def go_regular():
     return os.path.join(d.stdout.strip(), "font", "gofont", "ttfs", "Go-Regular.ttf")
 
 
-# A case for native/rust: the operation, its parameters and the input bytes (raw pixels when it encodes or resizes).
 def rust_case(c):
     if PART == "ICC 转换":
         t = c["params"]["to"]

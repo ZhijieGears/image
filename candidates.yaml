@@ -17,11 +17,11 @@ functions:
         - {name: gen2brain/jpegn, project: https://github.com/gen2brain/jpegn, version: v0.7.2, lang: go, license: MIT, roles: [measured], fit: {extras: JPEG 写出（含 jpegli 式的自适应量化）、按 1/2、1/4、1/8 缩小解码, released: "2026-11-30", commits: 93, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 与 arm64 有汇编），没有依赖, vulns: none}, cases: 6/6, ns: [1948193, 1982388], cpu: [2098895, 2115365], alloc: [2378151, 2378152], mem: [17192], chosen: true, note: 用 CatmullRom 色度上采样与 ToRGBA，与 Gear 里一样}
         - {name: image/jpeg, project: https://pkg.go.dev/image/jpeg, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, cases: 3/6, ns: [3050699, 3169620], cpu: [3126631, 3249866], alloc: [633080, 633080], mem: [12176], note: 色度只做最近邻上采样, why: 慢约 60%（3.1–3.4 ms 对 2.0–2.1 ms 一张），色度最近邻上采样使保真度比 libjpeg-turbo 低约 4 dB，6 个用例只过 3 个}
         - {name: libjpeg-turbo, project: https://github.com/libjpeg-turbo/libjpeg-turbo, lang: c, roles: [reference]}
-        - {name: zune-jpeg, project: https://github.com/etemesi254/zune-image, lang: rust}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 6/6, ns: [2517427, 2618411], cpu: [2517224, 2618209], alloc: [25564, 25558], mem: [6529056], note: 原生量：解码后转成 RGBA，与 Go 的候选同样的输出}
-        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 6/6, ns: [2513552, 2674442], cpu: [2918662, 3109748], alloc: [2452, 2452], mem: [6686037], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）}
-        - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java}
-        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
+        - {name: zune-jpeg, project: https://github.com/etemesi254/zune-image, version: 0.5.15, lang: rust, license: MIT OR Apache-2.0 OR Zlib, roles: [measured], fit: {extras: CMYK 与 YCCK、16 位输出, released: "2026-10-19", commits: 751, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: 解成 RGBA}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 6/6, ns: [2517427, 2618411], cpu: [2517224, 2618209], alloc: [25564, 25558], mem: [6529056], note: 原生量：解码后转成 RGBA，与 Go 的候选同样的输出, why: 原生 2.52–2.62 ms 一张，比 jpegn（1.95–1.98 ms）慢约 30%}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 6/6, ns: [2513552, 2674442], cpu: [2918662, 3109748], alloc: [2452, 2452], mem: [6686037], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）, why: 墙钟 2.51–2.67 ms、CPU 2.92–3.11 ms，比 jpegn 慢约 30%；LGPL}
+        - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java, why: Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，编解码用它带的 libvips，读数记在 libvips 那一行}
     - part: JPEG 编码
       status: 进行中
       note: 8 位 RGBA 写成基线 4:2:0 JPEG，质量 1–100，有透明时先铺在背景色上，元数据（EXIF、XMP、ICC）写在 SOI 之后。比较时各候选写同一批图（用例里的 2 张与 bench 里生成的 1920×1280 照片式图，质量 85），解回后按与原图的 PSNR 判；同一质量下的文件大小与 PSNR 记在各候选的 note 里（只量了生成的那张）
@@ -34,16 +34,16 @@ functions:
         new: [gen2brain/jpegli]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {name: image/jpeg, project: https://pkg.go.dev/image/jpeg, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, cases: 3/3, ns: [14441436, 14937617], cpu: [14526187, 15015423], alloc: [355145, 355145], mem: [6856], note: "生成的图：质量 85 写 299170 字节、38.46 dB；质量 60 写 100960 字节、36.92 dB"}
-        - {name: gen2brain/jpegn, project: https://github.com/gen2brain/jpegn, version: v0.7.2, lang: go, license: MIT, roles: [measured], fit: {extras: 按 1/2、1/4、1/8 缩小解码、渐进式写出, released: "2026-11-30", commits: 93, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 与 arm64 有汇编），没有依赖, vulns: none}, cases: 3/3, ns: [2936645, 2995106], cpu: [2956407, 3015875], alloc: [129316, 116872], mem: [6408], note: "生成的图：质量 85 写 299225 字节、38.46 dB；质量 60 写 100996 字节、36.92 dB（与 image/jpeg 同样的量化表）"}
-        - {name: gen2brain/jpegli, project: https://github.com/gen2brain/jpegli, version: v0.4.2, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: 自适应量化、渐进式、XYB 色彩, released: "2026-07-10", commits: 9, license_use: project, deploy: Go 库，进程内；libjxl 的 jpegli 编成 WASM 在 wazero 上跑（arm64 上转成纯 Go），没有 cgo, vulns: none}, cases: 3/3, ns: [14997597, 15751397], cpu: [17107462, 18602133], alloc: [13760800, 13760813], mem: [437464], note: "开自适应量化与优化的哈夫曼表。生成的图：质量 85 写 183299 字节、38.18 dB；质量 60 写 57517 字节、36.94 dB（同一质量下小约 40%）"}
+        - {name: image/jpeg, project: https://pkg.go.dev/image/jpeg, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, cases: 3/3, ns: [14441436, 14937617], cpu: [14526187, 15015423], alloc: [355145, 355145], mem: [6856], note: "生成的图：质量 85 写 299170 字节、38.46 dB；质量 60 写 100960 字节、36.92 dB", why: 同样的量化表与文件大小，慢约 5 倍（14.4–14.9 ms 对 2.94–3.00 ms）}
+        - {name: gen2brain/jpegn, project: https://github.com/gen2brain/jpegn, version: v0.7.2, lang: go, license: MIT, roles: [measured], fit: {extras: 按 1/2、1/4、1/8 缩小解码、渐进式写出, released: "2026-11-30", commits: 93, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 与 arm64 有汇编），没有依赖, vulns: none}, cases: 3/3, ns: [2936645, 2995106], cpu: [2956407, 3015875], alloc: [129316, 116872], mem: [6408], note: "生成的图：质量 85 写 299225 字节、38.46 dB；质量 60 写 100996 字节、36.92 dB（与 image/jpeg 同样的量化表）", chosen: true}
+        - {name: gen2brain/jpegli, project: https://github.com/gen2brain/jpegli, version: v0.4.2, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: 自适应量化、渐进式、XYB 色彩, released: "2026-07-10", commits: 9, license_use: project, deploy: Go 库，进程内；libjxl 的 jpegli 编成 WASM 在 wazero 上跑（arm64 上转成纯 Go），没有 cgo, vulns: none}, cases: 3/3, ns: [14997597, 15751397], cpu: [17107462, 18602133], alloc: [13760800, 13760813], mem: [437464], note: "开自适应量化与优化的哈夫曼表。生成的图：质量 85 写 183299 字节、38.18 dB；质量 60 写 57517 字节、36.94 dB（同一质量下小约 40%）", why: 文件同一质量下小约 40%，但慢约 5 倍（15.0–15.8 ms 对 2.94–3.00 ms），每次分配 13.8 MB；要更小的文件时再比}
         - {name: mozjpeg, project: https://github.com/mozilla/mozjpeg, lang: c, why: C 库，Gear 里只能经 cgo；它比 libjpeg-turbo 多的是网格量化与扫描优化，同一类“更小的文件”由 jpegli 代表来量，C 的写法由 Pillow 与 libvips 带的 libjpeg-turbo 代表}
         - {name: libjpeg-turbo, project: https://github.com/libjpeg-turbo/libjpeg-turbo, lang: c, why: 经 Pillow 13.0.0 与 libvips 8.18.8 量（两者都带它）}
         - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 3/3, ns: [1675070, 1706881], cpu: [1674618, 1705504], alloc: [176354, 176354], mem: [10125205], note: 原生量：照 Gear 先铺背景、再按同一质量写出}
-        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/3, ns: [2691765, 2933914], cpu: [4013386, 4344751], alloc: [102242, 102242], mem: [10032851], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量}
-        - {name: jpeg-encoder, project: https://github.com/vstroebel/jpeg-encoder, lang: rust}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/3, ns: [2691765, 2933914], cpu: [4013386, 4344751], alloc: [102242, 102242], mem: [10032851], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量, why: 墙钟 2.69–2.93 ms、CPU 4.01–4.34 ms，CPU 比 jpegn 多约 40%；LGPL}
+        - {name: jpeg-encoder, project: https://github.com/vstroebel/jpeg-encoder, version: 0.7.1, lang: rust, license: (MIT OR Apache-2.0) AND IJG, roles: [measured], fit: {extras: 渐进式、16 位, released: "2026-07-27", commits: 29, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: 4:2:0，同用例的质量}
         - {name: jpegli, project: https://github.com/google/jpegli, lang: c, why: 经 gen2brain/jpegli 量（它把 jpegli 编成 WASM）}
-        - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java}
+        - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java, why: Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，编解码用它带的 libvips，读数记在 libvips 那一行}
     - part: PNG 编解码
       status: 进行中
@@ -57,15 +57,16 @@ functions:
         new: [gen2brain/pngn]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {name: image/png, project: https://pkg.go.dev/image/png, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, cases: 3/3, ns: [79677141, 84530478], cpu: [80291933, 85342000], alloc: [7200536, 7200536], mem: [26488], note: 默认压缩级别；生成的图写 3302202 字节}
-        - {name: gen2brain/pngn, project: https://github.com/gen2brain/pngn, version: v0.1.3, lang: go, license: MIT, roles: [measured], fit: {extras: APNG 读写, released: "2026-08-25", commits: 17, license_use: project, deploy: Go 库，进程内，纯 Go（amd64、arm64 与 riscv64 有汇编），没有依赖, vulns: none}, cases: 3/3, ns: [58375896, 62579884], cpu: [59012111, 63161333], alloc: [10036560, 9569537], mem: [31968], note: 默认选项；生成的图写 3161924 字节（比 image/png 小约 4%）}
+        - {name: image/png, project: https://pkg.go.dev/image/png, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, cases: 3/3, ns: [79677141, 84530478], cpu: [80291933, 85342000], alloc: [7200536, 7200536], mem: [26488], note: 默认压缩级别；生成的图写 3302202 字节, why: 慢约 35%（80–85 ms 对 58–63 ms），文件大约 4%}
+        - {name: gen2brain/pngn, project: https://github.com/gen2brain/pngn, version: v0.1.3, lang: go, license: MIT, roles: [measured], fit: {extras: APNG 读写, released: "2026-08-25", commits: 17, license_use: project, deploy: Go 库，进程内，纯 Go（amd64、arm64 与 riscv64 有汇编），没有依赖, vulns: none}, cases: 3/3, ns: [58375896, 62579884], cpu: [59012111, 63161333], alloc: [10036560, 9569537], mem: [31968], note: 默认选项；生成的图写 3161924 字节（比 image/png 小约 4%）, chosen: true}
         - {name: libspng, project: https://github.com/randy408/libspng, lang: c, why: 经 libvips 8.18.8 量（它用 libspng 读 PNG）}
         - {name: libpng, project: https://github.com/pnggroup/libpng, lang: c, why: C 库，Gear 里只能经 cgo；C 的写法由 libvips 与 Pillow 代表来量}
-        - {name: PNGJ, project: https://github.com/leonbloy/pngj, lang: java}
+        - {name: PNGJ, project: https://github.com/leonbloy/pngj, lang: java, why: 2019 年后没有提交；Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，编解码用它带的 libvips，读数记在 libvips 那一行}
         - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 3/3, ns: [28761797, 29370829], cpu: [28760624, 29319715], alloc: [46871, 46964], mem: [10139234], note: 原生量：解码转成 RGBA；写出用 zlib 级别 6（与 Go 的默认压缩同级）}
         - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/3, ns: [21671566, 22651536], cpu: [23161469, 24116350], alloc: [1725, 1725], mem: [10010815], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量；写出用 compression 6}
-        - {name: image-rs/png, project: https://github.com/image-rs/image-png, lang: rust}
+        - {name: image-rs/png, project: https://github.com/image-rs/image-png, version: 0.18.1, lang: rust, license: MIT OR Apache-2.0, roles: [measured], fit: {extras: APNG 读写, released: "2026-02-14", commits: 54, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: 读时转成 8 位并加透明通道，写用默认的压缩与自适应滤波}
+        - {name: zune-png, project: https://github.com/etemesi254/zune-image, version: 0.5.2, lang: rust, license: MIT OR Apache-2.0 OR Zlib, roles: [measured], fit: {extras: 16 位输出、APNG 读, released: "2026-03-11", commits: 751, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: 只读不写（写的用例算不过）}
     - part: WebP 解码
       status: 进行中
       note: 有损（VP8，含 ALPH 透明）与无损（VP8L）WebP 解成 8 位 RGBA。比较时用例里有损的按“不比 libwebp 1.5.0 的保真度低 1 dB 以上”判、无损的逐字节；另加一张 bench 里生成的 1920×1280 有损图（vpx 质量 80 写出，PSNR 不低于 30 dB）
@@ -81,11 +82,11 @@ functions:
         - {name: gen2brain/vpx, project: https://github.com/gen2brain/vpx, version: v0.4.1, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: WebP 写出（有损与无损）、动画、VP8 与 VP9 视频, released: "2026-12-02", commits: 87, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 有汇编），没有依赖, vulns: none}, cases: 4/4, ns: [3933186, 4177862], cpu: [6391427, 6848779], alloc: [3114314, 3114308], mem: [40560], chosen: true, note: 有损图用 ToRGBA（它自己的色度上采样），无损图解成 NRGBA}
         - {name: golang.org/x/image/webp, project: https://pkg.go.dev/golang.org/x/image/webp, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, cases: 3/4, ns: [9538122, 10090088], cpu: [9690839, 10224839], alloc: [991006, 991006], mem: [12640], note: 有损图解成 YCbCr，色度最近邻上采样；只读不写, why: 慢约 2.4 倍（9.6–10.3 ms 对 4.0–4.1 ms 一张；CPU 时间慢约 50%，vpx 用了多个核），有损图的保真度比 libwebp 低约 8 dB，4 个用例只过 3 个}
         - {name: libwebp, project: https://chromium.googlesource.com/webm/libwebp, lang: c, roles: [reference]}
-        - {name: image-webp, project: https://github.com/image-rs/image-webp, lang: rust}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 4/4, ns: [6787718, 7561848], cpu: [6786350, 7555452], alloc: [2499525, 2499551], mem: [8739292], note: 原生量：解码后转成 RGBA，与 Go 的候选同样的输出}
-        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 4/4, ns: [8726528, 9286198], cpu: [12112451, 12869516], alloc: [2190, 2190], mem: [6317213], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）}
-        - {name: webp-imageio, project: https://github.com/sejda-pdf/webp-imageio, lang: java}
-        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
+        - {name: image-webp, project: https://github.com/image-rs/image-webp, version: 0.2.5, lang: rust, license: MIT OR Apache-2.0, roles: [measured], fit: {extras: 动画、有损与无损写出, released: "2026-12-02", commits: 16, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: 解成 RGB 或 RGBA}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 4/4, ns: [6787718, 7561848], cpu: [6786350, 7555452], alloc: [2499525, 2499551], mem: [8739292], note: 原生量：解码后转成 RGBA，与 Go 的候选同样的输出, why: 原生 6.79–7.56 ms，比 vpx（3.93–4.18 ms）慢约 75%（vpx 用了约 1.6 个核，CPU 时间相差约 8%）}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 4/4, ns: [8726528, 9286198], cpu: [12112451, 12869516], alloc: [2190, 2190], mem: [6317213], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）, why: 墙钟 8.7–9.3 ms、CPU 12.1–12.9 ms，都约是 vpx 的 2 倍；LGPL}
+        - {name: webp-imageio, project: https://github.com/sejda-pdf/webp-imageio, lang: java, why: 2020 年后没有提交；包着 libwebp，读数记在 Pillow 与 libvips 那两行；Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，编解码用它带的 libvips，读数记在 libvips 那一行}
     - part: WebP 编码
       status: 进行中
       note: 8 位 RGBA 写成有损或无损 WebP，元数据（ICCP、EXIF、XMP）配 VP8X 头写入
@@ -99,16 +100,16 @@ functions:
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
         - {name: gen2brain/vpx, project: https://github.com/gen2brain/vpx, version: v0.4.1, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: 动画、VP8 与 VP9 视频, released: "2026-12-02", commits: 87, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 有汇编），没有依赖, vulns: none}, cases: 3/3, ns: [529938640, 573796428], cpu: [545256667, 586074667], alloc: [141688933, 141688933], mem: [9912], note: "有损与无损都写；生成的图：质量 80 有损、无损写 2093816 字节"}
-        - {name: HugoSmits86/nativewebp, project: https://github.com/HugoSmits86/nativewebp, version: v1.3.0, lang: go, license: MIT, roles: [measured], fit: {extras: 动画, released: "2026-05-10", commits: 3, license_use: project, deploy: Go 库，进程内，纯 Go，没有依赖, vulns: none}, cases: 2/3, ns: [258866705, 275087666], cpu: [263177833, 277341833], alloc: [50041176, 50041176], mem: [11712], note: "只写无损（有损的用例算不过）；生成的图无损写 2339664 字节（比 vpx 大约 12%）"}
+        - {name: HugoSmits86/nativewebp, project: https://github.com/HugoSmits86/nativewebp, version: v1.3.0, lang: go, license: MIT, roles: [measured], fit: {extras: 动画, released: "2026-05-10", commits: 3, license_use: project, deploy: Go 库，进程内，纯 Go，没有依赖, vulns: none}, cases: 2/3, ns: [258866705, 275087666], cpu: [263177833, 277341833], alloc: [50041176, 50041176], mem: [11712], note: "只写无损（有损的用例算不过）；生成的图无损写 2339664 字节（比 vpx 大约 12%）", why: 缺核心功能：只写无损，有损的用例算不过；无损文件比 vpx 大约 12%}
         - {name: libwebp, project: https://chromium.googlesource.com/webm/libwebp, lang: c, why: 经 Pillow 13.0.0 与 libvips 8.18.8 量（两者都带它）}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 3/3, ns: [611009087, 696053917], cpu: [610817175, 695137120], alloc: [1434610, 1434610], mem: [13310616], note: 原生量：quality 与 lossless 同用例，method 用默认的 4}
-        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/3, ns: [539080970, 538013951], cpu: [542969861, 540792188], alloc: [718806, 718806], mem: [10030589], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量}
-        - {name: image-webp, project: https://github.com/image-rs/image-webp, lang: rust}
-        - {name: webp-imageio, project: https://github.com/sejda-pdf/webp-imageio, lang: java, why: Java 的 ImageIO 插件，编码用它带的 libwebp，读数记在 Pillow 与 libvips 那两行}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 3/3, ns: [611009087, 696053917], cpu: [610817175, 695137120], alloc: [1434610, 1434610], mem: [13310616], note: 原生量：quality 与 lossless 同用例，method 用默认的 4, why: 原生 611–696 ms，比 vpx（530–574 ms）慢约 15%}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/3, ns: [539080970, 538013951], cpu: [542969861, 540792188], alloc: [718806, 718806], mem: [10030589], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量, why: 538–539 ms，与 vpx（530–574 ms）相当，性能相当时取进程内的 Go；LGPL}
+        - {name: image-webp, project: https://github.com/image-rs/image-webp, version: 0.2.5, lang: rust, license: MIT OR Apache-2.0, roles: [measured], fit: {extras: 动画, released: "2026-12-02", commits: 16, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: "有损只做简单的编码（没有率失真优化）：生成的图质量 80 写 23948 字节、35.5 dB（libwebp 质量 80 写 99892 字节、37.5 dB；vpx 质量 60 写 20952 字节、36.6 dB）；无损写 2379722 字节，比 vpx 大约 14%"}
+        - {name: webp-imageio, project: https://github.com/sejda-pdf/webp-imageio, lang: java, why: 2020 年后没有提交；包着 libwebp，读数记在 Pillow 与 libvips 那两行；Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，编解码用它带的 libvips，读数记在 libvips 那一行}
     - part: AVIF 编解码
       status: 进行中
-      note: AVIF（AV1 帧，8 与 10 位读入后按 8 位处理）的读写，读时按 irot、imir 转正；写时质量 1–100 或无损，ICC 写进 colr
+      note: AVIF（AV1 帧，8 与 10 位读入后按 8 位处理）的读写，读时按 irot、imir 转正；写时质量 1–100（要无损报 unsupported：只能存 YCbCr），ICC 写进 colr
       refs: [{title: AV1 Image File Format (AVIF) 1.1.0, url: https://aomediacodec.github.io/av1-avif/}, {title: libavif 1.3.0（参照解码器，经 Pillow 12.1.1）}]
       search:
         standard: [libavif]
@@ -118,16 +119,16 @@ functions:
         new: [gen2brain/gav1d]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {name: gen2brain/gav1d, project: https://github.com/gen2brain/gav1d, version: v0.4.1, lang: go, license: BSD-2-Clause, roles: [measured], fit: {extras: AV1 视频解码、10 与 12 位, released: "2026-12-02", commits: 238, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 与 arm64 有汇编），没有依赖；dav1d 与 libaom 的移植，AV1 专利许可随附, vulns: none}, cases: 4/4, ns: [226796173, 236412165], cpu: [227867000, 237751500], alloc: [6676814, 6676810], mem: [32280], note: "解码比特级同 dav1d。生成的图：质量 60 写 32569 字节、37.16 dB；无损选项只用最细的量化，仍按 YCbCr 4:2:0 存，54 dB、最大差 6 级"}
+        - {name: gen2brain/gav1d, project: https://github.com/gen2brain/gav1d, version: v0.4.1, lang: go, license: BSD-2-Clause, roles: [measured], fit: {extras: AV1 视频解码、10 与 12 位, released: "2026-12-02", commits: 238, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 与 arm64 有汇编），没有依赖；dav1d 与 libaom 的移植，AV1 专利许可随附, vulns: none}, cases: 4/4, ns: [226796173, 236412165], cpu: [227867000, 237751500], alloc: [6676814, 6676810], mem: [32280], note: "解码比特级同 dav1d。生成的图：质量 60 写 32569 字节、37.16 dB"}
         - {name: libavif, project: https://github.com/AOMediaCodec/libavif, lang: c, why: 经 Pillow 13.0.0 量（Pillow 带它）}
         - {name: libheif, project: https://github.com/strukturag/libheif, lang: c, why: 经 libvips 8.18.8 量（libvips 读写 AVIF 用它）}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，编解码用它带的 libvips，读数记在 libvips 那一行}
         - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 4/4, ns: [30794441, 33985807], cpu: [171490897, 174955250], alloc: [6818012, 6818124], mem: [10071505], note: 原生量：Pillow 的 AVIF 插件（libavif），quality 同用例，speed 用默认}
-        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/4, ns: [135653748, 134662500], cpu: [1061050481, 1025489292], alloc: [8441, 8441], mem: [6776373], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（libheif 的 AV1）}
-        - {name: ravif, project: https://github.com/kornelski/cavif-rs, lang: rust}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/4, ns: [135653748, 134662500], cpu: [1061050481, 1025489292], alloc: [8441, 8441], mem: [6776373], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（libheif 的 AV1）, why: 4 个用例过 3 个，CPU 1025–1061 ms，约是 gav1d 的 4.5 倍；LGPL}
+        - {name: ravif, project: https://github.com/kornelski/cavif-rs, version: 0.13.0, lang: rust, license: BSD-3-Clause, roles: [measured], fit: {extras: 10 位, released: "2026-01-19", commits: 9, license_use: project, deploy: "Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM；只写不读（rav1e 编码），读要另配 dav1d 或 rav1d", vulns: none}, note: 不带 rav1e 的汇编（要 nasm，WASM 里也没有）、开多线程，speed 6；读的用例算不过}
     - part: HEIC/HEIF 编解码
       status: 进行中
-      note: HEIC（HEVC 帧）的读写，读时转正；写时质量 1–100，ICC、EXIF、XMP 一起写入。HEVC 的专利许可是适配上的问题，见报告
+      note: HEIC（HEVC 帧）的读写，读时转正；写时质量 1–100（要无损报 unsupported：只能存 YCbCr），ICC、EXIF、XMP 一起写入。HEVC 的专利许可是适配上的问题，见报告
       refs: [{title: ISO/IEC 23008-12 HEIF}, {title: ITU-T H.265}, {title: libheif 1.23.6 与 libde265（参照解码器，经 pillow-heif 1.8.1）}]
       search:
         standard: [libheif]
@@ -137,34 +138,67 @@ functions:
         new: [gen2brain/h265]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {name: gen2brain/h265, project: https://github.com/gen2brain/h265, version: v0.3.2, lang: go, license: MIT, roles: [measured], fit: {extras: HEVC 视频编解码、4:2:2 与 4:4:4、10 到 12 位, released: "2026-12-02", commits: 133, license_use: project, deploy: Go 库，进程内，纯 Go（amd64、arm64 与 riscv64 有汇编），没有依赖；HEVC 的专利许可要另取, vulns: none}, cases: 4/4, ns: [469900481, 482614729], cpu: [473497000, 486548750], alloc: [10032800, 10032800], mem: [208568], note: "解码在 JCT-VC 一致性测试上逐字节一致。生成的图：质量 60 写 306530 字节、40.65 dB；无损按 PCM 存 YCbCr 4:2:0，53 dB"}
-        - {name: libheif, project: https://github.com/strukturag/libheif, version: 1.23.7, lang: c, license: LGPL-3.0-or-later, roles: [measured], fit: {extras: AVIF、JPEG 2000 与未压缩的 HEIF、图像序列, released: "2026-10-26", commits: 1165, license_use: none, deploy: C 库，经 cgo 进程内；LGPL，它带的 x265 编码器是 GPL-2.0, vulns: none}, cases: 4/4, ns: [281132208, 271350962], cpu: [1813128528, 1750576497], alloc: [4938514, 4938818], mem: [7128126], note: 经 pillow-heif 1.9.0 量（libheif 1.23.7，写用 x265，读用 libde265）；只当参照}
+        - {name: gen2brain/h265, project: https://github.com/gen2brain/h265, version: v0.3.2, lang: go, license: MIT, roles: [measured], fit: {extras: HEVC 视频编解码、4:2:2 与 4:4:4、10 到 12 位, released: "2026-12-02", commits: 133, license_use: project, deploy: Go 库，进程内，纯 Go（amd64、arm64 与 riscv64 有汇编），没有依赖；HEVC 的专利许可要另取, vulns: none}, cases: 4/4, ns: [469900481, 482614729], cpu: [473497000, 486548750], alloc: [10032800, 10032800], mem: [208568], note: "解码在 JCT-VC 一致性测试上逐字节一致。生成的图：质量 60 写 306530 字节、40.65 dB", chosen: true}
+        - {name: libheif, project: https://github.com/strukturag/libheif, version: 1.23.7, lang: c, license: LGPL-3.0-or-later, roles: [measured], fit: {extras: AVIF、JPEG 2000 与未压缩的 HEIF、图像序列, released: "2026-10-26", commits: 1165, license_use: none, deploy: C 库，经 cgo 进程内；LGPL，它带的 x265 编码器是 GPL-2.0, vulns: none}, cases: 4/4, ns: [281132208, 271350962], cpu: [1813128528, 1750576497], alloc: [4938514, 4938818], mem: [7128126], note: 经 pillow-heif 1.9.0 量（libheif 1.23.7，写用 x265，读用 libde265）；只当参照, why: 墙钟 271–281 ms 比 h265（470–483 ms）快，靠的是多核：CPU 1751–1813 ms，约是 h265 的 3.7 倍；它带的 x265 是 GPL-2.0，只能当参照，不能交付}
         - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [], why: pyvips-binary 8.18.8 带的 libheif 没有 HEVC 的编解码器（读写都报 Unsupported compression），量不了}
         - {name: pillow-heif, project: https://github.com/bigcat88/pillow_heif, lang: python, why: 包着 libheif，读数记在 libheif 那一行}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: 自带的 libvips 只读写 AVIF；HEIC 要另装带 libde265 与 x265 的 libvips（sharp 文档 output 的 heif 一节），与 libheif 那一行同一套}
-        - {name: heic, project: https://crates.io/crates/heic, lang: rust}
+        - {name: heic, project: https://github.com/imazen/heic, lang: rust, license: AGPL-3.0-only OR LicenseRef-Imazen-Commercial, why: AGPL-3.0 或商业许可，不能放进项目也不能当蓝本；只读不写}
     - part: TIFF 编解码
       status: 进行中
       note: 读多页 TIFF（无压缩、LZW、Deflate、PackBits，跳过缩小的子图），每页一张；写成 Deflate 加水平差分预测的多页 TIFF，ICC 与 XMP 写进每页
       refs: [{title: TIFF 6.0 Specification (1992)}, {title: Adobe TIFF Technical Note 1 (1993)}]
+      search:
+        standard: [libtiff]
+        complete: [libtiff]
+        used: [libtiff, golang.org/x/image/tiff]
+        best: {go: [golang.org/x/image/tiff], rust: [image-rs/image-tiff], c_cpp: [libtiff, libvips], python: [Pillow], java: [TwelveMonkeys], javascript: [sharp]}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {own: true, lang: go, uses: [golang.org/x/image/tiff v0.48.0（读）]}
-        - {name: golang.org/x/image/tiff, project: https://pkg.go.dev/golang.org/x/image/tiff, lang: go}
-        - {name: libtiff, project: https://gitlab.com/libtiff/libtiff, lang: c}
+        - {own: true, lang: go, uses: [golang.org/x/image/tiff v0.48.0（读）], note: 读用 x/image/tiff 按页解，写是自己的 Deflate 加水平差分的多页文件}
+        - {name: golang.org/x/image/tiff, project: https://pkg.go.dev/golang.org/x/image/tiff, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, note: 只读第一页、只写一页；自己写的读也用它}
+        - {name: libtiff, project: https://gitlab.com/libtiff/libtiff, lang: c, why: 经 Pillow 13.0.0 量（它带 libtiff 4.7.2）}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, note: 原生量：按页解成 RGBA；写用 tiff_adobe_deflate，多页 save_all}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量；多页写要求每页同样大，大小不同的三页写不成一个文件}
+        - {name: image-rs/image-tiff, project: https://github.com/image-rs/image-tiff, lang: rust}
+        - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java, why: Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，TIFF 用它带的 libvips}
     - part: BMP 编解码
       status: 进行中
       note: 读写未压缩的 24 与 32 位 BMP
       refs: [{title: Microsoft BITMAPINFOHEADER, url: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader}]
+      search:
+        standard: none
+        complete: [Pillow]
+        used: [golang.org/x/image/bmp, Pillow]
+        best: {go: [golang.org/x/image/bmp], rust: [image-rs/image], c_cpp: [libvips], python: [Pillow], java: none, javascript: none}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {name: golang.org/x/image/bmp, project: https://pkg.go.dev/golang.org/x/image/bmp, lang: go}
+        - {name: golang.org/x/image/bmp, project: https://pkg.go.dev/golang.org/x/image/bmp, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, note: 原生量：解成 RGBA；写前铺白底}
+        - {name: libvips, project: https://github.com/libvips/libvips, lang: c, why: pyvips-binary 8.18.8 读写 BMP 都要 ImageMagick（magickload、magicksave），它没有带，量不了；BMP 是未压缩的逐行复制}
+        - {name: image-rs/image, project: https://github.com/image-rs/image, lang: rust, why: 未压缩的 BMP 是逐行复制；Rust 的实现交付要编成 WASM，跨边界再复制整张图，不会比进程内的 Go 快}
     - part: RAW 预览
       status: 进行中
       note: 相机 RAW（DNG、CR2、NEF、ARW、ORF、RW2 等 TIFF 结构的文件）取最大的内嵌 JPEG 预览，按 EXIF 方向转正；不做去马赛克
       refs: [{title: DNG 1.7.1 Specification}, {title: ExifTool 的各厂商标签表, url: https://exiftool.org/TagNames/}]
+      search:
+        standard: [Adobe DNG SDK]
+        complete: [LibRaw]
+        used: [LibRaw, ExifTool]
+        best: {go: none, rust: [rawler], c_cpp: [LibRaw], python: [rawpy], java: none, javascript: none}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: flawed, why: Go 里没有读 RAW 的库；这一部分只按 TIFF 6.0 走 IFD 找最大的内嵌 JPEG（几十微秒，时间花在 JPEG 解码上，由 JPEG 解码那一部分量），别的语言的候选都要 cgo 或单独的服务，许可是 LGPL 或 CDDL}
       candidates:
-        - {own: true, lang: go}
-        - {name: LibRaw, project: https://github.com/LibRaw/LibRaw, lang: c}
-        - {name: rawler, project: https://github.com/dnglab/dnglab, lang: rust}
+        - {own: true, lang: go, chosen: true}
+        - {name: LibRaw, project: https://github.com/LibRaw/LibRaw, version: 0.22.3, lang: c, license: LGPL-2.1-only OR CDDL-1.0, roles: [], why: 取预览只是走 IFD（几十微秒），为它经 cgo 带进 C++ 库或起服务，部署成本明显不相称；LGPL 或 CDDL}
+        - {name: rawler, project: https://github.com/dnglab/dnglab, version: v0.8.0, lang: rust, license: LGPL-2.1-only, roles: [], why: 取预览只是走 IFD（几十微秒），交付要编成 WASM，部署成本明显不相称；LGPL}
+        - {name: Adobe DNG SDK, project: https://helpx.adobe.com/camera-raw/digital-negative.html, lang: c, why: C++ 的参照实现，做完整的 DNG 读写与渲染；取预览只是走 IFD，部署成本明显不相称}
+        - {name: rawpy, project: https://github.com/letmaik/rawpy, lang: python, why: 包着 LibRaw，同 LibRaw 那一行}
+        - {name: ExifTool, project: https://exiftool.org/, lang: perl, why: Perl 程序，要单独起进程或服务；取预览只是走 IFD，部署成本明显不相称}
     - part: SVG 栅格化
       status: 进行中
       note: SVG 栅格化成 RGBA，可按 scale 放大；外部引用不取、脚本不跑、只画 data URL 里的位图，带 DOCTYPE 的报 unsafe；文字一律用 Gear 自带的 Go Regular 排。比较时各候选画同一批文件（用例里的 7 个与 bench 里生成的 1200×800、2000 个对齐像素的矩形，逐像素判），输出尺寸按用例给的
@@ -180,13 +214,13 @@ functions:
       delivery: {candidate: resvg, form: wasm, why: Go 里没有画全 SVG 的实现（oksvg 不画文字与位图，canvas 遇到没有的字体会崩溃）；resvg 嵌进 Go 先用 WASM（gears.md 2.3 节），编成 wasm32-wasip1 的数据文件 resvg.wasm，经 wazero 在进程内跑，构建可复现（data/resvg/build.sh）}
       candidates:
         - {name: resvg, project: https://github.com/linebender/resvg, version: 0.50.0, lang: rust, license: Apache-2.0 OR MIT, roles: [measured], fit: {extras: 滤镜之外的 SVG 1.1 与大部分 SVG 2 静态特性、系统字体, released: "2026-11-11", commits: 121, license_use: project, deploy: Rust 库；Gear 里编成 WASM 数据文件（约 2.7 MB），经 wazero 进程内跑；依赖里 yoke 与 zerofrom 是 Unicode-3.0 许可, vulns: none}, note: 只开 text 与 raster-images 两个特性，字体只给 Go Regular，外部文件一律不解析}
-        - {name: resvg, form: wasm, cases: 8/8, ns: [17669188, 18665654], cpu: [17788609, 18776589], alloc: [488996, 488997], mem: [13502128], note: 经 Gear 自己的 ops.Open 与 resvg 包画，与 Gear 里一样}
-        - {name: srwiley/oksvg, project: https://github.com/srwiley/oksvg, version: v0.0.0-20261205032132-34f653cf59c4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: none, commits: 35, license_use: project, deploy: Go 库，进程内，纯 Go（配 srwiley/rasterx）, vulns: none}, cases: 6/8, ns: [71340286, 73230896], cpu: [72088688, 74072812], alloc: [3317673, 3317673], mem: [76360], note: 不画文字与内嵌的位图}
-        - {name: tdewolff/canvas, project: https://github.com/tdewolff/canvas, version: v0.0.0-20261118111642-891200a8cf2b, lang: go, license: MIT, roles: [measured], fit: {extras: 写出 PDF、SVG、EPS 与 TeX 排版, released: none, commits: 77, license_use: project, deploy: Go 库，进程内，纯 Go；依赖多（tdewolff/font、minify、star-tex 等）, vulns: none}, cases: 5/8, ns: [29960498, 31676996], cpu: [30313375, 31990688], alloc: [1776042, 1776135], mem: [723304], note: 按 sRGB 混色画；文字找不到字体时 ParseSVG 崩溃（bench 里接住算失败），不画内嵌的位图，对齐像素的矩形也有 6 级的差}
-        - {name: librsvg, project: https://gitlab.gnome.org/GNOME/librsvg, version: 2.63.4, lang: rust, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: CSS 选择器更全、系统字体（经 Pango）, released: "2026-10-23", commits: 342, license_use: none, deploy: 带 C 接口的 Rust 库，要 cairo、Pango 与 GLib；LGPL, vulns: none}, cases: 7/8, ns: [4077302, 3989985], cpu: [4291579, 4192663], alloc: [1906, 1906], mem: [2473348], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 的 svgload 量（它静态带的 librsvg，版本没有写出；version 与 fit 是最新发布的）}
+        - {name: resvg, form: wasm, cases: 8/8, ns: [17669188, 18665654], cpu: [17788609, 18776589], alloc: [488996, 488997], mem: [13502128], note: 经 Gear 自己的 ops.Open 与 resvg 包画，与 Gear 里一样, chosen: true}
+        - {name: srwiley/oksvg, project: https://github.com/srwiley/oksvg, version: v0.0.0-20261205032132-34f653cf59c4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: none, commits: 35, license_use: project, deploy: Go 库，进程内，纯 Go（配 srwiley/rasterx）, vulns: none}, cases: 6/8, ns: [71340286, 73230896], cpu: [72088688, 74072812], alloc: [3317673, 3317673], mem: [76360], note: 不画文字与内嵌的位图, why: 8 个用例过 6 个（不画文字与内嵌位图），慢约 4 倍（71–73 ms 对 17.7–18.7 ms）}
+        - {name: tdewolff/canvas, project: https://github.com/tdewolff/canvas, version: v0.0.0-20261118111642-891200a8cf2b, lang: go, license: MIT, roles: [measured], fit: {extras: 写出 PDF、SVG、EPS 与 TeX 排版, released: none, commits: 77, license_use: project, deploy: Go 库，进程内，纯 Go；依赖多（tdewolff/font、minify、star-tex 等）, vulns: none}, cases: 5/8, ns: [29960498, 31676996], cpu: [30313375, 31990688], alloc: [1776042, 1776135], mem: [723304], note: 按 sRGB 混色画；文字找不到字体时 ParseSVG 崩溃（bench 里接住算失败），不画内嵌的位图，对齐像素的矩形也有 6 级的差, why: 8 个用例过 5 个（找不到字体时崩溃、不画内嵌位图），慢约 70%（30–32 ms 对 17.7–18.7 ms）}
+        - {name: librsvg, project: https://gitlab.gnome.org/GNOME/librsvg, version: 2.63.4, lang: rust, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: CSS 选择器更全、系统字体（经 Pango）, released: "2026-10-23", commits: 342, license_use: none, deploy: 带 C 接口的 Rust 库，要 cairo、Pango 与 GLib；LGPL, vulns: none}, cases: 7/8, ns: [4077302, 3989985], cpu: [4291579, 4192663], alloc: [1906, 1906], mem: [2473348], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 的 svgload 量（它静态带的 librsvg，版本没有写出；version 与 fit 是最新发布的）, why: 原生 4.0–4.1 ms 与原生的 resvg 相当；LGPL，要 cairo、Pango 与 GLib，只能经 cgo 或单独的服务，适配不如 resvg}
         - {name: libvips, project: https://github.com/libvips/libvips, lang: c, why: 画 SVG 用的就是 librsvg，读数记在 librsvg 那一行}
-        - {name: CairoSVG, project: https://github.com/Kozea/CairoSVG, lang: python}
-        - {name: Batik, project: https://github.com/apache/xmlgraphics-batik, lang: java}
+        - {name: CairoSVG, project: https://github.com/Kozea/CairoSVG, version: 2.9.1, lang: python, license: LGPL-3.0-or-later, roles: [measured], fit: {extras: 写出 PDF、PS 与 SVG, released: "2026-09-07", commits: 15, license_use: none, deploy: Python 包，要系统的 cairo（cairocffi）；只能单独部署成 Python 服务；LGPL, vulns: none}, note: 原生量：解析树并画到 cairo 的图面上，不写 PNG}
+        - {name: Batik, project: https://github.com/apache/xmlgraphics-batik, lang: java, why: Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: 画 SVG 经它带的 libvips 与 librsvg，读数记在 librsvg 那一行}
   "缩放、裁剪、缩略图、按 EXIF 方向旋转":
     - part: 缩放
@@ -206,74 +240,166 @@ functions:
         - {name: golang.org/x/image/draw, project: https://pkg.go.dev/golang.org/x/image/draw, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: 任意仿射变换, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, cases: 3/10, ns: [8961983, 9269705], cpu: [9088662, 9382650], alloc: [3297027, 3297027], mem: [12496], same: {ns: [29470593, 30611831], cpu: [29924949, 31048444], alloc: [10747824, 10747824], own: {ns: [17258839, 18610344], cpu: [17414758, 18770968], alloc: [1700197, 1700197]}}, note: 没有 lanczos3，用 draw.Kernel 按同一公式补上, why: 10 个用例只过 3 个（不按 Pillow 的方式加宽核与归一化），过的用例上慢约 70%（31 ms 对 18 ms）}
         - {name: disintegration/imaging, project: https://github.com/disintegration/imaging, version: v1.6.2, lang: go, license: MIT, roles: [measured], fit: {extras: 模糊、锐化、调色等滤镜, released: "2019-11-16", commits: 0, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: GHSA-q7pp-wcgr-pffx（解码特制的 TIFF 时崩溃）}, cases: 5/10, ns: [1369782, 1475179], cpu: [12089926, 12449300], alloc: [622525, 622522], mem: [242288], same: {ns: [2634532, 2782933], cpu: [24389226, 25067931], alloc: [1156442, 1156441], own: {ns: [10322365, 10684590], cpu: [10439100, 10816143], alloc: [1047552, 1047552]}}, note: 在非预乘的 NRGBA 上缩放, why: 墙钟时间短是因为用了多个核：CPU 时间是自己写的约 2.3 倍（过的用例上 25.4 ms 对 11.1 ms），10 个用例只过 5 个（半透明图不预乘，结果与 Pillow 不同），有未修的漏洞 GHSA-q7pp-wcgr-pffx，2019 年后没有发布}
         - {name: anthonynsimon/bild, project: https://github.com/anthonynsimon/bild, version: v0.17.1, lang: go, license: MIT, roles: [measured], fit: {extras: 模糊、卷积、直方图等滤镜, released: "2026-09-07", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go；带 cobra 命令行的依赖, vulns: none}, cases: 4/10, ns: [11189902, 12481652], cpu: [97335111, 104503844], alloc: [541157, 541155], mem: [236096], same: {ns: [27752268, 29217241], cpu: [244966700, 252273750], alloc: [1249152, 1249158], own: {ns: [12910440, 13603228], cpu: [13025989, 13767750], alloc: [1292032, 1292032]}}, why: 墙钟时间慢约 2 倍、CPU 时间约 18 倍（过的用例上 249 ms 对 14 ms，它按像素开 goroutine），10 个用例只过 4 个}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured, reference, blueprint], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 10/10, ns: [4041502, 4333348], cpu: [4040467, 4333233], alloc: [4608, 4654], mem: [7258458], note: 原生量；用例按 Pillow 12.1.1 的结果生成，13.0.0 照样全过}
-        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/10, ns: [1208722, 1263142], cpu: [3146675, 3267892], alloc: [2332, 2332], mem: [7374583], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）}
-        - {name: fast_image_resize, project: https://github.com/Cykooz/fast_image_resize, lang: rust}
-        - {name: Thumbnailator, project: https://github.com/coobird/thumbnailator, lang: java}
-        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured, reference, blueprint], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, cases: 10/10, ns: [4041502, 4333348], cpu: [4040467, 4333233], alloc: [4608, 4654], mem: [7258458], note: 原生量；用例按 Pillow 12.1.1 的结果生成，13.0.0 照样全过, why: 原生 4.0–4.3 ms，比自己写的（5.1–5.4 ms）快约 25%；它是重写的蓝本：Python 只能单独部署成服务，每次传整张图；它的 Resample.c 是不带 SIMD 的标量 C，编成 WASM 也在 Go 的同一量级，性能相当时留进程内的 Go}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, cases: 3/10, ns: [1208722, 1263142], cpu: [3146675, 3267892], alloc: [2332, 2332], mem: [7374583], note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）, why: 10 个用例只过 3 个（核与归一化与 Pillow 不同）；墙钟 1.2–1.3 ms、CPU 3.1–3.3 ms；LGPL}
+        - {name: fast_image_resize, project: https://github.com/Cykooz/fast_image_resize, version: 6.2.0, lang: rust, license: MIT OR Apache-2.0, roles: [measured], fit: {extras: 16 位与浮点像素、按 SIMD 分派, released: "2026-11-20", commits: 49, license_use: project, deploy: Rust 库；原生量（bench/native/rust，Rust 1.99.1 release），交付要编成 WASM, vulns: none}, note: 在非预乘的 RGBA 上按它自己的透明度乘除缩放}
+        - {name: Thumbnailator, project: https://github.com/coobird/thumbnailator, lang: java, why: Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，缩放用它带的 libvips，读数记在 libvips 那一行}
     - part: 裁剪与方向
       status: 进行中
       note: 按 EXIF 方向 1–8 转正（与 Pillow 12.1.1 的 ImageOps.exif_transpose 一致），在转正后的画面上裁剪，cover 的裁切位置九选一
       refs: [{title: Exif 3.0 Orientation 标签（0x0112）}]
+      search:
+        standard: none
+        complete: [Pillow]
+        used: [Pillow, disintegration/imaging, libvips]
+        best: {go: [disintegration/imaging], rust: [image-rs/image], c_cpp: [libvips], python: [Pillow], java: [Thumbnailator], javascript: [sharp]}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: cheap, why: 按 Exif 3.0 的方向标签换行列下标、再按矩形截取，几十行；Go 里唯一的库 imaging 2020 年后没有提交、有未修的漏洞 GHSA-q7pp-wcgr-pffx，结果按 Pillow 的 exif_transpose 逐像素对照}
       candidates:
-        - {own: true, lang: go}
-        - {name: disintegration/imaging, project: https://github.com/disintegration/imaging, lang: go}
+        - {own: true, lang: go, chosen: true, note: 生成的 1920×1280 图按方向 6 转正后截 1000×800}
+        - {name: disintegration/imaging, project: https://github.com/disintegration/imaging, version: v1.6.2, lang: go, license: MIT, roles: [], why: 2020 年后没有提交，有未修的漏洞 GHSA-q7pp-wcgr-pffx（解码特制的 TIFF 时崩溃），见缩放那一部分}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, note: 原生量：小图 exif_transpose 加 crop（含解码），生成的图在解好的图上 transpose 加 crop}
+        - {name: image-rs/image, project: https://github.com/image-rs/image, lang: rust, why: 转正与截取是逐像素的复制，按 Exif 方向换下标的写法各家相同；Rust 的实现交付要编成 WASM，跨边界再复制整张图，不会比进程内的 Go 快}
+        - {name: libvips, project: https://github.com/libvips/libvips, lang: c, why: 转正与截取是逐像素的复制；C 的写法由 Pillow 代表来量；LGPL}
+        - {name: Thumbnailator, project: https://github.com/coobird/thumbnailator, lang: java, why: Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，转正与截取用它带的 libvips}
   "压缩到目标大小":
     - part: 压缩到目标大小
       status: 进行中
       note: 在质量区间里二分找不超过 max_bytes 的最高质量（JPEG、WebP、AVIF、HEIC）；最低质量仍超时按 √2 逐步缩小，短边不低于 min_side
       refs: []
+      search:
+        standard: none
+        complete: none
+        used: none
+        best: {go: none, rust: none, c_cpp: none, python: none, java: none, javascript: none}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: cheap, why: 五类里没有找到按字节上限选质量的库（各家编码器只收质量）；在已选的编码器上二分质量、不够再缩小，几十行}
       candidates:
-        - {own: true, lang: go}
+        - {own: true, lang: go, chosen: true, note: 时间花在反复编码上，由各格式的编码部分量}
   "多图拼接、长图":
     - part: 拼接与长图
       status: 进行中
       note: 竖排、横排与网格，可按第一张的宽或高匹配（lanczos3），间距、边距、背景与对齐
       refs: []
+      search:
+        standard: none
+        complete: [libvips]
+        used: [libvips, Pillow]
+        best: {go: none, rust: none, c_cpp: [libvips], python: [Pillow], java: none, javascript: [sharp]}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: cheap, why: Go 里没有拼图的库；在画布上逐张粘贴，几十行，时间花在缩放与编码上（由缩放与各格式的编码部分量）}
       candidates:
-        - {own: true, lang: go}
+        - {own: true, lang: go, chosen: true}
+        - {name: libvips, project: https://github.com/libvips/libvips, lang: c, why: arrayjoin 也是逐张粘贴，时间在缩放与编码上（缩放部分已量 libvips）；LGPL}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python, why: Image.paste 是逐张粘贴，时间在缩放与编码上（缩放部分已量 Pillow）}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，拼接用它带的 libvips}
   "EXIF、XMP 的读写与清除":
     - part: EXIF 读写
       status: 进行中
       note: 读出 IFD0、Exif、GPS、互操作与 IFD1 的全部标签（Exif 3.0 与 TIFF 6.0 的名字，GPS 换算成十进制度），改写与删除标签后重建指针；JPEG、PNG、WebP 只改元数据、不动像素
       refs: [{title: CIPA DC-008 Exif 3.0}, {title: TIFF 6.0 Specification (1992)}]
+      search:
+        standard: none
+        complete: [ExifTool, exiv2]
+        used: [ExifTool, exiv2, rwcarlsen/goexif]
+        best: {go: [dsoprea/go-exif, evanoberholster/imagemeta, rwcarlsen/goexif], rust: [kamadak-exif, little_exif], c_cpp: [exiv2], python: [piexif], java: [metadata-extractor], javascript: [exifr]}
+        new: [evanoberholster/imagemeta]
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: flawed, why: Go 里能写 EXIF 的只有 dsoprea/go-exif，2023 年 8 月后没有提交；别的只读；改写要按 Exif 3.0 重建 IFD 与偏移，读写放在同一份代码里，用例按 Pillow 的读法对照}
       candidates:
-        - {own: true, lang: go}
-        - {name: rwcarlsen/goexif, project: https://github.com/rwcarlsen/goexif, lang: go}
-        - {name: dsoprea/go-exif, project: https://github.com/dsoprea/go-exif, lang: go}
-        - {name: evanoberholster/imagemeta, project: https://github.com/evanoberholster/imagemeta, lang: go}
-        - {name: ExifTool, project: https://exiftool.org/, lang: perl}
-        - {name: exiv2, project: https://github.com/Exiv2/exiv2, lang: c}
+        - {own: true, lang: go, chosen: true}
+        - {name: rwcarlsen/goexif, project: https://github.com/rwcarlsen/goexif, lang: go, license: BSD-2-Clause, why: 只读不写；2019 年 4 月后没有提交}
+        - {name: dsoprea/go-exif, project: https://github.com/dsoprea/go-exif, version: v3.0.1, lang: go, license: MIT, why: 2023 年 8 月后没有提交（停止维护）}
+        - {name: evanoberholster/imagemeta, project: https://github.com/evanoberholster/imagemeta, version: v1.1.0, lang: go, license: MIT, why: 只读不写（README 只有 Decode 接口），缺改写与删除标签}
+        - {name: ExifTool, project: https://exiftool.org/, lang: perl, why: Perl 程序，要单独起进程或服务，每次调用起一次 Perl；GPL 或 Artistic 许可}
+        - {name: exiv2, project: https://github.com/Exiv2/exiv2, lang: c, license: GPL-2.0-or-later, why: GPL，不能用}
+        - {name: kamadak-exif, project: https://github.com/kamadak/exif-rs, lang: rust}
+        - {name: little_exif, project: https://github.com/TechnikTobi/little_exif, lang: rust}
+        - {name: piexif, project: https://github.com/hMatoba/Piexif, lang: python, why: 2019 年后没有发布；纯 Python 逐字节处理，要单独的 Python 服务}
+        - {name: metadata-extractor, project: https://github.com/drewnoakes/metadata-extractor, lang: java, why: 只读不写；Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
+        - {name: exifr, project: https://github.com/MikeKovarik/exifr, lang: javascript, why: 只读不写}
     - part: XMP 读写
       status: 进行中
       note: 读出与整体替换 XMP 包（JPEG APP1、PNG iTXt、WebP XMP 块、TIFF 700 号标签、HEIF 的 mime 项）；JPEG 里超过 64 KiB 的包报 metadata，不写扩展 XMP
       refs: [{title: ISO 16684-1 XMP}, {title: Adobe XMP Specification Part 3 (2020)}]
+      search:
+        standard: [Adobe XMP Toolkit SDK]
+        complete: [Adobe XMP Toolkit SDK, ExifTool]
+        used: [Adobe XMP Toolkit SDK, exiv2, ExifTool]
+        best: {go: [trimmer-io/go-xmp], rust: [xmp_toolkit], c_cpp: [Adobe XMP Toolkit SDK, exiv2], python: [python-xmp-toolkit], java: [Adobe XMPCore], javascript: none}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: cheap, why: 取出与替换包是按 JPEG、PNG、WebP、TIFF、HEIF 的容器找段，与 EXIF 读写、元数据清除共用容器代码；找到的库都是解析 RDF 的}
       candidates:
-        - {own: true, lang: go}
-        - {name: trimmer-io/go-xmp, project: https://github.com/trimmer-io/go-xmp, lang: go}
+        - {own: true, lang: go, chosen: true}
+        - {name: trimmer-io/go-xmp, project: https://github.com/trimmer-io/go-xmp, version: v1.0.0, lang: go, license: Apache-2.0, why: 2021 年 11 月后没有提交；这一部分只按容器取出与整体替换 XMP 包的字节，不解析 RDF；它是解析与编辑 RDF 的库，比的不是同一件事}
+        - {name: Adobe XMP Toolkit SDK, project: https://github.com/adobe/XMP-Toolkit-SDK, lang: c, why: C++；这一部分只按容器取出与整体替换 XMP 包的字节，不解析 RDF；它是解析与编辑 RDF 的库，比的不是同一件事}
+        - {name: ExifTool, project: https://exiftool.org/, lang: perl, why: Perl 程序，要单独起进程或服务}
+        - {name: exiv2, project: https://github.com/Exiv2/exiv2, lang: c, license: GPL-2.0-or-later, why: GPL，不能用}
+        - {name: xmp_toolkit, project: https://github.com/adobe/xmp-toolkit-rs, lang: rust, why: 包着 Adobe XMP Toolkit SDK；这一部分只按容器取出与整体替换 XMP 包的字节，不解析 RDF；它是解析与编辑 RDF 的库，比的不是同一件事}
+        - {name: python-xmp-toolkit, project: https://github.com/python-xmp-toolkit/python-xmp-toolkit, lang: python, why: 包着 Exempi；这一部分只按容器取出与整体替换 XMP 包的字节，不解析 RDF；它是解析与编辑 RDF 的库，比的不是同一件事}
+        - {name: Adobe XMPCore, project: https://github.com/adobe/XMP-Toolkit-SDK, lang: java, why: 这一部分只按容器取出与整体替换 XMP 包的字节，不解析 RDF；它是解析与编辑 RDF 的库，比的不是同一件事；Java 库，Gear 里只能单独起一个 JVM 服务，经契约每次传整张图（gears.md 2.3 节：部署成本明显不相称），不跑 JVM}
     - part: 元数据清除
       status: 进行中
       note: 去掉 EXIF（含 GPS 与缩略图）、XMP、IPTC、注释与文本块，可留 ICC 与方向；JPEG、PNG、WebP 不重新编码，别的格式重写像素
       refs: [{title: CIPA DC-008 Exif 3.0}, {title: ISO/IEC 15948 第 11 节}]
+      search:
+        standard: none
+        complete: [ExifTool]
+        used: [ExifTool, exiv2, jpegtran]
+        best: {go: none, rust: none, c_cpp: [exiv2, jpegtran], python: none, java: none, javascript: none}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      rewrite: {condition: cheap, why: 按容器丢掉段与块，与 EXIF 读写共用容器代码；Go 里没有只删元数据、不重新编码的库}
       candidates:
-        - {own: true, lang: go}
+        - {own: true, lang: go, chosen: true}
+        - {name: ExifTool, project: https://exiftool.org/, lang: perl, why: Perl 程序，要单独起进程或服务}
+        - {name: exiv2, project: https://github.com/Exiv2/exiv2, lang: c, license: GPL-2.0-or-later, why: GPL，不能用}
+        - {name: jpegtran, project: https://github.com/libjpeg-turbo/libjpeg-turbo, lang: c, why: 命令行工具，只做 JPEG（-copy none）；要单独起进程}
   "颜色空间与 ICC 转换":
     - part: ICC 转换
       status: 进行中
       note: 按嵌入的 ICC（没有时按 sRGB，CMYK 没有时按简单换算）转到 sRGB、Display P3、Adobe RGB、灰度或给定的 ICC，四种渲染意图与黑点补偿，结果嵌入目标 ICC
       refs: [{title: ISO 15076-1:2010 / ICC.1:2022}, {title: Little CMS 2.20, url: https://github.com/mm2/Little-CMS}]
       data: [lcms2]
+      search:
+        standard: [iccDEV]
+        complete: [Little CMS]
+        used: [Little CMS]
+        best: {go: [mandykoh/prism], rust: [moxcms, qcms], c_cpp: [Little CMS], python: [Pillow], java: none, javascript: none}
+        new: [moxcms]
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
-        - {name: Little CMS, project: https://github.com/mm2/Little-CMS, lang: c}
-        - {name: mandykoh/prism, project: https://github.com/mandykoh/prism, lang: go}
-        - {name: moxcms, project: https://github.com/awxkee/moxcms, lang: rust}
+        - {name: Little CMS, project: https://github.com/mm2/Little-CMS, version: "2.20", lang: c, license: MIT, roles: [measured, reference], fit: {extras: 命名色、设备链接与 iccMAX 之外的全部 v2、v4 特性, released: "2026-10-31", commits: 178, license_use: project, deploy: C 库；Gear 里编成 WASM 数据文件 lcms2.wasm（约 270 KB），经 wazero 进程内跑, vulns: none}, note: 原生读数经 Pillow 13.0.0 的 ImageCms（它带 Little CMS 2.19），每次调用建一次变换，与 Gear 一样}
+        - {name: mandykoh/prism, project: https://github.com/mandykoh/prism, version: v0.35.3, lang: go, license: MIT, why: 缺核心功能：README 写明还不能按任意 ICC 转换、没有渲染意图、没有 CMYK}
+        - {name: moxcms, project: https://github.com/awxkee/moxcms, version: 0.9.2, lang: rust, license: BSD-3-Clause, roles: [measured], fit: {extras: 16 位与浮点、CICP, released: "2026-11-07", commits: 168, license_use: project, deploy: Rust 库；原生量（bench/native/rust），交付要编成 WASM, vulns: none}, note: 8 位 RGBA 变换，相对比色意图，每次调用建一次变换}
         - {name: qcms, project: https://github.com/FirefoxGraphics/qcms, lang: rust}
+        - {name: Little CMS, form: wasm, note: 经 Gear 的 lcms 包，每次调用建一次变换}
+        - {name: iccDEV, project: https://github.com/InternationalColorConsortium/iccDEV, lang: c, why: ICC 的参照实现（C++，原 DemoIccMAX），为验证规范而写、不为速度；Little CMS 已当参照与实测}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python, why: ImageCms 包着 Little CMS 2.19，读数记在 Little CMS 那一行}
   "可见水印叠加":
     - part: 文字与图片水印
       status: 进行中
       note: 文字（go-text 排版，按书写方向与文字分段，可描边）或图片水印，九宫格位置或平铺，旋转、透明度与边距
       refs: [{title: "Unicode UAX #24 Script Property"}, {title: OpenType 1.9.1}]
+      search:
+        standard: none
+        complete: [ImageMagick]
+        used: [ImageMagick, libvips, Pillow]
+        best: {go: [fogleman/gg], rust: [imageproc], c_cpp: [libvips, ImageMagick], python: [Pillow], java: none, javascript: [sharp]}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
         - {own: true, lang: go, uses: [github.com/go-text/typesetting v0.3.5, golang.org/x/image/vector v0.48.0]}
-        - {name: fogleman/gg, project: https://github.com/fogleman/gg, lang: go}
+        - {name: fogleman/gg, project: https://github.com/fogleman/gg, version: v1.3.0, lang: go, license: MIT, why: 2021 年 9 月后没有提交，最后一次发布在 2019 年；排版只按字体逐字放，不分书写方向与文字}
         - {name: libvips, project: https://github.com/libvips/libvips, lang: c}
+
+        - {name: ImageMagick, project: https://github.com/ImageMagick/ImageMagick, lang: c, why: 一整套带几十个委托库的 C 程序，Gear 里只能经 cgo 或单独的服务，部署成本明显不相称}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python}
+        - {name: imageproc, project: https://github.com/image-rs/imageproc, lang: rust}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript, why: Node.js 包，叠加用它带的 libvips}

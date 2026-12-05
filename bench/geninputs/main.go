@@ -57,7 +57,6 @@ func main() {
 	}
 }
 
-// profiles adds the Gear's built-in ICC profiles, which lcms2.wasm makes, as <name>.icc.
 func profiles(files map[string][]byte) error {
 	dir, err := datadir.Install()
 	if err != nil {

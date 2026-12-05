@@ -192,7 +192,6 @@ func srgbEncode(v float64) uint8 {
 	return clamp(255 * (1.055*math.Pow(v, 1/2.4) - 0.055))
 }
 
-// ColorRef is the opaque m converted to "display-p3", "adobe-rgb" or "gray", as a PNG in base64.
 func ColorRef(m *image.RGBA, to string) string {
 	toXYZ := rgbMatrix(srgbPrimaries)
 	out := image.NewRGBA(m.Rect)

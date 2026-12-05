@@ -73,7 +73,6 @@ func OwnOrient(k map[string]any) any {
 	return m
 }
 
-// pagesOf decodes the pages a case asks for: all, or params.pages counted from 1.
 func pagesOf(k map[string]any) []image.Image {
 	s, p := ops.Open(data(k), ops.Env{Limits: ops.DefaultLimits()})
 	if p != nil {
@@ -106,7 +105,6 @@ func outputFormat(k map[string]any) string {
 	return f
 }
 
-// pageCheck compares decoded pages with the case's images, or the first page of a written file with the first.
 func pageCheck(got any, k map[string]any) bool {
 	ws, _ := k["images"].([]any)
 	if w, ok := k["image"]; ok {
@@ -139,7 +137,6 @@ func pageCheck(got any, k map[string]any) bool {
 	return false
 }
 
-// pageRun decodes the case's pages and writes them with enc when the case's output is the part's format.
 func pageRun(format string, dec func(k map[string]any) []image.Image, enc func([]*image.RGBA) []byte) func(map[string]any) any {
 	return func(k map[string]any) any {
 		var pages []image.Image
@@ -204,7 +201,6 @@ var tiffCodec = Part{
 	},
 }
 
-// XTIFF decodes with golang.org/x/image/tiff, which reads the first page only.
 func XTIFF(k map[string]any) []image.Image {
 	if k["input"] != "tiff" && k["bytes"] == nil {
 		return pagesOf(k)
@@ -263,13 +259,13 @@ var colorEngine = sync.OnceValues(func() (*ops.Color, error) {
 var targets = map[string]int{"display-p3": lcms.DisplayP3, "adobe-rgb": lcms.AdobeRGB, "gray": lcms.Gray}
 
 var iccConvert = Part{
-	Name:   "ICC 转换",
-	File:   "convertColor.json",
+	Name: "ICC 转换",
+	File: "convertColor.json",
 	Select: func(c map[string]any) bool {
 		_, ok := targets[toOf(c)]
 		return ok && c["input"] == "png" && c["valid"] == true
 	},
-	Input:  []string{"value"},
+	Input: []string{"value"},
 	Generate: func() []map[string]any {
 		src := inputs.Source()
 		var out []map[string]any

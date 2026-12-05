@@ -59,10 +59,11 @@ fn raw(w: u32, h: u32, ch: u8, pix: Vec<u8>) -> Vec<u8> {
 
 fn cpu_ns() -> u128 {
     let mut ts = libc_timespec { tv_sec: 0, tv_nsec: 0 };
-    // CLOCK_PROCESS_CPUTIME_ID is 2 on Linux (linux/time.h).
-    unsafe { clock_gettime(2, &mut ts) };
+    unsafe { clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &mut ts) };
     ts.tv_sec as u128 * 1_000_000_000 + ts.tv_nsec as u128
 }
+
+const CLOCK_PROCESS_CPUTIME_ID: i32 = 2;
 
 #[repr(C)]
 struct libc_timespec {
