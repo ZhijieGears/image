@@ -14,6 +14,6 @@ import (
 func main() {
 	bench.Footprint(func() []image.Image { return []image.Image{inputs.Source()} }, func(m image.Image) {
 		var b bytes.Buffer
-		_ = jpegn.Encode(&b, m, &jpegn.EncodeOptions{Quality: 85})
+		_ = jpegn.Encode(&b, m, &jpegn.EncodeOptions{Quality: 85, Subsampling: jpegn.Subsample420})
 	})
 }

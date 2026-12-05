@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/jpeg"
 	"image/png"
 	"math"
 	"slices"
 
 	"github.com/gen2brain/gav1d/avif"
 	"github.com/gen2brain/h265/heic"
+	"github.com/gen2brain/jpegn"
 	"github.com/gen2brain/vpx/webp"
 	"golang.org/x/image/bmp"
 
@@ -73,16 +73,24 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		if !Opaque(m) {
 			Flatten(m, o.Background)
 		}
-		if err := jpeg.Encode(&buf, m, &jpeg.Options{Quality: o.Quality}); err != nil {
-			return nil, nil, err
-		}
 		meta, p := jpegMetaSegments(o.Embed)
 		if p != nil {
 			return nil, p, nil
 		}
+		if err := jpegn.Encode(&buf, m, &jpegn.EncodeOptions{Quality: o.Quality, Subsampling: jpegn.Subsample420}); err != nil {
+			return nil, nil, err
+		}
 		b := buf.Bytes()
+		if len(meta) == 0 {
+			return b, nil, nil
+		}
+		// Exif 3.0 section 4.5.4 puts APP1 right after SOI, in place of the JFIF APP0 segment jpegn v0.7.2 writes there.
+		rest := b[2:]
+		if len(rest) >= 4 && rest[0] == 0xFF && rest[1] == 0xE0 {
+			rest = rest[2+(int(rest[2])<<8|int(rest[3])):]
+		}
 		out := append([]byte{0xFF, mSOI}, meta...)
-		return append(out, b[2:]...), nil, nil
+		return append(out, rest...), nil, nil
 	case gen.OutputFormatPNG:
 		if err := (&png.Encoder{CompressionLevel: png.DefaultCompression}).Encode(&buf, Unpremultiply(m)); err != nil {
 			return nil, nil, err

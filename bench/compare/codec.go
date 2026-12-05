@@ -177,7 +177,7 @@ var jpegEncode = Part{
 			return jpeg.Encode(b, m, &jpeg.Options{Quality: q})
 		})}},
 		{"gen2brain/jpegn", "jpegn-enc", codec{enc: encodeWith(func(b *bytes.Buffer, m image.Image, q int, _ bool) error {
-			return jpegn.Encode(b, m, &jpegn.EncodeOptions{Quality: q})
+			return jpegn.Encode(b, m, &jpegn.EncodeOptions{Quality: q, Subsampling: jpegn.Subsample420})
 		})}},
 		{"gen2brain/jpegli", "jpegli", codec{enc: encodeWith(func(b *bytes.Buffer, m image.Image, q int, _ bool) error {
 			return jpegli.Encode(b, m, &jpegli.EncodingOptions{Quality: q, OptimizeCoding: true, AdaptiveQuantization: true})

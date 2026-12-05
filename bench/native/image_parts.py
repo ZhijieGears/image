@@ -133,7 +133,7 @@ def encode_case(g, quality, lossless):
         w["max_diff"] = 0
     else:
         w["min_psnr"] = 30.0
-    return {"bytes": g["source.png"], "input": "png", "params": {"output": {"quality": quality, "lossless": lossless}}, "image": w}
+    return {"bytes": g["source.png"], "params": {"output": {"quality": quality, "lossless": lossless}}, "image": w}
 
 
 def decode_case(g, name):
@@ -175,7 +175,9 @@ def source_of(c):
     jpeg = CODECS[PART] == "jpeg"
     if CANDIDATE == "pillow":
         im = Image.open(io.BytesIO(data(c))).convert("RGBA")
-        if jpeg:
+        if im.getextrema()[3][0] == 255:
+            im = im.convert("RGB")
+        elif jpeg:
             bg = Image.new("RGBA", im.size, tuple(background(c)) + (255,))
             im = Image.alpha_composite(bg, im).convert("RGB")
         im.load()
@@ -209,7 +211,7 @@ def codec_run(c):
     if fmt == "jpeg":
         return im.jpegsave_buffer(Q=q)
     if fmt == "png":
-        return im.pngsave_buffer(compression=6)
+        return im.pngsave_buffer(compression=6, filter="all")
     if fmt == "webp":
         return im.webpsave_buffer(Q=q or 75, lossless=lossless)
     return im.heifsave_buffer(Q=q or 50, lossless=lossless, compression="av1" if fmt == "avif" else "hevc")
