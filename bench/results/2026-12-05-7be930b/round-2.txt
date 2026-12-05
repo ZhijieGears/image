@@ -1,0 +1,81 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 7be930b; 2026-12-05T19:49:49Z
+# parts: JPEG 解码, WebP 解码, 缩放; load: false; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/image/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/JPEG_解码/c0-12          	      96	   2378153 B/value	         8.868 allocs/value	   2215220 cpu-ns/value	   2084762 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	      96	   2378131 B/value	         8.852 allocs/value	   2189085 cpu-ns/value	   2061161 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	     100	   2378151 B/value	         8.860 allocs/value	   2183180 cpu-ns/value	   2054778 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	     100	   2378121 B/value	         8.838 allocs/value	   2271643 cpu-ns/value	   2140433 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	      92	   2378154 B/value	         8.862 allocs/value	   2270652 cpu-ns/value	   2136502 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      60	    633080 B/value	         8.169 allocs/value	   3327897 cpu-ns/value	   3253162 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      64	    633080 B/value	         8.167 allocs/value	   3315414 cpu-ns/value	   3239845 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      63	    633080 B/value	         8.167 allocs/value	   3462921 cpu-ns/value	   3387970 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      61	    633080 B/value	         8.169 allocs/value	   3551503 cpu-ns/value	   3492991 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      58	    633081 B/value	         8.178 allocs/value	   3432491 cpu-ns/value	   3358570 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      62	   3114368 B/value	        18.05 allocs/value	   6764827 cpu-ns/value	   4193389 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      64	   3114359 B/value	        18.02 allocs/value	   6670477 cpu-ns/value	   4093521 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      70	   3132856 B/value	        18.16 allocs/value	   6745086 cpu-ns/value	   4197157 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      62	   3135220 B/value	        18.17 allocs/value	   6607931 cpu-ns/value	   4090691 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      70	   3132849 B/value	        18.17 allocs/value	   6816164 cpu-ns/value	   4145134 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      27	    991006 B/value	        42.25 allocs/value	  10438241 cpu-ns/value	  10292412 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      26	    991006 B/value	        42.25 allocs/value	  10262192 cpu-ns/value	  10122564 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      28	    991006 B/value	        42.25 allocs/value	  10488884 cpu-ns/value	  10364101 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      26	    991006 B/value	        42.25 allocs/value	  10322856 cpu-ns/value	  10171902 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      28	    991006 B/value	        42.25 allocs/value	  10485786 cpu-ns/value	  10367749 ns/value
+BenchmarkParts/缩放/c0-12               	      21	    560965 B/value	        40.01 allocs/value	   5584076 cpu-ns/value	   5543039 ns/value
+BenchmarkParts/缩放/c0-12               	      20	    560965 B/value	        40.00 allocs/value	   5608155 cpu-ns/value	   5564912 ns/value
+BenchmarkParts/缩放/c0-12               	      19	    560965 B/value	        40.01 allocs/value	   5635437 cpu-ns/value	   5591240 ns/value
+BenchmarkParts/缩放/c0-12               	      21	    560965 B/value	        40.00 allocs/value	   5547067 cpu-ns/value	   5503082 ns/value
+BenchmarkParts/缩放/c0-12               	      20	    560965 B/value	        40.00 allocs/value	   5444880 cpu-ns/value	   5412630 ns/value
+BenchmarkParts/缩放/c1-12               	      12	   3296998 B/value	        35.70 allocs/value	   9553250 cpu-ns/value	   9455363 ns/value
+BenchmarkParts/缩放/c1-12               	      12	   3296999 B/value	        35.71 allocs/value	   9372492 cpu-ns/value	   9283442 ns/value
+BenchmarkParts/缩放/c1-12               	      13	   3296998 B/value	        35.70 allocs/value	   9346608 cpu-ns/value	   9263547 ns/value
+BenchmarkParts/缩放/c1-12               	      13	   3296998 B/value	        35.70 allocs/value	   9407285 cpu-ns/value	   9311138 ns/value
+BenchmarkParts/缩放/c1-12               	      12	   3296998 B/value	        35.70 allocs/value	   9937633 cpu-ns/value	   9834872 ns/value
+BenchmarkParts/缩放/c2-12               	      80	    622672 B/value	        81.88 allocs/value	  12777559 cpu-ns/value	   1458954 ns/value
+BenchmarkParts/缩放/c2-12               	      75	    622506 B/value	        81.55 allocs/value	  13222344 cpu-ns/value	   1501188 ns/value
+BenchmarkParts/缩放/c2-12               	      82	    622503 B/value	        81.54 allocs/value	  12947037 cpu-ns/value	   1467050 ns/value
+BenchmarkParts/缩放/c2-12               	      82	    622490 B/value	        81.52 allocs/value	  12677818 cpu-ns/value	   1430707 ns/value
+BenchmarkParts/缩放/c2-12               	      75	    622491 B/value	        81.52 allocs/value	  12709947 cpu-ns/value	   1447509 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541126 B/value	        36.30 allocs/value	 101712989 cpu-ns/value	  11782574 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541126 B/value	        36.30 allocs/value	 102426400 cpu-ns/value	  12113771 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541126 B/value	        36.30 allocs/value	 102609122 cpu-ns/value	  12219966 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541126 B/value	        36.30 allocs/value	 101488689 cpu-ns/value	  12010434 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541126 B/value	        36.30 allocs/value	 101673256 cpu-ns/value	  11832613 ns/value
+BenchmarkParts/缩放/c0on1-12            	      21	   1700176 B/value	        24.33 allocs/value	  18170159 cpu-ns/value	  18030179 ns/value
+BenchmarkParts/缩放/c0on1-12            	      21	   1700176 B/value	        24.33 allocs/value	  18808540 cpu-ns/value	  18677956 ns/value
+BenchmarkParts/缩放/c0on1-12            	      21	   1700176 B/value	        24.33 allocs/value	  18476175 cpu-ns/value	  18344929 ns/value
+BenchmarkParts/缩放/c0on1-12            	      19	   1700176 B/value	        24.33 allocs/value	  18340982 cpu-ns/value	  18202847 ns/value
+BenchmarkParts/缩放/c0on1-12            	      21	   1700176 B/value	        24.33 allocs/value	  18777492 cpu-ns/value	  18615015 ns/value
+BenchmarkParts/缩放/c1on1-12            	      12	  10747803 B/value	        22.33 allocs/value	  31998861 cpu-ns/value	  31627723 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747803 B/value	        22.33 allocs/value	  30601641 cpu-ns/value	  30249497 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747803 B/value	        22.33 allocs/value	  30733026 cpu-ns/value	  30359114 ns/value
+BenchmarkParts/缩放/c1on1-12            	      12	  10747803 B/value	        22.33 allocs/value	  31043750 cpu-ns/value	  30681894 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747803 B/value	        22.33 allocs/value	  31712923 cpu-ns/value	  31406267 ns/value
+BenchmarkParts/缩放/c0on2-12            	      18	   1047526 B/value	        31.40 allocs/value	  13114767 cpu-ns/value	  13050455 ns/value
+BenchmarkParts/缩放/c0on2-12            	      21	   1047526 B/value	        31.40 allocs/value	  11013095 cpu-ns/value	  10928292 ns/value
+BenchmarkParts/缩放/c0on2-12            	      21	   1047526 B/value	        31.40 allocs/value	  11073000 cpu-ns/value	  10991748 ns/value
+BenchmarkParts/缩放/c0on2-12            	      20	   1047526 B/value	        31.40 allocs/value	  10622100 cpu-ns/value	  10534309 ns/value
+BenchmarkParts/缩放/c0on2-12            	      21	   1047526 B/value	        31.40 allocs/value	  10714514 cpu-ns/value	  10628472 ns/value
+BenchmarkParts/缩放/c2on2-12            	      93	   1156414 B/value	        64.41 allocs/value	  24583075 cpu-ns/value	   2697812 ns/value
+BenchmarkParts/缩放/c2on2-12            	      93	   1156415 B/value	        64.42 allocs/value	  25378439 cpu-ns/value	   2811372 ns/value
+BenchmarkParts/缩放/c2on2-12            	      82	   1156421 B/value	        64.43 allocs/value	  25528341 cpu-ns/value	   2815956 ns/value
+BenchmarkParts/缩放/c2on2-12            	      84	   1156416 B/value	        64.42 allocs/value	  25175426 cpu-ns/value	   2754345 ns/value
+BenchmarkParts/缩放/c2on2-12            	      90	   1156414 B/value	        64.41 allocs/value	  24915262 cpu-ns/value	   2831484 ns/value
+BenchmarkParts/缩放/c0on3-12            	      21	   1292008 B/value	        28.75 allocs/value	  13319464 cpu-ns/value	  13214164 ns/value
+BenchmarkParts/缩放/c0on3-12            	      21	   1292008 B/value	        28.75 allocs/value	  13569845 cpu-ns/value	  13454540 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292008 B/value	        28.75 allocs/value	  13038966 cpu-ns/value	  12940784 ns/value
+BenchmarkParts/缩放/c0on3-12            	      20	   1292008 B/value	        28.75 allocs/value	  14078538 cpu-ns/value	  13951057 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292008 B/value	        28.75 allocs/value	  13321045 cpu-ns/value	  13213569 ns/value
+BenchmarkParts/缩放/c3on3-12            	       9	   1249131 B/value	        31.53 allocs/value	 246066694 cpu-ns/value	  28711702 ns/value
+BenchmarkParts/缩放/c3on3-12            	       9	   1249131 B/value	        31.53 allocs/value	 246757167 cpu-ns/value	  28124983 ns/value
+BenchmarkParts/缩放/c3on3-12            	       9	   1249134 B/value	        31.56 allocs/value	 248460111 cpu-ns/value	  29085544 ns/value
+BenchmarkParts/缩放/c3on3-12            	      10	   1249131 B/value	        31.52 allocs/value	 248560575 cpu-ns/value	  28354890 ns/value
+BenchmarkParts/缩放/c3on3-12            	       9	   1249134 B/value	        31.56 allocs/value	 249084667 cpu-ns/value	  28503498 ns/value
+PASS
+ok  	github.com/ZhijieGears/image/bench/compare	86.319s
+# other programs used 1.48 cores during the round
