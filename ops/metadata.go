@@ -194,13 +194,9 @@ func WriteMetadata(edits []ExifEdit, xmp gen.OptString, b64 string, l Limits) ge
 			e.XMP = nil
 		}
 	}
-	if e.Exif != nil && len(e.Exif)+len(exifID) > 65533 && s.Format == InJPEG {
-		res.Problems = ProblemList(problem(ProblemMetadata, "the EXIF is over the 64 KiB of one APP1 segment"))
-		return res
-	}
-	b, ok := rewriteMeta(s, func(Segment) bool { return true }, true, e)
-	if !ok {
-		res.Problems = ProblemList(problem(ProblemCorrupt, "the file structure is damaged"))
+	b, p := rewriteMeta(s, func(Segment) bool { return true }, true, e)
+	if p != nil {
+		res.Problems = ProblemList(p)
 		return res
 	}
 	res.Image = gen.NewOptOutImage(gen.OutImage{Data: b64enc(b), Format: gen.OutputFormat(s.Format), Width: s.Width, Height: s.Height, Bytes: len(b)})
@@ -210,28 +206,31 @@ func WriteMetadata(edits []ExifEdit, xmp gen.OptString, b64 string, l Limits) ge
 
 // rewriteMeta rewrites a jpeg, png or webp file: the metadata the Embed replaces goes, of the rest what keep
 // accepts stays, and the Embed is written.
-func rewriteMeta(s *Source, keep func(Segment) bool, keepOther bool, e Embed) ([]byte, bool) {
+func rewriteMeta(s *Source, keep func(Segment) bool, keepOther bool, e Embed) ([]byte, *Problem) {
+	damaged := problem(ProblemCorrupt, "the file structure is damaged")
 	switch s.Format {
 	case InJPEG:
 		segs, scans, err := JPEGSegments(s.Data)
 		if err != nil {
-			return nil, false
+			return nil, damaged
 		}
-		return rewriteJPEG(segs, scans, func(g Segment) bool { return !jpegMetaSegment(g) && keep(g) }, e), true
+		return rewriteJPEG(segs, scans, func(g Segment) bool { return !jpegMetaSegment(g) && keep(g) }, e)
 	case InPNG:
 		chunks, err := PNGChunks(s.Data)
 		if err != nil {
-			return nil, false
+			return nil, damaged
 		}
-		return rewritePNG(chunks, func(c Segment) bool { return !pngMetaChunk(c) && keep(c) }, e), true
+		return rewritePNG(chunks, func(c Segment) bool { return !pngMetaChunk(c) && keep(c) }, e), nil
 	case InWebP:
 		chunks, err := WebPChunks(s.Data)
 		if err != nil {
-			return nil, false
+			return nil, damaged
 		}
-		return rewriteWebP(chunks, keepOther, e)
+		if b, ok := rewriteWebP(chunks, keepOther, e); ok {
+			return b, nil
+		}
 	}
-	return nil, false
+	return nil, damaged
 }
 
 // StripMetadata removes the metadata of one image.
@@ -265,9 +264,9 @@ func StripMetadata(req *gen.StripMetadataRequest, b64 string, l Limits) (gen.Str
 		case InWebP:
 			keep = func(Segment) bool { return false }
 		}
-		b, ok := rewriteMeta(s, keep, false, e)
-		if !ok {
-			res.Problems = ProblemList(problem(ProblemCorrupt, "the file structure is damaged"))
+		b, p := rewriteMeta(s, keep, false, e)
+		if p != nil {
+			res.Problems = ProblemList(p)
 			return res, nil
 		}
 		res.Image = gen.NewOptOutImage(gen.OutImage{Data: b64enc(b), Format: gen.OutputFormat(s.Format), Width: s.Width, Height: s.Height, Bytes: len(b)})

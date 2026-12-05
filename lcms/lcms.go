@@ -47,7 +47,7 @@ type Engine struct {
 }
 
 type instance struct {
-	mod                                     api.Module
+	mod                                    api.Module
 	alloc, free, builtin, space, transform api.Function
 }
 
@@ -74,9 +74,11 @@ func (e *Engine) newInstance() (*instance, error) {
 	if err != nil {
 		return nil, err
 	}
-	in := &instance{mod: mod, alloc: mod.ExportedFunction("lc_alloc"), free: mod.ExportedFunction("lc_free"),
+	in := &instance{
+		mod: mod, alloc: mod.ExportedFunction("lc_alloc"), free: mod.ExportedFunction("lc_free"),
 		builtin: mod.ExportedFunction("lc_builtin"), space: mod.ExportedFunction("lc_space"),
-		transform: mod.ExportedFunction("lc_transform")}
+		transform: mod.ExportedFunction("lc_transform"),
+	}
 	if in.alloc == nil || in.free == nil || in.builtin == nil || in.space == nil || in.transform == nil {
 		_ = mod.Close(context.Background())
 		return nil, errors.New("lcms2.wasm lacks an lc_ function")

@@ -66,10 +66,15 @@ func JPEGSegments(b []byte) ([]Segment, []byte, error) {
 	}
 }
 
+// maxSegment is the most body bytes of one jpeg marker segment: its 16-bit length counts itself (ITU-T T.81 section
+// B.1.1.4).
+const maxSegment = 65535 - 2
+
+// jpegSegment writes a marker segment; callers keep body within maxSegment.
 func jpegSegment(marker byte, body []byte) []byte {
 	out := make([]byte, 4+len(body))
 	out[0], out[1] = 0xFF, marker
-	binary.BigEndian.PutUint16(out[2:], uint16(2+len(body)))
+	binary.BigEndian.PutUint16(out[2:], uint16(2+len(body))) //nolint:gosec // callers keep body within maxSegment
 	copy(out[4:], body)
 	return out
 }

@@ -87,7 +87,7 @@ func (p Part) Passes(c Candidate, k map[string]any) (pass bool) {
 	}
 	want := map[string]any{}
 	for f, v := range k {
-		if f != "params" && !slices.ContainsFunc(p.Input, func(in string) bool { return strings.Split(in, ":")[0] == f }) {
+		if f != "params" && f != "note" && !slices.ContainsFunc(p.Input, func(in string) bool { return strings.Split(in, ":")[0] == f }) {
 			want[f] = v
 		}
 	}

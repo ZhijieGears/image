@@ -71,8 +71,12 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		if err := jpeg.Encode(&buf, m, &jpeg.Options{Quality: o.Quality}); err != nil {
 			return nil, nil, err
 		}
+		meta, p := jpegMetaSegments(o.Embed)
+		if p != nil {
+			return nil, p, nil
+		}
 		b := buf.Bytes()
-		out := append([]byte{0xFF, mSOI}, jpegMetaSegments(o.Embed)...)
+		out := append([]byte{0xFF, mSOI}, meta...)
 		return append(out, b[2:]...), nil, nil
 	case gen.OutputFormatPNG:
 		if err := (&png.Encoder{CompressionLevel: png.DefaultCompression}).Encode(&buf, forEncoder(m)); err != nil {
@@ -101,8 +105,10 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		}
 		return buf.Bytes(), nil, nil
 	case gen.OutputFormatHeic:
-		if err := heic.Encode(&buf, forEncoder(m), heic.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless,
-			ICC: o.Embed.ICC, Exif: o.Embed.Exif, XMP: o.Embed.XMP}); err != nil {
+		if err := heic.Encode(&buf, forEncoder(m), heic.EncodeOptions{
+			Quality: o.Quality, Lossless: o.Lossless,
+			ICC: o.Embed.ICC, Exif: o.Embed.Exif, XMP: o.Embed.XMP,
+		}); err != nil {
 			return nil, nil, err
 		}
 		return buf.Bytes(), nil, nil

@@ -290,7 +290,11 @@ func jpegMetaSegment(s Segment) bool {
 // rewriteJPEG keeps the segments keep accepts and the scans as they are, and writes the Embed segments after SOI
 // and a JFIF APP0 segment (JFIF 1.02 requires APP0 right after SOI; an Exif file has APP1 there instead, Exif 3.0
 // section 4.5.4).
-func rewriteJPEG(segs []Segment, scans []byte, keep func(Segment) bool, e Embed) []byte {
+func rewriteJPEG(segs []Segment, scans []byte, keep func(Segment) bool, e Embed) ([]byte, *Problem) {
+	meta, p := jpegMetaSegments(e)
+	if p != nil {
+		return nil, p
+	}
 	out := []byte{0xFF, mSOI}
 	rest := segs
 	if len(segs) > 0 && segs[0].Kind[0] == mAPP0 && bytes.HasPrefix(segs[0].Body, []byte("JFIF\x00")) {
@@ -299,36 +303,48 @@ func rewriteJPEG(segs []Segment, scans []byte, keep func(Segment) bool, e Embed)
 		}
 		rest = segs[1:]
 	}
-	out = append(out, jpegMetaSegments(e)...)
+	out = append(out, meta...)
 	for _, s := range rest {
 		if keep(s) {
 			out = append(out, s.Raw...)
 		}
 	}
-	return append(out, scans...)
+	return append(out, scans...), nil
 }
 
 // iccChunk is the most profile bytes one APP2 segment holds: 65535 minus the length field, the identifier and the
 // two sequence bytes (ICC.1:2022 annex B.4).
-const iccChunk = 65535 - 2 - 12 - 2
+const iccChunk = maxSegment - 12 - 2
 
-func jpegMetaSegments(e Embed) []byte {
+// jpegMetaSegments writes the EXIF and the XMP packet in one APP1 segment each and the profile in up to 255 APP2
+// segments; what does not fit is a metadata problem (Exif 3.0 section 4.5.4, XMP part 3 section 1.1.3, ICC.1:2022
+// annex B.4).
+func jpegMetaSegments(e Embed) ([]byte, *Problem) {
 	var out []byte
-	if e.Exif != nil && len(e.Exif)+len(exifID) <= 65533 {
+	if e.Exif != nil {
+		if len(e.Exif)+len(exifID) > maxSegment {
+			return nil, problem(ProblemMetadata, "the EXIF is over the 64 KiB of one jpeg APP1 segment")
+		}
 		out = append(out, jpegSegment(mAPP1, append(slices.Clone(exifID), e.Exif...))...)
 	}
-	if e.XMP != nil && len(e.XMP)+len(xmpID) <= 65533 {
+	if e.XMP != nil {
+		if len(e.XMP)+len(xmpID) > maxSegment {
+			return nil, problem(ProblemMetadata, "the XMP packet is over the 64 KiB of one jpeg APP1 segment")
+		}
 		out = append(out, jpegSegment(mAPP1, append(slices.Clone(xmpID), e.XMP...))...)
 	}
 	if e.ICC != nil {
 		n := (len(e.ICC) + iccChunk - 1) / iccChunk
+		if n > 255 {
+			return nil, problem(ProblemMetadata, "the ICC profile is over the 255 APP2 segments a jpeg file holds")
+		}
 		for i := range n {
 			part := e.ICC[i*iccChunk : min(len(e.ICC), (i+1)*iccChunk)]
-			body := append(append(slices.Clone(iccID), byte(i+1), byte(n)), part...)
+			body := append(append(slices.Clone(iccID), byte(i+1), byte(n)), part...) //nolint:gosec // n is at most 255, checked above
 			out = append(out, jpegSegment(mAPP2, body)...)
 		}
 	}
-	return out
+	return out, nil
 }
 
 // pngStructure reports the chunks that shape the pixels (ISO/IEC 15948 section 11) and the animation chunks of

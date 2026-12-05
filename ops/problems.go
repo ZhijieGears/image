@@ -18,8 +18,10 @@ const (
 	ProblemOutput      gen.ValueProblem = "output"
 )
 
-var Problems = []gen.ValueProblem{ProblemFormat, ProblemCorrupt, ProblemUnsupported, ProblemBytes, ProblemPixels,
-	ProblemPages, ProblemPage, ProblemUnsafe, ProblemCrop, ProblemTarget, ProblemMetadata, ProblemOutput}
+var Problems = []gen.ValueProblem{
+	ProblemFormat, ProblemCorrupt, ProblemUnsupported, ProblemBytes, ProblemPixels,
+	ProblemPages, ProblemPage, ProblemUnsafe, ProblemCrop, ProblemTarget, ProblemMetadata, ProblemOutput,
+}
 
 const (
 	InJPEG gen.InputFormat = "jpeg"
@@ -47,8 +49,10 @@ const (
 	RemovedOther     = "other"
 )
 
-var Removed = []string{RemovedExif, RemovedGPS, RemovedXMP, RemovedIPTC, RemovedICC, RemovedComment, RemovedText,
-	RemovedThumbnail, RemovedOther}
+var Removed = []string{
+	RemovedExif, RemovedGPS, RemovedXMP, RemovedIPTC, RemovedICC, RemovedComment, RemovedText,
+	RemovedThumbnail, RemovedOther,
+}
 
 // Problem is a reason one image cannot be used; the operation reports it in that image's result.
 type Problem struct {

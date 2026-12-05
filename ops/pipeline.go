@@ -103,8 +103,10 @@ func carried(s *Source, f gen.OutputFormat, keep, oriented bool) Embed {
 
 // descriptiveIFD0 lists the IFD0 tags that describe the picture rather than lay out a TIFF file's image data
 // (TIFF 6.0 section 8, Exif 3.0 table 4); only these are carried into another file.
-var descriptiveIFD0 = [...]uint16{0x010E, 0x010F, 0x0110, 0x0112, 0x011A, 0x011B, 0x0128, 0x0131, 0x0132, 0x013B,
-	0x013C, 0x8298}
+var descriptiveIFD0 = [...]uint16{
+	0x010E, 0x010F, 0x0110, 0x0112, 0x011A, 0x011B, 0x0128, 0x0131, 0x0132, 0x013B,
+	0x013C, 0x8298,
+}
 
 func descriptiveExif(x *Exif, oriented bool) []byte {
 	c := *x
@@ -120,8 +122,10 @@ func descriptiveExif(x *Exif, oriented bool) []byte {
 
 // OutImage describes an encoded file for a result.
 func OutImage(b []byte, f gen.OutputFormat, pages []*image.RGBA) gen.OutImage {
-	o := gen.OutImage{Data: base64.StdEncoding.EncodeToString(b), Format: f, Width: pages[0].Rect.Dx(),
-		Height: pages[0].Rect.Dy(), Bytes: len(b)}
+	o := gen.OutImage{
+		Data: base64.StdEncoding.EncodeToString(b), Format: f, Width: pages[0].Rect.Dx(),
+		Height: pages[0].Rect.Dy(), Bytes: len(b),
+	}
 	if len(pages) > 1 {
 		o.Pages = gen.NewOptInt(len(pages))
 	}

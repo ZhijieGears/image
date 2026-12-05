@@ -84,8 +84,10 @@ func NewMark(req *gen.WatermarkRequest, def *font.Font, l Limits) (*Mark, error)
 // textRuns shapes the text at size pixels per em, split by direction and script, in visual order.
 func (m *Mark) textRuns(size float64) []shaping.Output {
 	face := font.NewFace(m.font)
-	in := shaping.Input{Text: m.text, RunEnd: len(m.text), Direction: di.DirectionLTR, Face: face,
-		Size: fixed.Int26_6(size * 64)}
+	in := shaping.Input{
+		Text: m.text, RunEnd: len(m.text), Direction: di.DirectionLTR, Face: face,
+		Size: fixed.Int26_6(size * 64),
+	}
 	var seg shaping.Segmenter
 	var sh shaping.HarfbuzzShaper
 	var out []shaping.Output

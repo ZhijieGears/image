@@ -8,17 +8,20 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
+	"go.yaml.in/yaml/v4"
 )
 
 func dataDir(t *testing.T) string {
@@ -60,11 +63,13 @@ func paths(t *testing.T) map[string]string {
 	return out
 }
 
-// batch gives, for each operation, the request field of the batch and how a case's value becomes one item of it.
-var batch = map[string]struct {
+type batchField struct {
 	field string
 	item  func(c map[string]any) any
-}{
+}
+
+// batch gives, for each operation, the request field of the batch and how a case's value becomes one item of it.
+var batch = map[string]batchField{
 	"convert":       {"images", value},
 	"transform":     {"images", value},
 	"compress":      {"images", value},
@@ -162,35 +167,77 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 			}
 			batches[string(key)] = append(batches[string(key)], c)
 		}
+		limit := maxItems(t, paths[f.Operation], in.field)
 		for _, key := range order {
-			cases := batches[key]
-			req := map[string]any{}
-			if p, ok := cases[0]["params"].(map[string]any); ok {
-				maps.Copy(req, p)
-			}
-			items := []any{}
-			for _, c := range cases {
-				items = append(items, in.item(c))
-			}
-			req[in.field] = items
-			code, _, body := post(t, s.URL+paths[f.Operation], req)
-			if code != http.StatusOK {
-				t.Fatalf("%s: status %d %s", f.Operation, code, body)
-			}
-			var got struct{ Results []map[string]any }
-			if err := json.Unmarshal(body, &got); err != nil {
-				t.Fatal(err)
-			}
-			if len(got.Results) != len(cases) {
-				t.Fatalf("%s %s: %d results for %d cases", f.Operation, key, len(got.Results), len(cases))
-			}
-			for i, c := range cases {
-				for _, msg := range compareResult(t, s, paths, got.Results[i], c) {
-					t.Errorf("%s %q: %s", f.Operation, c["note"], msg)
-				}
+			for cases := range slices.Chunk(batches[key], limit) {
+				postBatch(t, s, paths, f.Operation, key, in, cases)
 			}
 		}
 	}
+}
+
+// postBatch sends cases as one request of the batch field and compares each result.
+func postBatch(t *testing.T, s *httptest.Server, paths map[string]string, op, key string, in batchField, cases []map[string]any) {
+	t.Helper()
+	req := map[string]any{}
+	if p, ok := cases[0]["params"].(map[string]any); ok {
+		maps.Copy(req, p)
+	}
+	items := []any{}
+	for _, c := range cases {
+		items = append(items, in.item(c))
+	}
+	req[in.field] = items
+	code, _, body := post(t, s.URL+paths[op], req)
+	if code != http.StatusOK {
+		t.Fatalf("%s: status %d %s", op, code, body)
+	}
+	var got struct{ Results []map[string]any }
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Results) != len(cases) {
+		t.Fatalf("%s %s: %d results for %d cases", op, key, len(got.Results), len(cases))
+	}
+	for i, c := range cases {
+		for _, msg := range compareResult(t, s, paths, got.Results[i], c) {
+			t.Errorf("%s %v %v: %s", op, c["note"], c["params"], msg)
+		}
+	}
+}
+
+// maxItems reads the contract's maxItems of the batch field in the request body of path, following $ref; without
+// one, a batch holds every case.
+func maxItems(t *testing.T, path, field string) int {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("contract", "openapi.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	at := func(v any, keys ...string) any {
+		for _, k := range keys {
+			m, _ := v.(map[string]any)
+			v = m[k]
+			if r, _ := v.(map[string]any); r != nil {
+				if ref, ok := r["$ref"].(string); ok {
+					v = doc
+					for _, part := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {
+						v = v.(map[string]any)[part]
+					}
+				}
+			}
+		}
+		return v
+	}
+	n, ok := at(doc, "paths", path, "post", "requestBody", "content", "application/json", "schema", "properties", field, "maxItems").(int)
+	if !ok {
+		return math.MaxInt
+	}
+	return n
 }
 
 // compareResult checks a result against a case: images by their pixels (images.go), the quality by its range, the

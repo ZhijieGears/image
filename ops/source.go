@@ -300,8 +300,10 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 	case InWebP:
 		// A lossless (VP8L) image decodes to NRGBA as stored; a lossy one is YUV 4:2:0, which vpx v0.4.1 upsamples
 		// itself when asked for RGBA.
-		img, err = vpxwebp.Decode(r, vpxwebp.Options{ToRGBA: !bytes.Contains(s.Data[:min(len(s.Data), 64)], []byte("VP8L")),
-			FrameSizeLimit: s.limits.Pixels})
+		img, err = vpxwebp.Decode(r, vpxwebp.Options{
+			ToRGBA:         !bytes.Contains(s.Data[:min(len(s.Data), 64)], []byte("VP8L")),
+			FrameSizeLimit: s.limits.Pixels,
+		})
 	case InBMP:
 		img, err = bmp.Decode(r)
 	case InAVIF:

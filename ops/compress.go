@@ -54,8 +54,10 @@ func Compress(req *gen.CompressRequest, b64 string, l Limits) (gen.CompressResul
 		return res, nil
 	}
 	f := gen.OutputFormat(req.Format.Or(gen.CompressRequestFormatJpeg))
-	out := Out{Format: f, Background: ParseColor(req.Background, white),
-		Embed: carried(s, f, req.KeepMetadata.Or(false), s.Orientation() != 1)}
+	out := Out{
+		Format: f, Background: ParseColor(req.Background, white),
+		Embed: carried(s, f, req.KeepMetadata.Or(false), s.Orientation() != 1),
+	}
 	lo, hi := req.MinQuality.Or(30), req.MaxQuality.Or(90)
 	if lo > hi {
 		return res, &RequestError{Detail: "min_quality is above max_quality"}

@@ -2,7 +2,6 @@ package ops
 
 import (
 	"image"
-
 	"image/draw"
 	"math"
 
