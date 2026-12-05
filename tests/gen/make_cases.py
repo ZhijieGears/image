@@ -253,7 +253,16 @@ XMP = (b'<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmet
        b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" '
        b'xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq>'
        b'</dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>')
-SRGB = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+def fixed_date(icc):
+    # The header's creation date at bytes 24-35 and profile ID at 84-99; an ID of zeros means not computed
+    # (ICC.1:2022 sections 7.2.1, 7.2.18).
+    b = bytearray(icc)
+    b[24:36] = struct.pack(">6H", 2026, 12, 5, 0, 0, 0)
+    b[84:100] = bytes(16)
+    return bytes(b)
+
+
+SRGB = fixed_date(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
 
 
 def psnr(a, b):
@@ -484,6 +493,8 @@ def write_cases():
                     input="png", image=expect("png", rgb), metadata={"exif": exif_list([("ifd0", 0x013B, "Artist", "ascii", "Ada"), ("exif", 0x9003, "DateTimeOriginal", "ascii", "2026:12:05 08:00:00")])}))
     w = save(rgb, "WEBP", lossless=True, xmp=XMP)
     cases.append(ok(w, "webp: remove the XMP packet", {"xmp": ""}, input="webp", image=expect("webp", rgb), metadata={"xmp": None}))
+    big = XMP.decode().replace("</x:xmpmeta>", "</x:xmpmeta>" + " " * 70000)
+    cases.append(bad(j, "an XMP packet over the 64 KiB of one APP1 segment (extended XMP is not written)", "metadata", {"xmp": big}, input="jpeg"))
     cases.append(bad(save(rgb, "BMP"), "bmp holds no metadata", "metadata", {"xmp": XMP.decode()}, input="bmp"))
     write("writeMetadata", "writeMetadata", "metadata is what readMetadata gives for the written file; exif lists every tag, xmp null means none.", cases)
 
