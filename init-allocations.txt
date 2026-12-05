@@ -1,0 +1,12 @@
+# What this Gear's own dependencies allocate at init, beyond devkit gearcheck's list: package, the most it may
+# allocate, reason. Measured with GODEBUG=inittrace=1, Go 1.27.4.
+github.com/gen2brain/gav1d/av1 256KiB package-level tables of the AV1 decoder and encoder that avif reads and writes with (gav1d v0.4.1, var initialisers, 1608 allocations); 251576 B
+github.com/gen2brain/gav1d/avif 1KiB image.RegisterFormat of the avif and avis brands (gav1d v0.4.1 avif.go); 696 B
+github.com/gen2brain/h265/hevc 12KiB the CABAC range and scan order tables of the HEVC codec heic uses (h265 v0.3.2 cabac.go, scan.go); 8240 B
+github.com/gen2brain/h265/heic 8KiB image.RegisterFormat of the HEIF brands (h265 v0.3.2 heic.go); 5592 B
+github.com/gen2brain/vpx/vp8 4KiB the DSP function table of the VP8 codec webp uses (vpx v0.4.1 dsp.go); 2048 B
+github.com/go-text/typesetting/harfbuzz 12KiB shaper tables of the watermark text shaping (typesetting v0.3.5); 9560 B
+github.com/go-text/typesetting/language 2KiB language tag tables of the watermark text segmentation (typesetting v0.3.5); 1240 B
+github.com/tetratelabs/wazero/internal/wasm 24KiB instruction name maps of the wasm decoder that runs lcms2.wasm (wazero v1.12.0 instruction.go); 17456 B
+github.com/tetratelabs/wazero/internal/platform 16KiB CPU feature flags and the huge page sizes the mmap of compiled code reads (wazero v1.12.0 cpuid_amd64.go, mmap_linux.go); 10544 B
+github.com/tetratelabs/wazero/internal/engine/wazevo 12KiB the CRC-32C table of the compilation cache and the listener trampolines map (wazero v1.12.0 engine_cache.go, engine.go); 9216 B

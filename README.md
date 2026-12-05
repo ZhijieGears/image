@@ -42,8 +42,6 @@
 
 `tests/cases/` 由 `tests/gen/make_cases.py` 生成（Pillow 12.1.1、pillow-heif 1.8.1、numpy；`python -I tests/gen/make_cases.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；无损的逐字节比；缩放与方向与 Pillow 的结果比。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较的代码在 `imagecheck/`，测试与 bench 共用。
 
-## 性能目标
-
 ## 候选与选择
 
 用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。`bench/compare/parts.go` 列出每个部分的用例与 Go 的对比程序跑的候选（还在竞争、有的用例不过的写 `Same: true`），别的语言按原生方式量的候选列在 `bench/native.yaml`。图片比不了逐字节，部分的 `Check` 按用例的容差判；用例里的图很小，`Generate` 另加在 bench 里生成的照片大小的输入（`bench/inputs`）。
