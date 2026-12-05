@@ -51,7 +51,7 @@ type Invoker interface {
 	// ConvertColor invokes convertColor operation.
 	//
 	// The pixels are converted from the image's own ICC profile (sRGB when it has none; CMYK without one
-	// is read as plain ink amounts, 1 - C - K for red and so on) to the target: srgb, display-p3,
+	// is read as plain ink amounts, red = (1 − C)(1 − K) and so on) to the target: srgb, display-p3,
 	// adobe-rgb, gray (D50 gray with the sRGB tone curve) or the ICC profile given in profile. The output
 	// embeds the target profile, except for srgb when embed_srgb is false.
 	//
@@ -341,7 +341,7 @@ func (c *Client) sendConvert(ctx context.Context, request *ConvertRequest) (res 
 // ConvertColor invokes convertColor operation.
 //
 // The pixels are converted from the image's own ICC profile (sRGB when it has none; CMYK without one
-// is read as plain ink amounts, 1 - C - K for red and so on) to the target: srgb, display-p3,
+// is read as plain ink amounts, red = (1 − C)(1 − K) and so on) to the target: srgb, display-p3,
 // adobe-rgb, gray (D50 gray with the sRGB tone curve) or the ICC profile given in profile. The output
 // embeds the target profile, except for srgb when embed_srgb is false.
 //

@@ -2,6 +2,7 @@ package image
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -283,10 +284,32 @@ func compareMetadata(t *testing.T, s *httptest.Server, paths map[string]string, 
 	return msgs
 }
 
+// png1 is a 1×1 PNG, enough for requests rejected before any image is read.
+const png1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+
 var rejected = []struct {
 	name, path string
 	body       any
-}{}
+}{
+	{"no images", "/convert", map[string]any{"images": []any{}, "output": map[string]any{"format": "png"}}},
+	{"unknown output format", "/convert", map[string]any{"images": []any{png1}, "output": map[string]any{"format": "gif"}}},
+	{"quality 0", "/transform", map[string]any{"images": []any{png1}, "output": map[string]any{"quality": 0}}},
+	{"bad colour", "/transform", map[string]any{"images": []any{png1}, "background": "red"}},
+	{"min above max quality", "/compress", map[string]any{"images": []any{png1}, "max_bytes": 1000, "min_quality": 80, "max_quality": 40}},
+	{"no max_bytes", "/compress", map[string]any{"images": []any{png1}}},
+	{"empty group", "/stitch", map[string]any{"groups": []any{map[string]any{"images": []any{}}}}},
+	{"unknown exif tag", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "NoSuchTag", "value": "x"}}}},
+	{"exif tag without a type", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "0x9999", "value": "x"}}}},
+	{"exif layout tag", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "StripOffsets", "value": "8"}}}},
+	{"exif value of the wrong type", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "Orientation", "value": "six"}}}},
+	{"profile missing", "/color/convert", map[string]any{"images": []any{png1}, "to": "profile"}},
+	{"profile not ICC", "/color/convert", map[string]any{"images": []any{png1}, "to": "profile", "profile": "aGVsbG8="}},
+	{"text and mark", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "a"}, "mark": png1}},
+	{"neither text nor mark", "/watermark", map[string]any{"images": []any{png1}}},
+	{"font not a font", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "a", "font": "aGVsbG8="}}},
+	{"glyph missing from the default font", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "水印"}}},
+	{"mark not an image", "/watermark", map[string]any{"images": []any{png1}, "mark": "aGVsbG8="}},
+}
 
 func TestRejectedRequests(t *testing.T) {
 	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })
@@ -297,5 +320,40 @@ func TestRejectedRequests(t *testing.T) {
 		if code != http.StatusBadRequest || ct != "application/problem+json" || p["code"] != gearkit.CodeInvalidRequest || p["retryable"] != false {
 			t.Errorf("%s: %d %s %s", c.name, code, ct, body)
 		}
+	}
+}
+
+func TestConfiguredLimits(t *testing.T) {
+	c, err := gearkit.ParseConfig([]byte(`{"limits":{"file_bytes":100,"pixels":10}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := serverWith(t, dataDir(t), c)
+	code, _, body := post(t, s.URL+"/metadata/read", map[string]any{"images": []any{png1, "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAAAAACMmsGiAAAAEElEQVR4nGNsYGBgYGJAIQAJ5ACIUhZOXwAAAABJRU5ErkJggg=="}})
+	if code != http.StatusOK || !strings.Contains(string(body), `"problems":[]`) || !strings.Contains(string(body), `"problems":["pixels"]`) {
+		t.Errorf("1×1 within the limits and 4×4 over 10 pixels: %d %s", code, body)
+	}
+	big := make([]byte, 120)
+	copy(big, "\x89PNG\r\n\x1a\n")
+	code, _, body = post(t, s.URL+"/metadata/read", map[string]any{"images": []any{base64.StdEncoding.EncodeToString(big)}})
+	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["bytes"]`) {
+		t.Errorf("120 bytes over 100: %d %s", code, body)
+	}
+	if _, err := gearkit.ParseConfig([]byte(`{"limits":{"pixels":0}}`)); err == nil {
+		if _, _, err := New(dataDir(t), gearkit.Config{Raw: []byte(`{"limits":{"pixels":0}}`)}); err == nil {
+			t.Error("a zero limit is accepted")
+		}
+	}
+}
+
+func TestColorWithoutLcms2(t *testing.T) {
+	s := serverWith(t, t.TempDir(), gearkit.Config{})
+	code, _, body := post(t, s.URL+"/color/convert", map[string]any{"images": []any{png1}, "to": "gray"})
+	if code != http.StatusServiceUnavailable || !strings.Contains(string(body), gearkit.CodeDataMissing) {
+		t.Errorf("without lcms2.wasm: %d %s", code, body)
+	}
+	code, _, _ = post(t, s.URL+"/transform", map[string]any{"images": []any{png1}})
+	if code != http.StatusOK {
+		t.Errorf("transform without lcms2.wasm: %d", code)
 	}
 }
