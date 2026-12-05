@@ -12,6 +12,7 @@ import math
 import os
 import subprocess
 import sys
+import signal
 import tempfile
 import time
 import tracemalloc
@@ -20,6 +21,16 @@ import numpy as np
 from PIL import Image, ImageCms, ImageOps
 
 CANDIDATE, PART = sys.argv[1], sys.argv[2]
+# Everything this process writes goes under WORK: Python 3.14's tempfile.TemporaryDirectory removes it when the
+# object is finalized at interpreter exit, also after an exception; SIGTERM is turned into SystemExit to get there.
+WORK = tempfile.TemporaryDirectory(prefix="image-parts-")
+GENERATED = None
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+
+
+def workdir():
+    return tempfile.mkdtemp(dir=WORK.name)
+
 mem = os.environ.get("GEARBENCH_MEM") == "1"
 if mem:
     tracemalloc.start()
@@ -48,7 +59,7 @@ def want(c):
 
 
 def generated():
-    d = tempfile.mkdtemp()
+    d = workdir()
     subprocess.run(["go", "run", "./geninputs", d], check=True)
     out = {}
     for name in os.listdir(d):
@@ -86,7 +97,7 @@ def fit(sw, sh, r):
 
 def select():
     global GENERATED
-    g = GENERATED = generated()
+    g = GENERATED = GENERATED or generated()
     if PART == "JPEG 解码":
         cs = [c for c in cases_of("convert.json") if c["note"].startswith("jpeg to png")]
         return cs + [large(g["photo.jpg"], g["source.png"])]
@@ -426,7 +437,7 @@ def go_regular():
 def rust_case(c):
     if PART == "ICC 转换":
         t = c["params"]["to"]
-        d = tempfile.mkdtemp()
+        d = workdir()
         paths = {}
         for name in ("srgb", t):
             paths[name] = os.path.join(d, name + ".icc")
@@ -457,7 +468,7 @@ def rust_main():
     root = os.path.join("native", "rust")
     subprocess.run(["cargo", "build", "--release", "--locked", "--quiet"], cwd=root, check=True, stdout=sys.stderr)
     cases = select()
-    d = tempfile.mkdtemp()
+    d = workdir()
     for n, c in enumerate(cases):
         p, b = rust_case(c)
         with open(os.path.join(d, f"{n}.case"), "w", encoding="utf-8") as f:
