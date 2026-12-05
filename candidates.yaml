@@ -1,0 +1,10 @@
+# The record of launchpad docs/platform/gears.md section 2.3, in the fields of devkit's README (candidates.yaml).
+lang: go
+functions:
+  "格式转换：HEIC/HEIF、WebP、AVIF、多页 TIFF、BMP、RAW、SVG 栅格化": []
+  "缩放、裁剪、缩略图、按 EXIF 方向旋转": []
+  "压缩到目标大小": []
+  "多图拼接、长图": []
+  "EXIF、XMP 的读写与清除": []
+  "颜色空间与 ICC 转换": []
+  "可见水印叠加": []
