@@ -1,0 +1,20 @@
+[package]
+name = "image-parts"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+zune-jpeg = "=0.5.15"
+zune-png = "=0.5.2"
+zune-core = "0.5"
+jpeg-encoder = "=0.7.1"
+png = "=0.18.1"
+image-webp = "=0.2.5"
+ravif = { version = "=0.13.0", default-features = false, features = ["threading"] }
+fast_image_resize = "=6.2.0"
+resvg = { version = "=0.50.0", default-features = false, features = ["text", "raster-images"] }
+
+[profile.release]
+codegen-units = 1
+lto = true

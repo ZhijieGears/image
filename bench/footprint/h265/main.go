@@ -13,7 +13,7 @@ import (
 func main() {
 	bench.Footprint(func() []struct{} { return []struct{}{{}} }, func(struct{}) {
 		var b bytes.Buffer
-		if heic.Encode(&b, inputs.Source(), heic.EncodeOptions{Quality: 60}) != nil {
+		if heic.Encode(&b, inputs.Photo(640, 426), heic.EncodeOptions{Quality: 60}) != nil {
 			return
 		}
 		_, _ = heic.Decode(bytes.NewReader(b.Bytes()), heic.Options{AutoRotate: true})

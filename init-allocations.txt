@@ -1,6 +1,6 @@
 # What this Gear's own dependencies allocate at init, beyond devkit gearcheck's list: package, the most it may
 # allocate, reason. Measured with GODEBUG=inittrace=1, Go 1.27.4.
-github.com/gen2brain/gav1d/av1 256KiB package-level tables of the AV1 decoder and encoder that avif reads and writes with (gav1d v0.4.1, var initialisers, 1608 allocations); 251576 B
+github.com/gen2brain/gav1d/av1 256KiB package-level tables of the AV1 decoder and encoder that avif reads and writes with (gav1d v0.4.1: var initialisers and init in intra_edge.go, wedge.go, dsp_amd64.go, 1608 allocations); 251576 B; kept: the only Go AV1 codec (candidates.yaml AVIF search), and the other form, libavif with dav1d and libaom as a WASM data file, would allocate its wazero instance on first use but costs megabytes then and runs without SIMD or threads
 github.com/gen2brain/gav1d/avif 1KiB image.RegisterFormat of the avif and avis brands (gav1d v0.4.1 avif.go); 696 B
 github.com/gen2brain/h265/hevc 12KiB the CABAC range and scan order tables of the HEVC codec heic uses (h265 v0.3.2 cabac.go, scan.go); 8240 B
 github.com/gen2brain/h265/heic 8KiB image.RegisterFormat of the HEIF brands (h265 v0.3.2 heic.go); 5592 B

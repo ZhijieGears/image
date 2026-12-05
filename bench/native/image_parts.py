@@ -27,6 +27,9 @@ if mem:
 
 if CANDIDATE == "pyvips":
     import pyvips
+if CANDIDATE == "cairosvg":
+    import cairosvg.parser
+    import cairosvg.surface
 try:
     import pillow_heif
 
@@ -98,7 +101,7 @@ def select():
                 cs.append(c)
         big = {"bytes": g["big.png"], "params": {"resize": {"width": 600, "height": 400, "fit": "fill"}},
                "image": {"ref": base64.b64encode(g["small.png"]).decode(), "min_psnr": 30.0}}
-        if CANDIDATE == "pillow":
+        if CANDIDATE != "pyvips":
             big["decoded"] = Image.open(io.BytesIO(big["bytes"])).convert("RGBA")
         else:
             big["decoded"] = pyvips.Image.new_from_buffer(big["bytes"], "").copy_memory()
@@ -107,7 +110,7 @@ def select():
         return codec_cases(g)
     if PART == "SVG 栅格化":
         cs = [c for c in cases_of("convert.json") if c.get("input") == "svg" and c.get("valid")]
-        return cs + [{"bytes": g["rects.svg"], "image": {"ref": base64.b64encode(g["rects.png"]).decode(), "max_diff": 0}}]
+        return cs + [{"bytes": g["rects.svg"], "image": {"ref": base64.b64encode(g["rects.png"]).decode(), "width": 1200, "height": 800, "max_diff": 0}}]
     sys.exit(f"no part {PART}")
 
 
@@ -173,7 +176,7 @@ def background(c):
 
 def source_of(c):
     jpeg = CODECS[PART] == "jpeg"
-    if CANDIDATE == "pillow":
+    if CANDIDATE != "pyvips":
         im = Image.open(io.BytesIO(data(c))).convert("RGBA")
         if im.getextrema()[3][0] == 255:
             im = im.convert("RGB")
@@ -256,10 +259,29 @@ def vips_run(c):
     return pyvips.Image.new_from_buffer(data(c), "", access="sequential").copy_memory()
 
 
-run = pillow_run if CANDIDATE == "pillow" else vips_run
+def cairosvg_run(c):
+    w = want(c)
+    tree = cairosvg.parser.Tree(bytestring=data(c), unsafe=False)
+    return cairosvg.surface.PNGSurface(tree, None, 96, output_width=w["width"], output_height=w["height"]).cairo
+
+
+run = {"pillow": pillow_run, "pyvips": vips_run, "cairosvg": cairosvg_run}.get(CANDIDATE)
 
 
 def rgba(out):
+    if CANDIDATE == "cairosvg":
+        out.flush()
+        a = np.ndarray(buffer=out.get_data(), dtype=np.uint8, shape=(out.get_height(), out.get_stride() // 4, 4))[:, : out.get_width()]
+        a = a[:, :, [2, 1, 0, 3]].astype(np.int64)
+        alpha = a[:, :, 3:4]
+        a[:, :, :3] = np.where(alpha > 0, (a[:, :, :3] * 255 + alpha // 2) // np.maximum(alpha, 1), 0)
+        return a
+    if isinstance(out, bytes) and out[:4] == b"RAW0":
+        w, h, n = int.from_bytes(out[4:8], "little"), int.from_bytes(out[8:12], "little"), out[12]
+        a = np.frombuffer(out[13:], np.uint8).reshape(h, w, n).astype(np.int64)
+        if n == 3:
+            a = np.concatenate([a, np.full((h, w, 1), 255, np.int64)], axis=2)
+        return a
     if isinstance(out, bytes):
         return np.asarray(Image.open(io.BytesIO(out)).convert("RGBA"), np.int64)
     if CANDIDATE == "pillow":
@@ -272,6 +294,53 @@ def rgba(out):
     if a.shape[2] == 2:
         a = np.concatenate([np.repeat(a[:, :, :1], 3, axis=2), a[:, :, 1:]], axis=2)
     return a
+
+
+def go_regular():
+    d = subprocess.run(["go", "list", "-m", "-f", "{{.Dir}}", "golang.org/x/image"], check=True, capture_output=True, text=True)
+    return os.path.join(d.stdout.strip(), "font", "gofont", "ttfs", "Go-Regular.ttf")
+
+
+# A case for native/rust: the operation, its parameters and the input bytes (raw pixels when it encodes or resizes).
+def rust_case(c):
+    if PART == "SVG 栅格化":
+        w = want(c)
+        return {"op": "svg", "ow": w["width"], "oh": w["height"], "font": go_regular()}, data(c)
+    if PART == "缩放":
+        im = c.get("decoded") or Image.open(io.BytesIO(data(c))).convert("RGBA")
+        r = c["params"]["resize"]
+        ow, oh = fit(im.width, im.height, r)
+        return {"op": "resize", "w": im.width, "h": im.height, "ow": ow, "oh": oh, "filter": r.get("filter", "lanczos3")}, im.tobytes()
+    if PART in CODECS and not decodes(c):
+        im = c["source"]
+        o = c["params"]["output"]
+        return {"op": "encode", "w": im.width, "h": im.height, "ch": len(im.getbands()), "q": int(o.get("quality") or 0) or DEFAULT_QUALITY[CODECS[PART]],
+                "lossless": int(bool(o.get("lossless")))}, im.tobytes()
+    return {"op": "decode"}, data(c)
+
+
+DEFAULT_QUALITY = {"jpeg": 85, "png": 0, "webp": 80, "avif": 60, "heic": 60}
+
+
+def rust_main():
+    root = os.path.join("native", "rust")
+    subprocess.run(["cargo", "build", "--release", "--locked", "--quiet"], cwd=root, check=True, stdout=sys.stderr)
+    cases = select()
+    d = tempfile.mkdtemp()
+    for n, c in enumerate(cases):
+        p, b = rust_case(c)
+        with open(os.path.join(d, f"{n}.case"), "w", encoding="utf-8") as f:
+            f.write(" ".join(f"{k}={v}" for k, v in p.items()))
+        with open(os.path.join(d, f"{n}.in"), "wb") as f:
+            f.write(b)
+    out = subprocess.run([os.path.join(root, "target", "release", "image-parts"), CANDIDATE[5:], d], check=True, capture_output=True, text=True)
+    for n, c in enumerate(cases):
+        with open(os.path.join(d, f"{n}.out"), "rb") as f:
+            c["rust_out"] = f.read()
+    global run
+    run = lambda c: c["rust_out"] or None
+    print(f"cases {sum(passed(c) for c in cases)}/{len(cases)}")
+    print(out.stdout, end="")
 
 
 def visible(a):
@@ -290,6 +359,12 @@ def passed(c):
     if got.shape != ref.shape:
         return False
     d = np.abs(got - ref)
+    if "changed" in w:
+        x0, y0, x1, y1 = (int(v) for v in w["changed"])
+        diff = d.max(axis=2) > 0
+        inside = np.zeros_like(diff)
+        inside[y0:y1, x0:x1] = True
+        return not (diff & ~inside).any() and (diff & inside).any()
     if "max_diff" in w and d.max() > w["max_diff"]:
         return False
     if "min_psnr" in w:
@@ -298,6 +373,10 @@ def passed(c):
             return False
     return True
 
+
+if CANDIDATE.startswith("rust:"):
+    rust_main()
+    sys.exit()
 
 cases = select()
 if mem:
