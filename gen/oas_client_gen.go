@@ -44,7 +44,7 @@ type Invoker interface {
 	// one output per page asked for (pages, default all), except that tiff output writes all of them as
 	// the pages of one file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw
 	// camera files give the largest JPEG preview the camera embedded (the full-size rendering for current
-	// cameras), decoded; svg is rasterised at its own size in CSS pixels times scale.
+	// cameras), decoded.
 	//
 	// POST /convert
 	Convert(ctx context.Context, request *ConvertRequest) (*ConvertOK, error)
@@ -86,8 +86,8 @@ type Invoker interface {
 	// Everything else that is not pixels goes: EXIF (with GPS position, camera serial numbers and
 	// thumbnails), XMP, IPTC and Photoshop resources, comments, text chunks, and for jpeg every
 	// application segment. Other formats are decoded and written again in the same format (the EXIF
-	// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw and
-	// svg inputs become png.
+	// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw
+	// inputs become png.
 	//
 	// POST /metadata/strip
 	StripMetadata(ctx context.Context, request *StripMetadataRequest) (*StripMetadataOK, error)
@@ -257,7 +257,7 @@ func (c *Client) sendCompress(ctx context.Context, request *CompressRequest) (re
 // one output per page asked for (pages, default all), except that tiff output writes all of them as
 // the pages of one file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw
 // camera files give the largest JPEG preview the camera embedded (the full-size rendering for current
-// cameras), decoded; svg is rasterised at its own size in CSS pixels times scale.
+// cameras), decoded.
 //
 // POST /convert
 func (c *Client) Convert(ctx context.Context, request *ConvertRequest) (*ConvertOK, error) {
@@ -607,8 +607,8 @@ func (c *Client) sendStitch(ctx context.Context, request *StitchRequest) (res *S
 // Everything else that is not pixels goes: EXIF (with GPS position, camera serial numbers and
 // thumbnails), XMP, IPTC and Photoshop resources, comments, text chunks, and for jpeg every
 // application segment. Other formats are decoded and written again in the same format (the EXIF
-// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw and
-// svg inputs become png.
+// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw
+// inputs become png.
 //
 // POST /metadata/strip
 func (c *Client) StripMetadata(ctx context.Context, request *StripMetadataRequest) (*StripMetadataOK, error) {

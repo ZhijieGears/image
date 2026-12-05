@@ -29,8 +29,6 @@ func Sniff(b []byte) (gen.InputFormat, bool) {
 		return InTIFF, true
 	case len(b) >= 8 && (string(b[:4]) == "IIRO" || string(b[:4]) == "IIRS" || string(b[:4]) == "IIU\x00"):
 		return InRaw, true
-	case isSVG(b):
-		return InSVG, true
 	}
 	return "", false
 }
@@ -121,12 +119,3 @@ func (t *TIFF) allIFDs(limit int) []*IFD {
 	return out
 }
 
-func isSVG(b []byte) bool {
-	head := b[:min(len(b), 4096)]
-	head = bytes.TrimPrefix(head, []byte("\xEF\xBB\xBF"))
-	head = bytes.TrimLeft(head, " \t\r\n")
-	if !bytes.HasPrefix(head, []byte("<")) {
-		return false
-	}
-	return bytes.Contains(head, []byte("<svg"))
-}

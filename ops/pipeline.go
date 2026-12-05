@@ -38,8 +38,6 @@ func DefaultOutput(f gen.InputFormat) gen.OutputFormat {
 	switch f {
 	case InRaw:
 		return gen.OutputFormatJpeg
-	case InSVG:
-		return gen.OutputFormatPNG
 	}
 	return gen.OutputFormat(f)
 }

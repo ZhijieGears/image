@@ -1119,12 +1119,6 @@ func (s *ConvertRequest) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.Scale.Set {
-			e.FieldStart("scale")
-			s.Scale.Encode(e)
-		}
-	}
-	{
 		if s.Background.Set {
 			e.FieldStart("background")
 			s.Background.Encode(e)
@@ -1132,13 +1126,12 @@ func (s *ConvertRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfConvertRequest = [6]string{
+var jsonFieldsNameOfConvertRequest = [5]string{
 	0: "images",
 	1: "output",
 	2: "pages",
 	3: "auto_orient",
-	4: "scale",
-	5: "background",
+	4: "background",
 }
 
 // Decode decodes ConvertRequest from json.
@@ -1198,16 +1191,6 @@ func (s *ConvertRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"auto_orient\"")
-			}
-		case "scale":
-			if err := func() error {
-				s.Scale.Reset()
-				if err := s.Scale.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"scale\"")
 			}
 		case "background":
 			if err := func() error {

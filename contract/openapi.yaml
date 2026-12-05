@@ -12,18 +12,14 @@ info:
     Formats are recognised by content, never by a name: jpeg (ISO/IEC 10918-1, JFIF and Exif), png (ISO/IEC 15948),
     webp (RFC 9649), avif (AV1 Image File Format 1.1), heic (ISO/IEC 23008-12 with HEVC; also .heif files holding
     HEVC), tiff (TIFF 6.0, every page), bmp (Windows bitmap, the BITMAPINFOHEADER family), raw (camera raw files
-    built on TIFF: DNG, CR2, NEF, ARW, ORF, RW2, PEF and the like) and svg (SVG 1.1 and SVG Tiny 1.2 drawings,
-    rasterised). Output formats are jpeg, png, webp, avif, heic, tiff and bmp.
+    built on TIFF: DNG, CR2, NEF, ARW, ORF, RW2, PEF and the like). Output formats are jpeg, png, webp, avif, heic, tiff and bmp.
 
     Every image is checked against limits before its pixels are decoded, from the sizes its header declares, so a
     small file that declares a huge picture costs nothing: limits.file_bytes (default 52428800, the size of the
     file), limits.pixels (default 100000000, the width times the height of each page and of every output),
     limits.side (default 65535, the longest side) and limits.pages (default 100, pages of a TIFF and images of a HEIC
     or AVIF collection). They are set by the Gear's configuration (gear.yaml config limits, gearkit's serve
-    --config FILE) and cannot be raised by a request. An SVG document must not have a document type declaration
-    (refusing it rules out entity expansion and external entities); external references (images, fonts, style
-    sheets by URL or file name) are never fetched, scripts and animation are not run, and text uses only the fonts
-    built into the Gear.
+    --config FILE) and cannot be raised by a request.
 
     Colour: outputs keep the ICC profile of their source where the output format can hold one (convertColor
     converts between profiles). EXIF and XMP are dropped from the output of convert, transform, compress, stitch
@@ -40,8 +36,7 @@ paths:
         Each image is decoded and written in the output format. A TIFF or a HEIC or AVIF collection gives one output
         per page asked for (pages, default all), except that tiff output writes all of them as the pages of one
         file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw camera files give the
-        largest JPEG preview the camera embedded (the full-size rendering for current cameras), decoded; svg is
-        rasterised at its own size in CSS pixels times scale.
+        largest JPEG preview the camera embedded (the full-size rendering for current cameras), decoded.
       requestBody:
         required: true
         content:
@@ -213,7 +208,7 @@ paths:
         pixels goes: EXIF (with GPS position, camera serial numbers and thumbnails), XMP, IPTC and Photoshop
         resources, comments, text chunks, and for jpeg every application segment. Other formats are decoded and
         written again in the same format (the EXIF orientation applied to the pixels), which keeps nothing but the
-        pixels and the ICC profile; raw and svg inputs become png.
+        pixels and the ICC profile; raw inputs become png.
       requestBody:
         required: true
         content:
@@ -314,7 +309,7 @@ components:
       items: {type: string, maxLength: 70000000, description: An image file in base64}
     Output:
       type: object
-      description: How results are written; the format defaults to that of the input (jpeg for raw, png for svg)
+      description: How results are written; the format defaults to that of the input (jpeg for raw)
       properties:
         format: {$ref: '#/components/schemas/OutputFormat'}
         quality:
@@ -334,7 +329,7 @@ components:
     InputFormat:
       type: string
       description: The format the file was recognised as; the set grows, clients treat an unknown value as "other"
-      x-extensible-enum: [jpeg, png, webp, avif, heic, tiff, bmp, raw, svg]
+      x-extensible-enum: [jpeg, png, webp, avif, heic, tiff, bmp, raw]
     Color:
       type: string
       pattern: '^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$'
@@ -345,11 +340,11 @@ components:
         What is wrong with one image: format (not a format this Gear reads), corrupt (damaged or cut short),
         unsupported (a feature of the file its decoder does not handle), bytes (over limits.file_bytes), pixels (a
         page or an output over limits.pixels or limits.side), pages (over limits.pages), page (a page asked for that
-        the file does not have), unsafe (an SVG with a document type declaration), crop (the crop rectangle lies
+        the file does not have), crop (the crop rectangle lies
         outside the image), target (compress could not reach max_bytes), metadata (the format cannot hold the
         metadata asked for), output (the output format cannot hold an image of this size). The set grows: clients
         treat an unknown value as "cannot be used for another reason".
-      x-extensible-enum: [format, corrupt, unsupported, bytes, pixels, pages, page, unsafe, crop, target, metadata, output]
+      x-extensible-enum: [format, corrupt, unsupported, bytes, pixels, pages, page, crop, target, metadata, output]
     OutImage:
       type: object
       required: [data, format, width, height, bytes]
@@ -395,11 +390,6 @@ components:
           items: {type: integer, minimum: 1}
           description: Pages to convert, counted from 1; default all
         auto_orient: {type: boolean, description: Apply the EXIF orientation; default true}
-        scale:
-          type: number
-          minimum: 0.01
-          maximum: 100
-          description: For svg, the raster size relative to the drawing's own size; default 1
         background:
           allOf: [{$ref: '#/components/schemas/Color'}]
           description: What transparent pixels become in a format without alpha (jpeg, bmp); default white

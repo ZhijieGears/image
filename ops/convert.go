@@ -24,20 +24,10 @@ func Convert(req *gen.ConvertRequest, b64 string, l Limits) (gen.ImagesResult, e
 	out := OutOf(gen.NewOptOutput(req.Output), s, req.Background, orient && s.Orientation() != 1)
 	var decoded []*image.RGBA
 	for _, n := range pages {
-		var m *image.RGBA
-		if s.Format == InSVG {
-			img, p := s.rasterSVG(req.Scale.Or(1))
-			if p != nil {
-				res.Problems = ProblemList(p)
-				return res, nil
-			}
-			m = RGBA(img)
-		} else {
-			m, p = s.Oriented(n-1, orient)
-			if p != nil {
-				res.Problems = ProblemList(p)
-				return res, nil
-			}
+		m, p := s.Oriented(n-1, orient)
+		if p != nil {
+			res.Problems = ProblemList(p)
+			return res, nil
 		}
 		decoded = append(decoded, m)
 	}

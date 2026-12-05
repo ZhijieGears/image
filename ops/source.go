@@ -32,7 +32,6 @@ type Source struct {
 	tiffPages []uint32
 	preview   []byte
 	limits    Limits
-	svg       *svgDoc
 }
 
 func Open(b []byte, l Limits) (*Source, *Problem) {
@@ -82,8 +81,6 @@ func (s *Source) open() *Problem {
 		return s.openTIFF()
 	case InRaw:
 		return s.openRaw()
-	case InSVG:
-		return s.openSVG()
 	}
 	if err != nil {
 		return corrupt(err)
@@ -270,7 +267,7 @@ func (s *Source) Exif() *Exif {
 // transforms themselves, and ISO/IEC 23008-12 section 6.5.10 says the Exif orientation must then be ignored.
 func (s *Source) Orientation() int {
 	switch s.Format {
-	case InHEIC, InAVIF, InSVG:
+	case InHEIC, InAVIF:
 		return 1
 	}
 	return s.Exif().Orientation()
@@ -309,8 +306,6 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 		}
 	case InRaw:
 		img, err = decodeJPEG(s.preview)
-	case InSVG:
-		return s.rasterSVG(1)
 	}
 	if err != nil {
 		if errors.Is(err, heic.ErrUnsupported) || errors.Is(err, avif.ErrUnsupported) {
