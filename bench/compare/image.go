@@ -112,7 +112,6 @@ var webpDecode = Part{
 	},
 }
 
-// The resize cases without cropping: each candidate gets the size ops.Fit gives and the source as decoded.
 var resize = Part{
 	Name: "缩放",
 	File: "transform.json",

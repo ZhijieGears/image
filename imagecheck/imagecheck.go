@@ -11,7 +11,6 @@ import (
 	"github.com/ZhijieGears/image/ops"
 )
 
-// Image checks an output image of a result against a case's expectation.
 func Image(got any, want map[string]any, input string) []string {
 	g, ok := got.(map[string]any)
 	if !ok {
@@ -59,7 +58,6 @@ func Image(got any, want map[string]any, input string) []string {
 	return append(msgs, Pixels(img, want)...)
 }
 
-// Pixels compares decoded pixels with the case's ref: changed, max_diff and min_psnr.
 func Pixels(img goimage.Image, want map[string]any) []string {
 	var msgs []string
 	ref, _ := want["ref"].(string)
