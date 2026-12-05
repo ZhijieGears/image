@@ -361,6 +361,9 @@ def convert_cases():
                     input="png", images=[expect("avif", ph, min_psnr=30)]))
     cases.append(ok(save(ph, "PNG"), "png to heic at quality 90", {"output": {"format": "heic", "quality": 90}},
                     input="png", images=[expect("heic", ph, min_psnr=30)]))
+    for f in ("avif", "heic"):
+        cases.append(bad(save(ph, "PNG"), f"png to lossless {f}: unsupported, its codec stores YCbCr", "unsupported",
+                         {"output": {"format": f, "lossless": True}}, input="png", images=[]))
     cases.append(ok(save(rgb, "PNG"), "png to tiff: exact", {"output": {"format": "tiff"}}, input="png", images=[expect("tiff", rgb)]))
     cases.append(ok(save(pha, "PNG"), "png with alpha to jpeg over the background", {"output": {"format": "jpeg", "quality": 95}, "background": "#000000"},
                     input="png", images=[expect("jpeg", Image.alpha_composite(Image.new("RGBA", pha.size, (0, 0, 0, 255)), pha).convert("RGB"), min_psnr=30)]))

@@ -28,7 +28,7 @@
 
 - 处理一律在 8 位预乘的 RGBA 上做，16 位与 10 位的输入读进来按 8 位处理。
 - 解码：JPEG 用 gen2brain/jpegn（Catmull-Rom 色度上采样；Go 的 image/jpeg 只做最近邻，在测试图上比 libjpeg-turbo 低约 4 dB），WebP 用 gen2brain/vpx（x/image/webp 低约 8 dB），AVIF 用 gen2brain/gav1d，HEIC 用 gen2brain/h265，PNG 用标准库，TIFF 与 BMP 用 x/image；多页 TIFF 跳过缩小的子图。RAW 只取相机内嵌的最大 JPEG 预览（现在的相机是全尺寸的），不做去马赛克。
-- 编码：JPEG 与 PNG 用标准库，WebP、AVIF、HEIC 用上面同一组库，TIFF 是自己写的 Deflate 加水平差分的多页文件，BMP 用 x/image。各格式能容下的最大边长不够时报 `output`。`lossless` 只对 WebP 是逐字节的：gav1d 与 h265 只能按 YCbCr 4:2:0 存（不能写 RGB 的 identity 矩阵），最细的量化下 1920×1280 的照片约 53–54 dB。
+- 编码：JPEG 与 PNG 用标准库，WebP、AVIF、HEIC 用上面同一组库，TIFF 是自己写的 Deflate 加水平差分的多页文件，BMP 用 x/image。各格式能容下的最大边长不够时报 `output`。`lossless` 只给 WebP；AVIF 与 HEIC 要 `lossless` 报 `unsupported`：gav1d 与 h265 只能按 YCbCr 存（不能写 RGB 的 identity 矩阵），最细的量化下 1920×1280 的照片也只有约 53–54 dB，要最好的结果用质量 100。
 - 缩放照 Pillow 12.1.1 的 `ImagingResample` 移植（22 位定点，先横后竖，缩放后颜色不超过透明度），结果与 Pillow 逐像素一致；EXIF 方向 1–8 与 Pillow 的 `exif_transpose` 一致，裁剪在转正后的画面上。
 - 压缩到目标大小：在质量区间里二分；最低质量仍超时从原图按 1/√2 逐步缩小。
 

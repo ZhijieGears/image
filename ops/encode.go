@@ -55,6 +55,9 @@ func maxSide(f gen.OutputFormat) int {
 }
 
 func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
+	if o.Lossless && (o.Format == gen.OutputFormatAvif || o.Format == gen.OutputFormatHeic) {
+		return nil, problem(ProblemUnsupported, fmt.Sprintf("%s is written as YCbCr, which is not lossless: use quality 100 for the closest result", o.Format)), nil
+	}
 	for _, m := range pages {
 		if m.Rect.Dx() > maxSide(o.Format) || m.Rect.Dy() > maxSide(o.Format) {
 			return nil, problem(ProblemOutput, fmt.Sprintf("%s holds no side over %d", o.Format, maxSide(o.Format))), nil

@@ -325,7 +325,7 @@ components:
           description: For jpeg, webp, avif and heic; default 85 (jpeg), 80 (webp), 60 (avif and heic)
         lossless:
           type: boolean
-          description: For webp, avif and heic (png, tiff and bmp are always lossless); default false. Exact for webp only; avif and heic code the colours as YCbCr 4:2:0 at their finest step, so colours are close but not exact
+          description: For webp (png, tiff and bmp are always lossless); default false. avif and heic report unsupported, as their codecs store YCbCr; quality 100 gives the closest result
         keep_metadata:
           type: boolean
           description: Keep EXIF and XMP where the output format holds them; default false
@@ -344,7 +344,7 @@ components:
       type: string
       description: |
         What is wrong with one image: format (not a format this Gear reads), corrupt (damaged or cut short),
-        unsupported (a feature of the file its decoder does not handle), bytes (over limits.file_bytes), pixels (a
+        unsupported (a feature of the file its decoder does not handle, or lossless asked of avif or heic), bytes (over limits.file_bytes), pixels (a
         page or an output over limits.pixels or limits.side), pages (over limits.pages), page (a page asked for that
         the file does not have), unsafe (an SVG with a document type declaration), crop (the crop rectangle lies
         outside the image), target (compress could not reach max_bytes), metadata (the format cannot hold the
