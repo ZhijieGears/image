@@ -6,7 +6,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// FilterOf gives the kernel of a filter name; nil is nearest neighbour.
 func FilterOf(f gen.OptResizeFilter) *Filter {
 	var k Filter
 	switch f.Or(gen.ResizeFilterLanczos3) {
@@ -22,7 +21,6 @@ func FilterOf(f gen.OptResizeFilter) *Filter {
 	return &k
 }
 
-// cutBox places a box of w×h inside an image of iw×ih at a position.
 func cutBox(iw, ih, w, h int, pos gen.ResizePosition) image.Rectangle {
 	x, y := (iw-w)/2, (ih-h)/2
 	switch pos {
@@ -42,7 +40,6 @@ func cutBox(iw, ih, w, h int, pos gen.ResizePosition) image.Rectangle {
 	return image.Rect(x, y, x+w, y+h)
 }
 
-// ApplyResize resizes an image for the Resize options.
 func ApplyResize(m *image.RGBA, r gen.Resize) *image.RGBA {
 	bw, bh := r.Width.Or(0), r.Height.Or(0)
 	if bw == 0 && bh == 0 {
@@ -57,7 +54,6 @@ func ApplyResize(m *image.RGBA, r gen.Resize) *image.RGBA {
 	return m
 }
 
-// Transform orients, crops and resizes one image.
 func Transform(req *gen.TransformRequest, b64 string, l Limits) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)

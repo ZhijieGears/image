@@ -1,7 +1,5 @@
 package ops
 
-// tagName is one tag of the tables: the IFD it belongs to (0 TIFF/IFD0 and IFD1, 1 Exif, 2 GPS, 3 Interoperability),
-// its number, name and the type the standard gives it.
 type tagName struct {
 	IFD  uint8
 	Tag  uint16

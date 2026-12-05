@@ -5,7 +5,6 @@ import (
 	"math"
 )
 
-// Filter is a resampling kernel: its support radius and weight function.
 type Filter struct {
 	Support float64
 	Weight  func(x float64) float64
@@ -54,12 +53,11 @@ func Linear() Filter {
 	}}
 }
 
-// precision is the fixed-point scale of the weights: Pillow's PRECISION_BITS, 32 - 8 - 2.
+// precision is Pillow 12.1.1's PRECISION_BITS (src/libImaging/Resample.c: 32 - 8 - 2).
 const precision = 22
 
-// coeffs computes, for each of out output positions over in input positions, the first input index and the
-// fixed-point weights, the way Pillow's precompute_coeffs does: the kernel is widened by the scale when shrinking,
-// each output pixel is centred at (x + 0.5) · scale, and the weights are normalised to sum to 1.
+// coeffs follows Pillow 12.1.1's precompute_coeffs (src/libImaging/Resample.c): the kernel is widened by the scale
+// when shrinking, each output pixel is centred at (x + 0.5) · scale, and the weights are normalised to sum to 1.
 func coeffs(in, out int, f Filter) (bounds []int, kk []int32, ksize int) {
 	scale := float64(in) / float64(out)
 	fscale := max(scale, 1)
@@ -104,8 +102,8 @@ func clip8(v int32) uint8 {
 	return uint8(v)
 }
 
-// Resize resamples premultiplied RGBA to w×h: a horizontal pass over the rows the vertical pass needs, then the
-// vertical pass, as Pillow's ImagingResample does, so the results match it pixel for pixel.
+// Resize follows Pillow 12.1.1's ImagingResample (src/libImaging/Resample.c): a horizontal pass over the rows the
+// vertical pass needs, then the vertical pass, so the results match it pixel for pixel.
 func Resize(m *image.RGBA, w, h int, f *Filter) *image.RGBA {
 	out := resize(m, w, h, f)
 	clampToAlpha(out)
@@ -163,7 +161,6 @@ func resize(m *image.RGBA, w, h int, f *Filter) *image.RGBA {
 		}
 		src = tmp
 		if h != sh {
-			// The vertical bounds are relative to the full height; shift them to the rows kept.
 			return resizeV(src, h, sh, y0, f)
 		}
 		return src
@@ -196,7 +193,6 @@ func resizeV(src *image.RGBA, h, sh, y0 int, f *Filter) *image.RGBA {
 	return dst
 }
 
-// resizeNearest takes for each output pixel the input pixel under its centre.
 func resizeNearest(m *image.RGBA, w, h int) *image.RGBA {
 	sw, sh := m.Rect.Dx(), m.Rect.Dy()
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -212,9 +208,6 @@ func resizeNearest(m *image.RGBA, w, h int) *image.RGBA {
 	return dst
 }
 
-// Fit computes the size an image of sw×sh is resized to for a box of bw×bh (0 for a side that follows the aspect
-// ratio). Without enlarge no side grows: contain and cover keep the scale at most 1, fill takes each side at most
-// the image's. For cover the caller then cuts the box out of the result (smaller where the image is smaller).
 func Fit(sw, sh, bw, bh int, fit string, enlarge bool) (w, h, boxW, boxH int) {
 	if bw == 0 {
 		bw = max(1, int(math.Round(float64(sw)*float64(bh)/float64(sh))))

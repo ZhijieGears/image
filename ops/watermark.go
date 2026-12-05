@@ -18,7 +18,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Mark is the watermark of a request: a text in a font, or an image.
 type Mark struct {
 	font    *font.Font
 	text    []rune
@@ -31,7 +30,6 @@ type oneFace struct{ f *font.Face }
 
 func (o oneFace) ResolveFace(rune) *font.Face { return o.f }
 
-// NewMark checks and prepares the watermark of a request; what is wrong with it makes the whole request invalid.
 func NewMark(req *gen.WatermarkRequest, def *font.Font, l Limits) (*Mark, error) {
 	t, hasText := req.Text.Get()
 	if hasText == req.Mark.Set {
@@ -81,7 +79,6 @@ func NewMark(req *gen.WatermarkRequest, def *font.Font, l Limits) (*Mark, error)
 	return m, nil
 }
 
-// textRuns shapes the text at size pixels per em, split by direction and script, in visual order.
 func (m *Mark) textRuns(size float64) []shaping.Output {
 	face := font.NewFace(m.font)
 	in := shaping.Input{
@@ -106,8 +103,6 @@ func (m *Mark) textRuns(size float64) []shaping.Output {
 
 func f26(v fixed.Int26_6) float64 { return float64(v) / 64 }
 
-// rotation maps a point of a w×h box, turned by angle degrees counter-clockwise about its centre, into the box
-// bounding the turned one, and gives that box's size.
 type rotation struct {
 	cos, sin       float64
 	cx, cy, ox, oy float64
@@ -133,7 +128,6 @@ func (r rotation) invert(x, y float64) (float64, float64) {
 	return r.cx + dx*r.cos - dy*r.sin, r.cy + dx*r.sin + dy*r.cos
 }
 
-// textStamp draws the text, its width width pixels, turned by angle, as premultiplied RGBA.
 func (m *Mark) textStamp(width, angle, opacity float64) *image.RGBA {
 	const ref = 100.0
 	runs := m.textRuns(ref)
@@ -203,12 +197,10 @@ func (m *Mark) textStamp(width, angle, opacity float64) *image.RGBA {
 	return stamp
 }
 
-// paint lays colour c over dst through mask.
 func paint(dst *image.RGBA, mask *image.Alpha, c color.RGBA) {
 	draw.DrawMask(dst, dst.Rect, &image.Uniform{C: c}, image.Point{}, mask, image.Point{}, draw.Over)
 }
 
-// dilate widens a mask by r pixels: each pixel takes the largest value within r horizontally, then vertically.
 func dilate(m *image.Alpha, r int) *image.Alpha {
 	w, h := m.Rect.Dx(), m.Rect.Dy()
 	tmp := image.NewAlpha(m.Rect)
@@ -234,7 +226,6 @@ func dilate(m *image.Alpha, r int) *image.Alpha {
 	return out
 }
 
-// fade multiplies premultiplied RGBA by an opacity.
 func fade(m *image.RGBA, opacity float64) {
 	if opacity >= 1 {
 		return
@@ -245,7 +236,6 @@ func fade(m *image.RGBA, opacity float64) {
 	}
 }
 
-// imageStamp scales the mark image to width pixels and turns it by angle, bilinear, premultiplied.
 func (m *Mark) imageStamp(width, angle, opacity float64) *image.RGBA {
 	w := max(1, int(math.Round(width)))
 	h := max(1, int(math.Round(width*float64(m.image.Rect.Dy())/float64(m.image.Rect.Dx()))))
@@ -288,7 +278,6 @@ func rotate(src *image.RGBA, angle float64) *image.RGBA {
 	return dst
 }
 
-// Watermark lays the mark over one image.
 func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Limits) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)

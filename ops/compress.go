@@ -8,8 +8,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// fitQuality finds the highest quality in [lo, hi] whose file is at most max bytes, by bisection; ok is false when
-// even lo is too large.
 func fitQuality(m *image.RGBA, out Out, lo, hi, maxBytes int) (b []byte, q int, ok bool, err error) {
 	try := func(q int) ([]byte, error) {
 		o := out
@@ -40,7 +38,6 @@ func fitQuality(m *image.RGBA, out Out, lo, hi, maxBytes int) (b []byte, q int, 
 	return best, bestQ, best != nil, nil
 }
 
-// Compress re-encodes one image to at most max_bytes.
 func Compress(req *gen.CompressRequest, b64 string, l Limits) (gen.CompressResult, error) {
 	res := gen.CompressResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)

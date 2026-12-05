@@ -6,7 +6,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Convert writes each asked page of one image in the output format.
 func Convert(req *gen.ConvertRequest, b64 string, l Limits) (gen.ImagesResult, error) {
 	res := gen.ImagesResult{Problems: []gen.ValueProblem{}, Images: []gen.OutImage{}}
 	s, p := Load(b64, l)

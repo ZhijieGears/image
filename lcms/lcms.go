@@ -12,14 +12,12 @@ import (
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 )
 
-// Layouts of pixels, as data/lcms2/glue.c numbers them: 8 bits a sample, interleaved.
 const (
 	RGBA  = 0
 	CMYK  = 1
 	GrayA = 2
 )
 
-// Built-in profiles, as data/lcms2/glue.c numbers them.
 const (
 	SRGB      = 0
 	DisplayP3 = 1
@@ -51,7 +49,6 @@ type instance struct {
 	alloc, free, builtin, space, transform api.Function
 }
 
-// New compiles lcms2.wasm; instances, at most instances of them, are made as calls need them.
 func New(wasm []byte, instances int) (*Engine, error) {
 	if instances < 1 {
 		return nil, fmt.Errorf("lcms: %d instances", instances)
@@ -86,7 +83,6 @@ func (e *Engine) newInstance() (*instance, error) {
 	return in, nil
 }
 
-// with runs f on an idle instance; an instance whose call fails (traps) is dropped.
 func (e *Engine) with(ctx context.Context, f func(in *instance) error) error {
 	var in *instance
 	select {
@@ -144,7 +140,6 @@ func (in *instance) release(ctx context.Context, ps ...uint32) {
 	}
 }
 
-// Builtin gives a built-in profile as ICC bytes.
 func (e *Engine) Builtin(ctx context.Context, kind int) ([]byte, error) {
 	var out []byte
 	err := e.with(ctx, func(in *instance) error {
@@ -202,7 +197,6 @@ func (e *Engine) Space(ctx context.Context, profile []byte) (string, error) {
 	return out, err
 }
 
-// Transform converts n pixels of in, laid out as inLayout in profile src, to outLayout in profile dst.
 func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLayout int, in []byte, n, intent int, flags uint32) ([]byte, error) {
 	outSize := map[int]int{RGBA: 4, CMYK: 4, GrayA: 2}[outLayout] * n
 	var out []byte
@@ -249,5 +243,4 @@ func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLa
 	return out, err
 }
 
-// arg passes a size, pointer, layout or flag set, never negative, as a WebAssembly argument.
 func arg[T ~int | ~uint32](n T) uint64 { return uint64(n) }

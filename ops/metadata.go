@@ -11,7 +11,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// ReadMetadata gives what one image's headers and metadata say.
 func ReadMetadata(b64 string, l Limits) gen.MetadataResult {
 	res := gen.MetadataResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
@@ -42,7 +41,6 @@ func ReadMetadata(b64 string, l Limits) gen.MetadataResult {
 	return res
 }
 
-// ExifTags lists the tags of every IFD but the pointers between them.
 func ExifTags(x *Exif) []gen.ExifTag {
 	out := []gen.ExifTag{}
 	for i, es := range x.IFDs {
@@ -112,7 +110,6 @@ func iccText(t []byte) string {
 	return ""
 }
 
-// ExifEdit is one resolved tag change of writeMetadata.
 type ExifEdit struct {
 	IFD   int
 	Tag   uint16
@@ -120,7 +117,6 @@ type ExifEdit struct {
 	Value *string
 }
 
-// ExifEdits resolves the exif changes of a request; a tag it cannot resolve makes the whole request invalid.
 func ExifEdits(sets []gen.ExifSet) ([]ExifEdit, error) {
 	var out []ExifEdit
 	for _, s := range sets {
@@ -157,7 +153,6 @@ func ExifEdits(sets []gen.ExifSet) ([]ExifEdit, error) {
 	return out, nil
 }
 
-// WriteMetadata sets EXIF tags and the XMP packet of one jpeg, png or webp file without touching its pixels.
 func WriteMetadata(edits []ExifEdit, xmp gen.OptString, b64 string, l Limits) gen.ImageResult {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
@@ -205,8 +200,6 @@ func WriteMetadata(edits []ExifEdit, xmp gen.OptString, b64 string, l Limits) ge
 	return res
 }
 
-// rewriteMeta rewrites a jpeg, png or webp file: the metadata the Embed replaces goes, of the rest what keep
-// accepts stays, and the Embed is written.
 func rewriteMeta(s *Source, keep func(Segment) bool, keepOther bool, e Embed) ([]byte, *Problem) {
 	damaged := problem(ProblemCorrupt, "the file structure is damaged")
 	switch s.Format {
@@ -234,7 +227,6 @@ func rewriteMeta(s *Source, keep func(Segment) bool, keepOther bool, e Embed) ([
 	return nil, damaged
 }
 
-// StripMetadata removes the metadata of one image.
 func StripMetadata(req *gen.StripMetadataRequest, b64 string, l Limits) (gen.StripResult, error) {
 	res := gen.StripResult{Problems: []gen.ValueProblem{}, Removed: []string{}}
 	s, p := Load(b64, l)

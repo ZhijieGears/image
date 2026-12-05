@@ -5,7 +5,6 @@ import (
 	"fmt"
 )
 
-// Limits bound what one image may cost; the contract's description gives their meaning and defaults.
 type Limits struct {
 	FileBytes int `json:"file_bytes"`
 	Pixels    int `json:"pixels"`
@@ -17,7 +16,6 @@ func DefaultLimits() Limits {
 	return Limits{FileBytes: 52428800, Pixels: 100000000, Side: 65535, Pages: 100}
 }
 
-// ParseLimits reads the limits object of the Gear's configuration over the defaults.
 func ParseLimits(raw json.RawMessage) (Limits, error) {
 	l := DefaultLimits()
 	if len(raw) == 0 {
@@ -32,7 +30,6 @@ func ParseLimits(raw json.RawMessage) (Limits, error) {
 	return l, nil
 }
 
-// Size checks a declared picture size against the limits.
 func (l Limits) Size(w, h int) *Problem {
 	if w <= 0 || h <= 0 {
 		return problem(ProblemCorrupt, fmt.Sprintf("declared size %dx%d", w, h))

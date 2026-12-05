@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// The IFDs of an Exif payload, in the order ExifTag lists them.
 const (
 	ifd0 = iota
 	ifdExif
@@ -31,14 +30,13 @@ const (
 	tagThumbLen   = 0x0202
 )
 
-// Exif is the tree of an Exif payload (a TIFF structure: "II*\0" or "MM\0*" and IFDs), with the IFD1 thumbnail.
+// Exif payloads are TIFF structures, "II*\0" or "MM\0*" and IFDs (Exif 3.0 section 4.5.2).
 type Exif struct {
 	Order byteOrder
 	IFDs  [5][]Entry
 	Thumb []byte
 }
 
-// ParseExif reads an Exif payload. A damaged sub-IFD is dropped, not fatal: cameras and editors write many.
 func ParseExif(b []byte) (*Exif, error) {
 	t, err := ParseTIFF(b)
 	if err != nil {
@@ -82,7 +80,6 @@ func isPointer(ifd int, tag uint16) bool {
 		(ifd == ifd1 && (tag == tagThumbOff || tag == tagThumbLen))
 }
 
-// Orientation gives the IFD0 orientation (1 to 8), 1 when it is missing or out of range.
 func (x *Exif) Orientation() int {
 	if x == nil {
 		return 1
@@ -155,7 +152,6 @@ func typeName(t uint16) string {
 	return ""
 }
 
-// Value writes the value of e in the notation of the contract's ExifTag.value.
 func (x *Exif) Value(e Entry) string {
 	o := x.Order
 	switch e.Type {
@@ -255,7 +251,6 @@ func (x *Exif) GPS() (lat, lon float64, alt *float64, ok bool) {
 	return lat, lon, alt, true
 }
 
-// Set replaces or adds the value of a tag in an IFD; a nil value removes it.
 func (x *Exif) Set(ifd int, tag, typ uint16, count uint32, value []byte) {
 	es := slices.DeleteFunc(x.IFDs[ifd], func(e Entry) bool { return e.Tag == tag })
 	if value != nil {
@@ -374,7 +369,6 @@ func (x *Exif) Encode() []byte {
 	return out
 }
 
-// convertOrder rewrites the values of an entry from one byte order to another, element by element.
 func convertOrder(e Entry, from, to byteOrder) Entry {
 	if from == to {
 		return e
@@ -405,7 +399,6 @@ func convertOrder(e Entry, from, to byteOrder) Entry {
 	return e
 }
 
-// EncodeValue parses a value in the notation of ExifTag.value for a tag of type typ, in byte order o.
 func EncodeValue(typ uint16, s string, o byteOrder) ([]byte, uint32, error) {
 	switch typ {
 	case tASCII, tUTF8:

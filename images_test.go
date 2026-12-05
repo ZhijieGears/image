@@ -11,10 +11,6 @@ import (
 	"github.com/ZhijieGears/image/ops"
 )
 
-// compareImage checks an output image of a result against a case's expectation: format, size and pages exactly;
-// the visible pixels against the reference PNG (ref) within max_diff per channel or above min_psnr dB; max_bytes and
-// smaller_than as bounds; same_scans that a JPEG's entropy-coded data equals the input's; changed that pixels differ
-// from ref only inside a rectangle, and somewhere inside it.
 func compareImage(got any, want map[string]any, input string) []string {
 	g, ok := got.(map[string]any)
 	if !ok {
@@ -110,11 +106,10 @@ func compareImage(got any, want map[string]any, input string) []string {
 	return msgs
 }
 
-// visible gives premultiplied 8-bit RGBA: what a pixel looks like over black. Comparing it rather than the
-// non-premultiplied values keeps the rounding of nearly transparent pixels, which the eye cannot see, from counting.
+// Comparing premultiplied values keeps the rounding of nearly transparent pixels, invisible over any background
+// (Porter and Duff, Compositing Digital Images (1984)), from counting.
 func visible(img goimage.Image) *goimage.RGBA { return ops.RGBA(img) }
 
-// num reads a JSON number; anything else is 0, which no expectation holds.
 func num(v any) float64 {
 	f, _ := v.(float64)
 	return f

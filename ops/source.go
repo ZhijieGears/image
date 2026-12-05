@@ -22,24 +22,19 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Source is a file whose header and metadata have been read and checked against the limits; its pages are decoded
-// on demand.
 type Source struct {
-	Format gen.InputFormat
-	Data   []byte
-	Width  int
-	Height int
-	Pages  int
-	Meta   Meta
-	// tiffPages holds the IFD offsets of the pages of a TIFF file.
+	Format    gen.InputFormat
+	Data      []byte
+	Width     int
+	Height    int
+	Pages     int
+	Meta      Meta
 	tiffPages []uint32
-	// preview is the embedded JPEG of a raw file.
-	preview []byte
-	limits  Limits
-	svg     *svgDoc
+	preview   []byte
+	limits    Limits
+	svg       *svgDoc
 }
 
-// Open reads the header and metadata of an image file and checks them against the limits, decoding no pixels.
 func Open(b []byte, l Limits) (*Source, *Problem) {
 	if len(b) > l.FileBytes {
 		return nil, problem(ProblemBytes, fmt.Sprintf("%d bytes is over the limit %d", len(b), l.FileBytes))
@@ -111,8 +106,8 @@ func heifMeta(f gen.InputFormat, b []byte) Meta {
 	return m
 }
 
-// pageReader presents a TIFF file whose header points at another IFD, so a decoder that reads only the first IFD
-// reads that page; offsets in a TIFF file are absolute, so nothing else changes.
+// Offsets in a TIFF file count from its start (TIFF 6.0 section 2), so pointing the header at another IFD makes that
+// page the first one a decoder reads.
 type pageReader struct {
 	head [8]byte
 	data []byte
@@ -197,9 +192,7 @@ func pageProblem(err error) *Problem {
 	return corrupt(err)
 }
 
-// openRaw finds the largest embedded JPEG of a camera raw file: JPEGInterchangeFormat pointers, single-strip JPEG
-// images (Compression 6 or 7) that are not CFA or linear raw data, in the IFD chain, SubIFDs and the Exif IFD, and
-// Panasonic's JpgFromRaw tag 0x002E.
+// Panasonic RW2 keeps its preview in the JpgFromRaw tag 0x002E (https://exiftool.org/TagNames/PanasonicRaw.html).
 func (s *Source) openRaw() *Problem {
 	t, err := ParseTIFF(s.Data)
 	if err != nil {
@@ -262,7 +255,6 @@ func jpegMetaOf(b []byte) Meta {
 	return jpegMeta(segs)
 }
 
-// Exif parses the Exif payload, nil when there is none or it is damaged.
 func (s *Source) Exif() *Exif {
 	if s.Meta.Exif == nil {
 		return nil
@@ -284,7 +276,6 @@ func (s *Source) Orientation() int {
 	return s.Exif().Orientation()
 }
 
-// Page decodes page i (from 0).
 func (s *Source) Page(i int) (image.Image, *Problem) {
 	if i < 0 || i >= s.Pages {
 		return nil, problem(ProblemPage, fmt.Sprintf("page %d of %d", i+1, s.Pages))
@@ -330,7 +321,6 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 	return img, nil
 }
 
-// decodeJPEG decodes a JPEG file to RGBA with Catmull-Rom chroma upsampling, or a CMYK one to its ink values.
 func decodeJPEG(b []byte) (image.Image, error) {
 	cfg, err := jpegn.DecodeConfig(bytes.NewReader(b))
 	if err != nil {

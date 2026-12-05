@@ -38,17 +38,14 @@ func typeSize(t uint16) int {
 	return 0
 }
 
-// Entry is one IFD entry with its value bytes, in the byte order of its file.
 type Entry struct {
-	Tag   uint16
-	Type  uint16
-	Count uint32
-	Value []byte
-	// Offset is where the value lies in the file when it does not fit the entry; 0 otherwise.
+	Tag    uint16
+	Type   uint16
+	Count  uint32
+	Value  []byte
 	Offset uint32
 }
 
-// IFD is one image file directory.
 type IFD struct {
 	Entries []Entry
 	Next    uint32
@@ -78,7 +75,8 @@ func ParseTIFF(b []byte) (*TIFF, error) {
 	default:
 		return nil, errTIFF
 	}
-	// 42 is TIFF; 0x4F52 ("RO") and 0x5352 are Olympus ORF, 0x55 Panasonic RW2, which keep the TIFF layout.
+	// 42 is TIFF (TIFF 6.0 section 2); 0x4F52 ("RO") and 0x5352 are Olympus ORF and 0x55 Panasonic RW2, which keep the TIFF
+	// layout (https://exiftool.org/TagNames/Olympus.html, https://exiftool.org/TagNames/PanasonicRaw.html).
 	switch o.Uint16(b[2:]) {
 	case 42, 0x4F52, 0x5352, 0x55:
 	default:
@@ -87,7 +85,8 @@ func ParseTIFF(b []byte) (*TIFF, error) {
 	return &TIFF{Data: b, Order: o, First: o.Uint32(b[4:])}, nil
 }
 
-// maxEntries bounds one IFD; TIFF files in the wild have a few dozen entries, Exif IFDs under 100.
+// maxEntries bounds one IFD below the 65535 entries TIFF 6.0 section 2 allows; every tag TIFF 6.0 and Exif 3.0 define
+// fits in it.
 const maxEntries = 4096
 
 func (t *TIFF) IFD(off uint32) (*IFD, error) {
@@ -138,7 +137,6 @@ func (d *IFD) Find(tag uint16) (Entry, bool) {
 	return Entry{}, false
 }
 
-// Uints gives the integer values of a BYTE, SHORT, LONG or IFD entry.
 func (t *TIFF) Uints(e Entry) []uint64 {
 	n := int(e.Count)
 	out := make([]uint64, 0, min(n, 1<<16))
@@ -157,7 +155,6 @@ func (t *TIFF) Uints(e Entry) []uint64 {
 	return out
 }
 
-// Uint gives the first integer value of the entry tag, or false.
 func (t *TIFF) Uint(d *IFD, tag uint16) (uint64, bool) {
 	e, ok := d.Find(tag)
 	if !ok {
@@ -170,7 +167,6 @@ func (t *TIFF) Uint(d *IFD, tag uint16) (uint64, bool) {
 	return v[0], true
 }
 
-// Pages walks the chain of IFD0, IFD1, … up to limit+1 IFDs, so that a caller sees when there are too many.
 func (t *TIFF) Pages(limit int) ([]*IFD, error) {
 	var out []*IFD
 	for off := t.First; off != 0 && len(out) <= limit; {

@@ -11,13 +11,11 @@ import (
 	"github.com/ZhijieGears/image/lcms"
 )
 
-// Color is the colour engine and its built-in profiles, the load unit lcms2.
 type Color struct {
 	Engine   *lcms.Engine
 	Builtins map[int][]byte
 }
 
-// NewColor compiles lcms2.wasm and writes the built-in profiles.
 func NewColor(wasm []byte, instances int) (*Color, error) {
 	e, err := lcms.New(wasm, instances)
 	if err != nil {
@@ -34,7 +32,6 @@ func NewColor(wasm []byte, instances int) (*Color, error) {
 	return c, nil
 }
 
-// Target is the resolved target of convertColor.
 type Target struct {
 	Profile []byte
 	Gray    bool
@@ -43,7 +40,6 @@ type Target struct {
 	Flags   uint32
 }
 
-// ColorTarget resolves the target profile of a request; one that cannot be used makes the request invalid.
 func ColorTarget(ctx context.Context, req *gen.ConvertColorRequest, c *Color) (Target, error) {
 	t := Target{Embed: true, Flags: lcms.CopyAlpha}
 	switch req.To {
@@ -92,7 +88,6 @@ func ColorTarget(ctx context.Context, req *gen.ConvertColorRequest, c *Color) (T
 	return t, nil
 }
 
-// ConvertColor converts one image to the target profile.
 func ConvertColor(ctx context.Context, req *gen.ConvertColorRequest, c *Color, t Target, b64 string, l Limits) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
@@ -199,7 +194,6 @@ func grayOf(m *image.RGBA) *image.Gray {
 	return g
 }
 
-// forEncoderPix gives the non-premultiplied RGBA bytes of an image, row after row.
 func forEncoderPix(m *image.RGBA) []byte {
 	switch v := forEncoder(m).(type) {
 	case *image.NRGBA:

@@ -10,8 +10,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Meta is the metadata of a file: the Exif payload (a TIFF structure), the XMP packet, the ICC profile and what else
-// it carries.
 type Meta struct {
 	Exif    []byte
 	XMP     []byte
@@ -33,8 +31,8 @@ var (
 	adobeID     = []byte("Adobe")
 )
 
-// maxMetaBytes bounds the decompressed size of a compressed metadata chunk (PNG iCCP, zTXt, iTXt): no ICC profile or
-// XMP packet in practice nears it, and it stops a zip bomb hidden in a chunk.
+// maxMetaBytes stops a zip bomb in a compressed PNG metadata chunk (iCCP, zTXt, iTXt; ISO/IEC 15948 section 11.3) at
+// 16 MiB.
 const maxMetaBytes = 16 << 20
 
 func inflate(b []byte) ([]byte, bool) {
@@ -151,7 +149,7 @@ func webpMeta(chunks []Segment) Meta {
 		switch c.Kind {
 		case "EXIF":
 			m.Exif = c.Body
-			// Some writers keep the APP1 identifier (libwebp's webpmux does not; older Android does).
+			// RFC 9649 section 2.7 starts the EXIF chunk with the TIFF header; some writers put the jpeg APP1 identifier before it.
 			m.Exif = bytes.TrimPrefix(m.Exif, exifID)
 		case "XMP ":
 			m.XMP = c.Body
@@ -226,7 +224,6 @@ func heifColr(b []byte) []byte {
 	return walk(b, nil)
 }
 
-// removedKinds lists what a strip removes from m, in the order of the contract.
 func removedKinds(m Meta, keepICC bool, gps bool, thumb bool) []string {
 	var out []string
 	if m.Exif != nil {
@@ -259,15 +256,14 @@ func removedKinds(m Meta, keepICC bool, gps bool, thumb bool) []string {
 	return out
 }
 
-// Embed is metadata to write into a file: nil fields are left out.
 type Embed struct {
 	Exif []byte
 	XMP  []byte
 	ICC  []byte
 }
 
-// jpegStructure reports a segment that shapes the pixels: everything but application segments and comments, and
-// the APP14 Adobe segment, which says how the components are coded (Adobe Technical Note 5116).
+// The APP14 Adobe segment says how the components are coded (Adobe Technical Note 5116 (1992)); other application segments
+// and comments do not shape the pixels.
 func jpegStructure(s Segment) bool {
 	m := s.Kind[0]
 	if m == mAPPE && bytes.HasPrefix(s.Body, adobeID) {
@@ -276,7 +272,6 @@ func jpegStructure(s Segment) bool {
 	return (m < mAPP0 || m > 0xEF) && m != mCOM
 }
 
-// jpegMetaSegment reports the segments an Embed replaces: Exif, XMP (with its extension) and ICC.
 func jpegMetaSegment(s Segment) bool {
 	switch s.Kind[0] {
 	case mAPP1:
@@ -312,8 +307,8 @@ func rewriteJPEG(segs []Segment, scans []byte, keep func(Segment) bool, e Embed)
 	return append(out, scans...), nil
 }
 
-// iccChunk is the most profile bytes one APP2 segment holds: 65535 minus the length field, the identifier and the
-// two sequence bytes (ICC.1:2022 annex B.4).
+// iccChunk is the most profile bytes one APP2 segment holds after the identifier and the two sequence bytes
+// (ISO 15076-1:2010 annex B.4).
 const iccChunk = maxSegment - 12 - 2
 
 // jpegMetaSegments writes the EXIF and the XMP packet in one APP1 segment each and the profile in up to 255 APP2
@@ -359,7 +354,6 @@ func pngStructure(c Segment, withICC bool) bool {
 	return false
 }
 
-// pngMetaChunk reports the chunks an Embed replaces.
 func pngMetaChunk(c Segment) bool {
 	switch c.Kind {
 	case "eXIf", "iCCP":
@@ -371,7 +365,6 @@ func pngMetaChunk(c Segment) bool {
 	return false
 }
 
-// rewritePNG keeps the chunks keep accepts and writes the Embed chunks after IHDR.
 func rewritePNG(chunks []Segment, keep func(Segment) bool, e Embed) []byte {
 	out := slices.Clone(pngSignature)
 	for _, c := range chunks {
@@ -440,7 +433,7 @@ func rewriteWebP(chunks []Segment, keepOther bool, e Embed) ([]byte, bool) {
 	for _, c := range chunks {
 		switch c.Kind {
 		case "VP8X":
-			flags |= c.Body[0] & 0x12 // animation and alpha
+			flags |= c.Body[0] & 0x12 // animation and alpha flags (RFC 9649 section 2.7)
 		case "VP8 ", "VP8L", "ALPH", "ANIM", "ANMF":
 			image = append(image, c.Raw)
 			if c.Kind == "ALPH" {
@@ -489,7 +482,6 @@ func rewriteWebP(chunks []Segment, keepOther bool, e Embed) ([]byte, bool) {
 	return riffFile(parts), true
 }
 
-// readMeta gives the metadata of a file of format f.
 func readMeta(f gen.InputFormat, b []byte) Meta {
 	switch f {
 	case InJPEG:

@@ -8,7 +8,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Stitch joins the images of one group into one.
 func Stitch(req *gen.StitchRequest, images []string, l Limits) (gen.StitchResult, error) {
 	res := gen.StitchResult{Problems: []gen.ValueProblem{}}
 	var srcs []*Source

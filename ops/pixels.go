@@ -6,8 +6,6 @@ import (
 	"image/draw"
 )
 
-// RGBA converts any decoded image to 8-bit premultiplied RGBA with its origin at 0,0, the one form the operations
-// work on.
 func RGBA(src image.Image) *image.RGBA {
 	b := src.Bounds()
 	dst := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
@@ -58,7 +56,6 @@ func RGBA(src image.Image) *image.RGBA {
 	return dst
 }
 
-// Opaque reports whether every pixel is fully opaque.
 func Opaque(m *image.RGBA) bool {
 	for y := range m.Rect.Dy() {
 		row := m.Pix[y*m.Stride : y*m.Stride+4*m.Rect.Dx()]
@@ -71,7 +68,6 @@ func Opaque(m *image.RGBA) bool {
 	return true
 }
 
-// Flatten composes m over an opaque background colour, in place.
 func Flatten(m *image.RGBA, bg color.RGBA) {
 	for y := range m.Rect.Dy() {
 		row := m.Pix[y*m.Stride : y*m.Stride+4*m.Rect.Dx()]
@@ -127,7 +123,6 @@ func Orient(m *image.RGBA, o int) *image.RGBA {
 	return dst
 }
 
-// Crop copies a rectangle out of m; ok is false when the rectangle does not lie inside it.
 func Crop(m *image.RGBA, r image.Rectangle) (*image.RGBA, bool) {
 	if !r.In(m.Rect) || r.Empty() {
 		return nil, false

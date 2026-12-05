@@ -7,12 +7,9 @@ import (
 	"hash/crc32"
 )
 
-// Segment is a piece of a file: a JPEG marker segment, a PNG chunk or a RIFF chunk of WebP, with its whole bytes
-// (header included).
 type Segment struct {
 	Kind string
 	Raw  []byte
-	// Body is the payload without the header (and for PNG without the CRC).
 	Body []byte
 }
 
@@ -35,8 +32,6 @@ const (
 	mCOM  = 0xFE
 )
 
-// JPEGSegments splits a JPEG file into the marker segments before the first SOS (Kind is the marker byte as a
-// string) and the rest from SOS on.
 func JPEGSegments(b []byte) ([]Segment, []byte, error) {
 	if len(b) < 4 || b[0] != 0xFF || b[1] != mSOI {
 		return nil, nil, errJPEG
@@ -45,7 +40,7 @@ func JPEGSegments(b []byte) ([]Segment, []byte, error) {
 	i := 2
 	for {
 		for i < len(b) && b[i] == 0xFF && i+1 < len(b) && b[i+1] == 0xFF {
-			i++ // fill bytes, B.1.1.2
+			i++ // fill bytes (ITU-T T.81 section B.1.1.2)
 		}
 		if i+4 > len(b) || b[i] != 0xFF {
 			return nil, nil, errJPEG
@@ -70,7 +65,6 @@ func JPEGSegments(b []byte) ([]Segment, []byte, error) {
 // B.1.1.4).
 const maxSegment = 65535 - 2
 
-// jpegSegment writes a marker segment; callers keep body within maxSegment.
 func jpegSegment(marker byte, body []byte) []byte {
 	out := make([]byte, 4+len(body))
 	out[0], out[1] = 0xFF, marker

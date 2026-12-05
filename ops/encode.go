@@ -21,7 +21,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Out says how to write an image.
 type Out struct {
 	Format     gen.OutputFormat
 	Quality    int
@@ -30,7 +29,6 @@ type Out struct {
 	Embed      Embed
 }
 
-// DefaultQuality is the quality of each lossy format when the request gives none.
 func DefaultQuality(f gen.OutputFormat) int {
 	switch f {
 	case gen.OutputFormatJpeg:
@@ -56,7 +54,6 @@ func maxSide(f gen.OutputFormat) int {
 	return 65535
 }
 
-// Encode writes premultiplied RGBA pages in a format. Only tiff writes more than one page.
 func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 	for _, m := range pages {
 		if m.Rect.Dx() > maxSide(o.Format) || m.Rect.Dy() > maxSide(o.Format) {
@@ -132,8 +129,8 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 	return nil, nil, fmt.Errorf("output format %q", o.Format)
 }
 
-// forEncoder gives encoders an opaque image as RGBA, which they read as it is, and a translucent one as
-// non-premultiplied NRGBA, which is what the formats store.
+// Go 1.27.4's image/png and image/jpeg read *image.RGBA as it is; PNG, WebP, AVIF and HEIC store non-premultiplied
+// colour (ISO/IEC 15948 section 12.4).
 func forEncoder(m *image.RGBA) image.Image {
 	if Opaque(m) {
 		return m

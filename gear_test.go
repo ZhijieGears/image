@@ -68,7 +68,6 @@ type batchField struct {
 	item  func(c map[string]any) any
 }
 
-// batch gives, for each operation, the request field of the batch and how a case's value becomes one item of it.
 var batch = map[string]batchField{
 	"convert":       {"images", value},
 	"transform":     {"images", value},
@@ -176,7 +175,6 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 	}
 }
 
-// postBatch sends cases as one request of the batch field and compares each result.
 func postBatch(t *testing.T, s *httptest.Server, paths map[string]string, op, key string, in batchField, cases []map[string]any) {
 	t.Helper()
 	req := map[string]any{}
@@ -206,8 +204,6 @@ func postBatch(t *testing.T, s *httptest.Server, paths map[string]string, op, ke
 	}
 }
 
-// maxItems reads the contract's maxItems of the batch field in the request body of path, following $ref; without
-// one, a batch holds every case.
 func maxItems(t *testing.T, path, field string) int {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("contract", "openapi.yaml"))
@@ -241,8 +237,6 @@ func maxItems(t *testing.T, path, field string) int {
 	return n
 }
 
-// compareResult checks a result against a case: images by their pixels (images.go), the quality by its range, the
-// metadata of an output by reading it back, everything else exactly.
 func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, got, c map[string]any) []string {
 	want := maps.Clone(c)
 	for _, k := range []string{"value", "note", "params"} {

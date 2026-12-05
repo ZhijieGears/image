@@ -33,9 +33,6 @@ type colorUnit struct {
 
 var _ gen.Handler = (*Gear)(nil)
 
-// New builds the Gear. Its configuration's limits bound every image (the contract's description). Its load units are
-// font, the default watermark font, and lcms2, the colour engine compiled from the raw file lcms2.wasm with the
-// built-in profiles.
 func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	var cfg struct {
 		Limits json.RawMessage `json:"limits"`

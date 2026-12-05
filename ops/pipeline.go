@@ -11,7 +11,6 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-// Load decodes the base64 of one image and opens it.
 func Load(b64 string, l Limits) (*Source, *Problem) {
 	if len(b64) > base64.StdEncoding.EncodedLen(l.FileBytes) {
 		return nil, problem(ProblemBytes, "the file is over limits.file_bytes")
@@ -23,7 +22,6 @@ func Load(b64 string, l Limits) (*Source, *Problem) {
 	return Open(b, l)
 }
 
-// Oriented decodes page i as RGBA with the EXIF orientation applied when orient is true.
 func (s *Source) Oriented(i int, orient bool) (*image.RGBA, *Problem) {
 	img, p := s.Page(i)
 	if p != nil {
@@ -36,8 +34,6 @@ func (s *Source) Oriented(i int, orient bool) (*image.RGBA, *Problem) {
 	return m, nil
 }
 
-// DefaultOutput is the output format for an input format: the same where it can be written, jpeg for raw, png for
-// svg.
 func DefaultOutput(f gen.InputFormat) gen.OutputFormat {
 	switch f {
 	case InRaw:
@@ -48,7 +44,6 @@ func DefaultOutput(f gen.InputFormat) gen.OutputFormat {
 	return gen.OutputFormat(f)
 }
 
-// ParseColor reads #RRGGBB or #RRGGBBAA (the contract's pattern has checked the form) as premultiplied RGBA.
 func ParseColor(c gen.OptColor, def color.RGBA) color.RGBA {
 	if !c.Set {
 		return def
@@ -63,7 +58,6 @@ func ParseColor(c gen.OptColor, def color.RGBA) color.RGBA {
 
 var white = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
 
-// OutOf resolves the request's output options for a source.
 func OutOf(o gen.OptOutput, s *Source, bg gen.OptColor, oriented bool) Out {
 	out := Out{Format: DefaultOutput(s.Format), Background: ParseColor(bg, white)}
 	keep := false
@@ -79,8 +73,6 @@ func OutOf(o gen.OptOutput, s *Source, bg gen.OptColor, oriented bool) Out {
 	return out
 }
 
-// carried is the metadata an output keeps: the ICC profile where the format holds one, and with keep the EXIF
-// (descriptive tags only, orientation 1 once applied, no thumbnail) and XMP where the format holds them.
 func carried(s *Source, f gen.OutputFormat, keep, oriented bool) Embed {
 	var e Embed
 	holdsICC := f != gen.OutputFormatAvif && f != gen.OutputFormatBmp
@@ -120,7 +112,6 @@ func descriptiveExif(x *Exif, oriented bool) []byte {
 	return c.Encode()
 }
 
-// OutImage describes an encoded file for a result.
 func OutImage(b []byte, f gen.OutputFormat, pages []*image.RGBA) gen.OutImage {
 	o := gen.OutImage{
 		Data: base64.StdEncoding.EncodeToString(b), Format: f, Width: pages[0].Rect.Dx(),
@@ -132,7 +123,6 @@ func OutImage(b []byte, f gen.OutputFormat, pages []*image.RGBA) gen.OutImage {
 	return o
 }
 
-// Problems gives the problem list of a result.
 func ProblemList(p *Problem) []gen.ValueProblem {
 	if p == nil {
 		return []gen.ValueProblem{}

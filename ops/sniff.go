@@ -70,8 +70,8 @@ func sniffHEIF(b []byte) (gen.InputFormat, bool) {
 	return "", false
 }
 
-// isRaw reports a TIFF structure holding camera raw data: Canon CR2 ("CR" after the header), or an IFD of the
-// chain or one of their SubIFDs with CFA or linear raw photometric interpretation.
+// Canon CR2 has "CR" after the TIFF header (http://lclevy.free.fr/cr2/); other camera raw files have an IFD with CFA
+// or linear raw photometric interpretation (DNG 1.7.1 specification, PhotometricInterpretation 32803 and 34892).
 func isRaw(b []byte) bool {
 	if len(b) >= 10 && string(b[8:10]) == "CR" {
 		return true
@@ -82,7 +82,7 @@ func isRaw(b []byte) bool {
 	}
 	ifds := t.allIFDs(64)
 	for _, d := range ifds {
-		if _, ok := d.Find(0xC612); ok { // DNGVersion
+		if _, ok := d.Find(0xC612); ok { // DNGVersion (DNG 1.7.1 specification)
 			return true
 		}
 		if p, ok := t.Uint(d, 0x0106); ok && (p == 32803 || p == 34892) {
@@ -92,7 +92,7 @@ func isRaw(b []byte) bool {
 	return false
 }
 
-// allIFDs gives the IFD chain and the SubIFDs (TIFF Technical Note 1) and Exif IFD they point to, at most limit.
+// SubIFDs: Adobe TIFF Technical Note 1 (1993).
 func (t *TIFF) allIFDs(limit int) []*IFD {
 	var out []*IFD
 	queue := []uint32{}

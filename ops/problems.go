@@ -54,7 +54,6 @@ var Removed = []string{
 	RemovedThumbnail, RemovedOther,
 }
 
-// Problem is a reason one image cannot be used; the operation reports it in that image's result.
 type Problem struct {
 	Value  gen.ValueProblem
 	Detail string
@@ -64,7 +63,6 @@ func (p *Problem) Error() string { return string(p.Value) + ": " + p.Detail }
 
 func problem(v gen.ValueProblem, detail string) *Problem { return &Problem{Value: v, Detail: detail} }
 
-// RequestError is a request that cannot be processed at all.
 type RequestError struct{ Detail string }
 
 func (e *RequestError) Error() string { return e.Detail }

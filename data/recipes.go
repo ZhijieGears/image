@@ -9,7 +9,6 @@ import (
 
 const wasiSDK = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-"
 
-// Recipes are the Gear's raw files: lcms2.wasm, Little CMS built for WebAssembly.
 func Recipes() map[string]build.Recipe {
 	return map[string]build.Recipe{
 		"lcms2": {File: &build.File{

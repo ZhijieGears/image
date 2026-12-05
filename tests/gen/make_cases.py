@@ -128,9 +128,6 @@ def bad(value, note, problem, params=None, **result):
     return c
 
 
-# --- crafted files -------------------------------------------------------------------------------------------------
-
-
 def png_chunk(kind, body):
     return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
 
@@ -184,7 +181,6 @@ def dng(preview_jpeg, pw, ph, orientation=1):
 
     thumb_at, cfa_at, jpg_at = put(thumb), put(cfa), put(preview_jpeg)
 
-    # Lay the IFDs after the blobs; values that do not fit go after each IFD.
     def build(entries, at):
         entries = sorted(entries)
         head = bytearray(struct.pack(le + "H", len(entries)))
@@ -208,7 +204,6 @@ def dng(preview_jpeg, pw, ph, orientation=1):
         return bytes(head + extra)
 
     start = base + len(blobs)
-    # SubIFD 1: CFA raw data; SubIFD 2: the preview.
     raw_entries = [(254, 4, [0]), (256, 4, [16]), (257, 4, [16]), (258, 3, [16]), (259, 3, [1]), (262, 3, [32803]),
                    (273, 4, [cfa_at]), (277, 3, [1]), (278, 4, [16]), (279, 4, [len(cfa)]), (33421, 3, [2, 2]),
                    (33422, 1, [0, 1, 1, 2])]
@@ -269,9 +264,6 @@ def psnr(a, b):
     a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
     m = np.mean((a - b) ** 2)
     return 99 if m == 0 else 10 * np.log10(255**2 / m)
-
-
-# --- convert --------------------------------------------------------------------------------------------------------
 
 
 def convert_cases():
