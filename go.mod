@@ -9,6 +9,7 @@ require (
 	github.com/gen2brain/gav1d v0.4.1
 	github.com/gen2brain/h265 v0.3.2
 	github.com/gen2brain/jpegn v0.7.2
+	github.com/gen2brain/pngn v0.1.3
 	github.com/gen2brain/vpx v0.4.1
 	github.com/go-faster/errors v0.8.0
 	github.com/go-faster/jx v1.2.0

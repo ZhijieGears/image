@@ -17,7 +17,7 @@ import time
 import tracemalloc
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageCms, ImageOps
 
 CANDIDATE, PART = sys.argv[1], sys.argv[2]
 mem = os.environ.get("GEARBENCH_MEM") == "1"
@@ -85,7 +85,8 @@ def fit(sw, sh, r):
 
 
 def select():
-    g = generated()
+    global GENERATED
+    g = GENERATED = generated()
     if PART == "JPEG 解码":
         cs = [c for c in cases_of("convert.json") if c["note"].startswith("jpeg to png")]
         return cs + [large(g["photo.jpg"], g["source.png"])]
@@ -108,6 +109,30 @@ def select():
         return cs + [big]
     if PART in CODECS:
         return codec_cases(g)
+    if PART == "裁剪与方向":
+        cs = [c for c in cases_of("transform.json") if c.get("valid") and "resize" not in c.get("params", {})]
+        big = {"orientation": 6, "params": {"crop": {"left": 100, "top": 50, "width": 1000, "height": 800}},
+               "image": {"ref": base64.b64encode(g["oriented.png"]).decode(), "max_diff": 0}}
+        big["decoded"] = Image.open(io.BytesIO(g["source.png"])).convert("RGBA") if CANDIDATE != "pyvips" else pyvips.Image.new_from_buffer(g["source.png"], "").copy_memory()
+        return cs + [big]
+    if PART in PAGED:
+        fmt = PAGED[PART]
+        ref = {"ref": base64.b64encode(g["source.png"]).decode(), "max_diff": 0}
+        cs = [c for c in cases_of("convert.json") if c.get("valid") and (c.get("input") == fmt or out_format(c) == fmt)]
+        cs += [{"bytes": g["source." + fmt], "input": fmt, "image": ref},
+               {"bytes": g["source.png"], "input": "png", "params": {"output": {"format": fmt}}, "image": ref}]
+        for c in cs:
+            if c["input"] != fmt:
+                c["source"] = paged_source(c)
+        return cs
+    if PART == "ICC 转换":
+        cs = [c for c in cases_of("convertColor.json") if c.get("valid") and c.get("input") == "png" and c["params"].get("to") in ICC_TARGETS]
+        for t in ICC_TARGETS:
+            cs.append({"bytes": g["source.png"], "params": {"to": t}, "image": {"ref": base64.b64encode(g[t + ".png"]).decode(), "max_diff": 4 if t == "gray" else 2}})
+        for c in cs:
+            c["source"] = Image.open(io.BytesIO(data(c))).convert("RGB")
+            c["source"].load()
+        return cs
     if PART == "SVG 栅格化":
         cs = [c for c in cases_of("convert.json") if c.get("input") == "svg" and c.get("valid")]
         return cs + [{"bytes": g["rects.svg"], "image": {"ref": base64.b64encode(g["rects.png"]).decode(), "width": 1200, "height": 800, "max_diff": 0}}]
@@ -122,6 +147,87 @@ CODECS = {
     "HEIC/HEIF 编解码": "heic",
 }
 PILLOW_FORMATS = {"jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "avif": "AVIF", "heic": "HEIF"}
+
+
+PAGED = {"TIFF 编解码": "tiff", "BMP 编解码": "bmp"}
+ICC_TARGETS = ["display-p3", "adobe-rgb", "gray"]
+PROFILES = {}
+
+
+def profile(name):
+    if name not in PROFILES:
+        PROFILES[name] = ImageCms.ImageCmsProfile(io.BytesIO(GENERATED[name + ".icc"]))
+    return PROFILES[name]
+
+
+def out_format(c):
+    return c.get("params", {}).get("output", {}).get("format")
+
+
+def paged_source(c):
+    if CANDIDATE == "pyvips":
+        return pyvips.Image.new_from_buffer(data(c), "").copy_memory()
+    im = Image.open(io.BytesIO(data(c)))
+    im.load()
+    return im
+
+
+def paged_run(c):
+    fmt = PAGED[PART]
+    if c["input"] == fmt:
+        pages = c.get("params", {}).get("pages")
+        if CANDIDATE == "pyvips":
+            n = pyvips.Image.new_from_buffer(data(c), "").get("n-pages") if fmt == "tiff" else 1
+            idx = [p - 1 for p in pages] if pages else range(n)
+            ims = [pyvips.Image.new_from_buffer(data(c), "", page=i).copy_memory() if fmt == "tiff" else pyvips.Image.new_from_buffer(data(c), "").copy_memory() for i in idx]
+        else:
+            im = Image.open(io.BytesIO(data(c)))
+            idx = [p - 1 for p in pages] if pages else range(getattr(im, "n_frames", 1))
+            ims = []
+            for i in idx:
+                im.seek(i)
+                ims.append(im.convert("RGBA"))
+    else:
+        ims = [c["source"]]
+    if out_format(c) != fmt:
+        return ims
+    if CANDIDATE == "pyvips":
+        if fmt == "bmp":
+            return ims[0].magicksave_buffer(format="bmp")
+        im = pyvips.Image.arrayjoin(ims, across=1) if len(ims) > 1 else ims[0]
+        if len(ims) > 1:
+            im = im.copy()
+            im.set_type(pyvips.GValue.gint_type, "page-height", ims[0].height)
+        return im.tiffsave_buffer(compression="deflate", predictor="horizontal")
+    b = io.BytesIO()
+    if fmt == "bmp":
+        first = ims[0]
+        if first.mode == "RGBA":
+            bg = Image.new("RGBA", first.size, (255, 255, 255, 255))
+            first = Image.alpha_composite(bg, first).convert("RGB")
+        first.save(b, "BMP")
+    else:
+        ims[0].save(b, "TIFF", compression="tiff_adobe_deflate", save_all=True, append_images=ims[1:])
+    return b.getvalue()
+
+
+def paged_passed(c):
+    try:
+        got = run(c)
+    except Exception:
+        return False
+    ws = [c["image"]] if "image" in c else c.get("images", [])
+    if isinstance(got, bytes):
+        im = Image.open(io.BytesIO(got))
+        if "pages" in ws[0] and getattr(im, "n_frames", 1) != ws[0]["pages"]:
+            return False
+        got = [np.asarray(im.convert("RGBA"), np.int64)]
+        ws = ws[:1]
+    else:
+        got = [rgba(g) for g in got]
+    if len(got) != len(ws):
+        return False
+    return all(compare(g, w) for g, w in zip(got, ws))
 
 
 def output_is(fmt, c):
@@ -225,6 +331,18 @@ VIPS_KERNELS = {"lanczos3": "lanczos3", "catmull-rom": "cubic", "linear": "linea
 
 
 def pillow_run(c):
+    if PART in PAGED:
+        return paged_run(c)
+    if PART == "ICC 转换":
+        t = c["params"]["to"]
+        return ImageCms.profileToProfile(c["source"], profile("srgb"), profile(t), renderingIntent=1, outputMode="L" if t == "gray" else "RGB",
+                                         flags=ImageCms.Flags.BLACKPOINTCOMPENSATION)
+    if PART == "裁剪与方向":
+        im = c["decoded"].transpose(Image.Transpose.ROTATE_270) if "decoded" in c else ImageOps.exif_transpose(Image.open(io.BytesIO(data(c))))
+        r = c.get("params", {}).get("crop")
+        if r:
+            im = im.crop((r["left"], r["top"], r["left"] + r["width"], r["top"] + r["height"]))
+        return im
     if PART in CODECS:
         return codec_run(c)
     if PART == "缩放":
@@ -239,6 +357,8 @@ def pillow_run(c):
 
 
 def vips_run(c):
+    if PART in PAGED:
+        return paged_run(c)
     if PART in CODECS:
         return codec_run(c)
     if PART == "SVG 栅格化":
@@ -279,6 +399,8 @@ def rgba(out):
     if isinstance(out, bytes) and out[:4] == b"RAW0":
         w, h, n = int.from_bytes(out[4:8], "little"), int.from_bytes(out[8:12], "little"), out[12]
         a = np.frombuffer(out[13:], np.uint8).reshape(h, w, n).astype(np.int64)
+        if n == 2:
+            a = np.concatenate([np.repeat(a[:, :, :1], 3, axis=2), a[:, :, 1:]], axis=2)
         if n == 3:
             a = np.concatenate([a, np.full((h, w, 1), 255, np.int64)], axis=2)
         return a
@@ -303,6 +425,16 @@ def go_regular():
 
 # A case for native/rust: the operation, its parameters and the input bytes (raw pixels when it encodes or resizes).
 def rust_case(c):
+    if PART == "ICC 转换":
+        t = c["params"]["to"]
+        d = tempfile.mkdtemp()
+        paths = {}
+        for name in ("srgb", t):
+            paths[name] = os.path.join(d, name + ".icc")
+            with open(paths[name], "wb") as f:
+                f.write(GENERATED[name + ".icc"])
+        im = c["source"].convert("RGBA")
+        return {"op": "icc", "w": im.width, "h": im.height, "src": paths["srgb"], "dst": paths[t], "gray": int(t == "gray")}, im.tobytes()
     if PART == "SVG 栅格化":
         w = want(c)
         return {"op": "svg", "ow": w["width"], "oh": w["height"], "font": go_regular()}, data(c)
@@ -350,11 +482,16 @@ def visible(a):
 
 
 def passed(c):
+    if PART in PAGED:
+        return paged_passed(c)
     try:
-        got = visible(rgba(run(c)))
+        return compare(rgba(run(c)), want(c))
     except Exception:
         return False
-    w = want(c)
+
+
+def compare(a, w):
+    got = visible(a)
     ref = visible(np.asarray(Image.open(io.BytesIO(base64.b64decode(w["ref"]))).convert("RGBA"), np.int64))
     if got.shape != ref.shape:
         return False

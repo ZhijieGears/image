@@ -180,6 +180,17 @@ fn run(cand: &str, c: &Case, font: &Option<std::sync::Arc<resvg::usvg::fontdb::D
             resvg::render(&tree, t, &mut pm.as_mut());
             Some(raw(ow, oh, 4, pm.take_demultiplied()))
         }
+        ("moxcms", "icc") => {
+            let src = moxcms::ColorProfile::new_from_slice(&std::fs::read(c.s("src")).ok()?).ok()?;
+            let dst = moxcms::ColorProfile::new_from_slice(&std::fs::read(c.s("dst")).ok()?).ok()?;
+            let gray = c.s("gray") == "1";
+            let out_layout = if gray { moxcms::Layout::GrayAlpha } else { moxcms::Layout::Rgba };
+            let opts = moxcms::TransformOptions { rendering_intent: moxcms::RenderingIntent::RelativeColorimetric, ..Default::default() };
+            let t = src.create_transform_8bit(moxcms::Layout::Rgba, &dst, out_layout, opts).ok()?;
+            let mut out = vec![0u8; (w * h) as usize * if gray { 2 } else { 4 }];
+            t.transform(&c.input, &mut out).ok()?;
+            Some(raw(w, h, if gray { 2 } else { 4 }, out))
+        }
         _ => None,
     }
 }

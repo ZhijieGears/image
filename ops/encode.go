@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/png"
 	"math"
 	"slices"
 
 	"github.com/gen2brain/gav1d/avif"
 	"github.com/gen2brain/h265/heic"
 	"github.com/gen2brain/jpegn"
+	"github.com/gen2brain/pngn"
 	"github.com/gen2brain/vpx/webp"
 	"golang.org/x/image/bmp"
 
@@ -92,7 +92,7 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		out := append([]byte{0xFF, mSOI}, meta...)
 		return append(out, rest...), nil, nil
 	case gen.OutputFormatPNG:
-		if err := (&png.Encoder{CompressionLevel: png.DefaultCompression}).Encode(&buf, Unpremultiply(m)); err != nil {
+		if err := pngn.Encode(&buf, Unpremultiply(m), &pngn.EncodeOptions{}); err != nil {
 			return nil, nil, err
 		}
 		b := buf.Bytes()

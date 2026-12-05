@@ -14,6 +14,7 @@ import (
 	"github.com/gen2brain/gav1d/avif"
 	"github.com/gen2brain/h265/heic"
 	"github.com/gen2brain/jpegn"
+	"github.com/gen2brain/pngn"
 	vpxwebp "github.com/gen2brain/vpx/webp"
 	"golang.org/x/image/bmp"
 	"golang.org/x/image/tiff"
@@ -293,7 +294,7 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 	case InJPEG:
 		img, err = decodeJPEG(s.Data)
 	case InPNG:
-		img, err = png.Decode(r)
+		img, err = pngn.Decode(r, &pngn.Options{PixelLimit: -1})
 	case InWebP:
 		// A lossless (VP8L) image decodes to NRGBA as stored; a lossy one is YUV 4:2:0, which vpx v0.4.1 upsamples
 		// itself when asked for RGBA.
