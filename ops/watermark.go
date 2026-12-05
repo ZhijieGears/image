@@ -291,6 +291,12 @@ func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Env) (gen.Im
 		res.Problems = ProblemList(p)
 		return res, nil
 	}
+	ApplyWatermark(m, req, mark)
+	return encodeResult(res, []*image.RGBA{m}, OutOf(req.Output, s, gen.OptColor{}, s.Orientation() != 1))
+}
+
+// ApplyWatermark lays the mark over m in place, as req places it.
+func ApplyWatermark(m *image.RGBA, req *gen.WatermarkRequest, mark *Mark) {
 	W, H := m.Rect.Dx(), m.Rect.Dy()
 	width := req.Size.Or(0.25) * float64(W)
 	angle, opacity := req.Angle.Or(0), req.Opacity.Or(0.5)
@@ -335,5 +341,4 @@ func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Env) (gen.Im
 			at(x, y)
 		}
 	}
-	return encodeResult(res, []*image.RGBA{m}, OutOf(req.Output, s, gen.OptColor{}, s.Orientation() != 1))
 }

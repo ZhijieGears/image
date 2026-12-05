@@ -5,6 +5,7 @@
 # which sees what Python allocates, not the pixel buffers of the C libraries. The large inputs are the files
 # bench/geninputs writes, the same the Go candidates get.
 import base64
+import functools
 import gc
 import io
 import json
@@ -147,6 +148,26 @@ def select():
     if PART == "SVG 栅格化":
         cs = [c for c in cases_of("convert.json") if c.get("input") == "svg" and c.get("valid")]
         return cs + [{"bytes": g["rects.svg"], "image": {"ref": base64.b64encode(g["rects.png"]).decode(), "width": 1200, "height": 800, "max_diff": 0}}]
+    if PART == "文字与图片水印":
+        cs = [c for c in cases_of("watermark.json") if c.get("valid")]
+        cs += [c | {"bytes": g["source.png"]} for c in json.loads(g["watermark.json"])]
+        for c in cs:
+            if CANDIDATE == "pyvips":
+                c["decoded"] = pyvips.Image.new_from_buffer(data(c), "").copy_memory()
+            else:
+                c["decoded"] = Image.open(io.BytesIO(data(c))).convert("RGBA")
+            m = c["params"].get("mark")
+            if m and CANDIDATE == "pyvips":
+                v = pyvips.Image.new_from_buffer(base64.b64decode(m), "")
+                c["mark"] = (v if v.hasalpha() else v.bandjoin_const(255)).copy_memory()
+            elif m:
+                c["mark"] = Image.open(io.BytesIO(base64.b64decode(m))).convert("RGBA")
+        return cs
+    if PART == "EXIF 读写":
+        tags = json.loads(g["exif.json"])
+        cs = [c for c in cases_of("readMetadata.json") if c.get("valid") and "exif" in c]
+        return cs + [{"bytes": g["photo-exif.jpg"], "input": "jpeg", "exif": tags["read"]},
+                     {"bytes": g["photo-exif.jpg"], "input": "jpeg", "edit": True, "exif": tags["written"]}]
     sys.exit(f"no part {PART}")
 
 
@@ -228,6 +249,8 @@ def paged_passed(c):
     except Exception:
         return False
     ws = [c["image"]] if "image" in c else c.get("images", [])
+    if isinstance(got, bytes) and got[:4] == b"RAW0":
+        got = raw_frames(got)
     if isinstance(got, bytes):
         im = Image.open(io.BytesIO(got))
         if "pages" in ws[0] and getattr(im, "n_frames", 1) != ws[0]["pages"]:
@@ -337,11 +360,109 @@ def codec_run(c):
     return im.heifsave_buffer(Q=q or 50, lossless=lossless, compression="av1" if fmt == "avif" else "hevc")
 
 
+def mark_params(c):
+    p = c["params"]
+    t = p.get("text") or {}
+    return {"size": p.get("size", 0.25), "opacity": p.get("opacity", 0.5), "position": p.get("position", "bottom-right"),
+            "margin": p.get("margin", 0.02), "spacing": p.get("spacing", 1), "angle": p.get("angle", 0),
+            "content": t.get("content"), "color": t.get("color", "#ffffff"), "outline": t.get("outline")}
+
+
+def hex_color(s):
+    s = s.lstrip("#")
+    return tuple(int(s[i : i + 2], 16) for i in (0, 2, 4))
+
+
+def mark_places(W, H, sw, sh, p):
+    """The Gear's placement (ops.ApplyWatermark): the stamp's top-left corners."""
+    margin = go_round(p["margin"] * W)
+    if p["position"] == "tile":
+        sx, sy = max(1, go_round(sw * (1 + p["spacing"]))), max(1, go_round(sh * (1 + p["spacing"])))
+        return [(x, y) for y in range(margin, H, sy) for x in range(margin, W, sx)]
+    pos = p["position"]
+    x, y = (W - sw) // 2, (H - sh) // 2
+    if pos in ("left", "top-left", "bottom-left"):
+        x = margin
+    if pos in ("right", "top-right", "bottom-right"):
+        x = W - sw - margin
+    if pos in ("top", "top-left", "top-right"):
+        y = margin
+    if pos in ("bottom", "bottom-left", "bottom-right"):
+        y = H - sh - margin
+    return [(x, y)]
+
+
+FONTS = {}
+
+
+def pillow_font(size):
+    if size not in FONTS:
+        from PIL import ImageFont
+
+        FONTS[size] = ImageFont.truetype(go_regular(), size)
+    return FONTS[size]
+
+
+def pillow_watermark(c):
+    from PIL import ImageDraw
+
+    p = mark_params(c)
+    base = c["decoded"].copy()
+    width = p["size"] * base.width
+    if "mark" in c:
+        m = c["mark"]
+        stamp = m.resize((max(1, go_round(width)), max(1, go_round(width * m.height / m.width))), Image.LANCZOS)
+    else:
+        size = 100 * width / pillow_font(100).getlength(p["content"])
+        font = pillow_font(size)
+        ascent, descent = font.getmetrics()
+        pad = max(1, go_round(size / 20)) if p["outline"] else 0
+        stamp = Image.new("RGBA", (math.ceil(width + 2 * pad), math.ceil(ascent + descent + 2 * pad)))
+        ImageDraw.Draw(stamp).text((pad, pad), p["content"], font=font, fill=hex_color(p["color"]),
+                                   stroke_width=pad, stroke_fill=hex_color(p["outline"]) if p["outline"] else None)
+    if p["angle"]:
+        stamp = stamp.rotate(p["angle"], Image.BILINEAR, expand=True)
+    a = stamp.getchannel("A").point(lambda v: go_round(v * p["opacity"]))
+    stamp.putalpha(a)
+    for x, y in mark_places(base.width, base.height, stamp.width, stamp.height, p):
+        sx, sy = max(0, -x), max(0, -y)
+        part = stamp.crop((sx, sy, min(stamp.width, base.width - x), min(stamp.height, base.height - y)))
+        base.alpha_composite(part, (x + sx, y + sy))
+    return base
+
+
+def vips_watermark(c):
+    p = mark_params(c)
+    base = c["decoded"]
+    width = p["size"] * base.width
+    if "mark" in c:
+        m = c["mark"].premultiply()
+        w, h = max(1, go_round(width)), max(1, go_round(width * m.height / m.width))
+        stamp = m.resize(w / m.width, vscale=h / m.height, kernel="lanczos3").unpremultiply().cast("uchar")
+    else:
+        probe = pyvips.Image.text(p["content"], fontfile=go_regular(), font="Go 100", dpi=72)
+        dpi = 72 * width / probe.width
+        mask = pyvips.Image.text(p["content"], fontfile=go_regular(), font="Go 100", dpi=dpi)
+        pad = max(1, go_round(100 * dpi / 72 / 20)) if p["outline"] else 0
+        mask = mask.embed(pad, pad, mask.width + 2 * pad, mask.height + 2 * pad)
+        stamp = mask.new_from_image(list(hex_color(p["color"]))).bandjoin(mask).copy(interpretation="srgb")
+        if pad:
+            edge = mask.rank(2 * pad + 1, 2 * pad + 1, (2 * pad + 1) ** 2 - 1)
+            stamp = edge.new_from_image(list(hex_color(p["outline"]))).bandjoin(edge).copy(interpretation="srgb").composite2(stamp, "over")
+    if p["angle"]:
+        stamp = stamp.premultiply().rotate(-p["angle"], interpolate=pyvips.Interpolate.new("bilinear")).unpremultiply()
+    stamp = (stamp * [1, 1, 1, p["opacity"]]).cast("uchar")
+    places = mark_places(base.width, base.height, stamp.width, stamp.height, p)
+    return base.composite([stamp] * len(places), "over", x=[x for x, _ in places], y=[y for _, y in places]).cast("uchar").copy_memory()
+
+
 PILLOW_FILTERS = {"lanczos3": Image.LANCZOS, "catmull-rom": Image.BICUBIC, "linear": Image.BILINEAR, "nearest": Image.NEAREST}
 VIPS_KERNELS = {"lanczos3": "lanczos3", "catmull-rom": "cubic", "linear": "linear", "nearest": "nearest"}
 
 
 def pillow_run(c):
+    if PART == "文字与图片水印":
+        return pillow_watermark(c)
     if PART in PAGED:
         return paged_run(c)
     if PART == "ICC 转换":
@@ -368,6 +489,8 @@ def pillow_run(c):
 
 
 def vips_run(c):
+    if PART == "文字与图片水印":
+        return vips_watermark(c)
     if PART in PAGED:
         return paged_run(c)
     if PART in CODECS:
@@ -410,6 +533,8 @@ def rgba(out):
     if isinstance(out, bytes) and out[:4] == b"RAW0":
         w, h, n = int.from_bytes(out[4:8], "little"), int.from_bytes(out[8:12], "little"), out[12]
         a = np.frombuffer(out[13:], np.uint8).reshape(h, w, n).astype(np.int64)
+        if n == 1:
+            a = np.concatenate([np.repeat(a, 3, axis=2), np.full((h, w, 1), 255, np.int64)], axis=2)
         if n == 2:
             a = np.concatenate([np.repeat(a[:, :, :1], 3, axis=2), a[:, :, 1:]], axis=2)
         if n == 3:
@@ -429,12 +554,51 @@ def rgba(out):
     return a
 
 
+@functools.cache
 def go_regular():
     d = subprocess.run(["go", "list", "-m", "-f", "{{.Dir}}", "golang.org/x/image"], check=True, capture_output=True, text=True)
     return os.path.join(d.stdout.strip(), "font", "gofont", "ttfs", "Go-Regular.ttf")
 
 
+def raw_frame(im):
+    return b"RAW0" + im.width.to_bytes(4, "little") + im.height.to_bytes(4, "little") + bytes([len(im.getbands())]) + im.tobytes()
+
+
+def raw_frames(b):
+    out = []
+    while len(b) > 13:
+        w, h, n = int.from_bytes(b[4:8], "little"), int.from_bytes(b[8:12], "little"), b[12]
+        end = 13 + w * h * n
+        out.append(b[:end])
+        b = b[end:]
+    return out
+
+
 def rust_case(c):
+    if PART == "文字与图片水印":
+        im = c["decoded"]
+        mp = mark_params(c)
+        p = {"op": "watermark", "w": im.width, "h": im.height} | {k: mp[k] for k in ("size", "opacity", "position", "margin", "spacing", "angle")}
+        if "mark" in c:
+            path = os.path.join(workdir(), "mark.png")
+            with open(path, "wb") as f:
+                f.write(base64.b64decode(c["params"]["mark"]))
+            p["mark"] = path
+        else:
+            p |= {"content": mp["content"].replace(" ", "%20"), "color": mp["color"], "ttf": go_regular()}
+            if mp["outline"]:
+                p["outline"] = mp["outline"]
+        return p, im.tobytes()
+    if PART == "EXIF 读写":
+        return {"op": "exif", "fmt": c["input"], "edit": int(c.get("edit", False))}, data(c)
+    if PART in PAGED:
+        pages = ",".join(str(p) for p in c.get("params", {}).get("pages") or [])
+        p = {"op": PAGED[PART], "enc": int(out_format(c) == PAGED[PART])}
+        if pages:
+            p["pages"] = pages
+        if c["input"] == PAGED[PART]:
+            return p | {"src": PAGED[PART]}, data(c)
+        return p | {"src": "raw"}, raw_frame(c["source"])
     if PART == "ICC 转换":
         t = c["params"]["to"]
         d = workdir()
@@ -491,7 +655,35 @@ def visible(a):
     return out
 
 
+def pillow_exif(b):
+    def text(v):
+        if isinstance(v, bytes):
+            return v.hex()
+        if isinstance(v, tuple):
+            return " ".join(text(x) for x in v)
+        if hasattr(v, "denominator") and not isinstance(v, int):
+            return f"{v.numerator}/{v.denominator}"
+        return str(v)
+
+    ex = Image.open(io.BytesIO(b)).getexif()
+    out = {("ifd0", t, text(v)) for t, v in ex.items() if t not in (0x8769, 0x8825)}
+    out |= {("exif", t, text(v)) for t, v in ex.get_ifd(0x8769).items() if t != 0xA005}
+    return out | {("gps", t, text(v)) for t, v in ex.get_ifd(0x8825).items()}
+
+
+def exif_passed(c):
+    got = run(c)
+    if not got:
+        return False
+    if c.get("edit"):
+        return pillow_exif(got) == {(t["ifd"], t["tag"], t["value"]) for t in c["exif"]}
+    lines = sorted(f'{t["ifd"]}\t{t["tag"]}\t{t["type"]}\t{t["value"]}' for t in c["exif"])
+    return got.decode() == "\n".join(lines)
+
+
 def passed(c):
+    if PART == "EXIF 读写":
+        return exif_passed(c)
     if PART in PAGED:
         return paged_passed(c)
     try:

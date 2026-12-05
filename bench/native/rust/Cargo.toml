@@ -14,6 +14,13 @@ image-webp = "=0.2.5"
 ravif = { version = "=0.13.0", default-features = false, features = ["threading"] }
 fast_image_resize = "=6.2.0"
 moxcms = "=0.9.2"
+qcms = "=0.3.0"
+little_exif = "=0.6.23"
+kamadak-exif = "=0.6.2"
+imageproc = { version = "=0.27.0", default-features = false, features = ["text"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+ab_glyph = "=0.2.32"
+tiff = { version = "=0.11.3", default-features = false, features = ["deflate", "lzw"] }
 resvg = { version = "=0.50.0", default-features = false, features = ["text", "raster-images"] }
 
 [profile.release]

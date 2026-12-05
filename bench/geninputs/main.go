@@ -2,11 +2,13 @@ package main
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"image"
 	"os"
 	"path/filepath"
 
+	"github.com/ZhijieGears/image/bench/compare"
 	"github.com/ZhijieGears/image/bench/datadir"
 	"github.com/ZhijieGears/image/bench/inputs"
 	"github.com/ZhijieGears/image/lcms"
@@ -42,6 +44,22 @@ func main() {
 	files["oriented.png"] = png(inputs.PNG(oriented))
 	files["source.tiff"] = inputs.TIFF(src)
 	files["source.bmp"] = inputs.BMP(src)
+	files["photo-exif.jpg"] = inputs.ExifJPEG()
+	tags, err := json.Marshal(map[string][]inputs.ExifTag{"read": inputs.ExifTags, "written": inputs.ExifWritten()})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	files["exif.json"] = tags
+	var marks []map[string]any
+	for _, c := range compare.WatermarkCases() {
+		delete(c, "rgba")
+		marks = append(marks, c)
+	}
+	if files["watermark.json"], err = json.Marshal(marks); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	for _, to := range []string{"display-p3", "adobe-rgb", "gray"} {
 		files[to+".png"] = png(inputs.ColorRef(src, to))
 	}
