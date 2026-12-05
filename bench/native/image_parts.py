@@ -1,4 +1,5 @@
-# Native benchmark of Pillow 13.0.0 and pyvips 3.2.0 (libvips 8.18.8 from pyvips-binary) on the cases of one part,
+# Native benchmark of Pillow 13.0.0 (HEIC through pillow-heif 1.9.0) and pyvips 3.2.0 (libvips 8.18.8 from
+# pyvips-binary) on the cases of one part,
 # for devkit v0.12.2 gearbench (bench/native.yaml): image_parts.py CANDIDATE PART prints "value <ns> <cpu-ns> <B>"
 # per sample, "mem <bytes>" when GEARBENCH_MEM=1, and "cases <passed>/<total>". Allocations come from tracemalloc,
 # which sees what Python allocates, not the pixel buffers of the C libraries. The large inputs are the files
@@ -26,6 +27,12 @@ if mem:
 
 if CANDIDATE == "pyvips":
     import pyvips
+try:
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+except ImportError:
+    pillow_heif = None
 
 
 def cases_of(file):
@@ -96,7 +103,116 @@ def select():
         else:
             big["decoded"] = pyvips.Image.new_from_buffer(big["bytes"], "").copy_memory()
         return cs + [big]
+    if PART in CODECS:
+        return codec_cases(g)
+    if PART == "SVG 栅格化":
+        cs = [c for c in cases_of("convert.json") if c.get("input") == "svg" and c.get("valid")]
+        return cs + [{"bytes": g["rects.svg"], "image": {"ref": base64.b64encode(g["rects.png"]).decode(), "max_diff": 0}}]
     sys.exit(f"no part {PART}")
+
+
+CODECS = {
+    "JPEG 编码": "jpeg",
+    "PNG 编解码": "png",
+    "WebP 编码": "webp",
+    "AVIF 编解码": "avif",
+    "HEIC/HEIF 编解码": "heic",
+}
+PILLOW_FORMATS = {"jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "avif": "AVIF", "heic": "HEIF"}
+
+
+def output_is(fmt, c):
+    p = c.get("params", {})
+    o = p.get("output", {})
+    return o.get("format") == fmt and c.get("input") != fmt and c.get("valid") and "resize" not in p and p.get("pages") is None
+
+
+def encode_case(g, quality, lossless):
+    w = {"ref": base64.b64encode(g["source.png"]).decode()}
+    if lossless:
+        w["max_diff"] = 0
+    else:
+        w["min_psnr"] = 30.0
+    return {"bytes": g["source.png"], "input": "png", "params": {"output": {"quality": quality, "lossless": lossless}}, "image": w}
+
+
+def decode_case(g, name):
+    c = large(g[name], g["source.png"])
+    c["encoded"] = True
+    return c
+
+
+def codec_cases(g):
+    fmt = CODECS[PART]
+    if PART == "JPEG 编码":
+        cs = [c for c in cases_of("convert.json") if output_is(fmt, c)] + [encode_case(g, 85, False)]
+    elif PART == "PNG 编解码":
+        cs = [c for c in cases_of("transform.json") if c["note"].startswith("png with EXIF orientation 1")]
+        exact = decode_case(g, "source.png")
+        exact["image"] = {"ref": exact["image"]["ref"], "max_diff": 0}
+        cs += [encode_case(g, 0, True), exact]
+    elif PART == "WebP 编码":
+        cs = [c for c in cases_of("convert.json") if output_is(fmt, c)] + [encode_case(g, 80, False), encode_case(g, 0, True)]
+    else:
+        cs = [c for c in cases_of("convert.json") if c.get("valid") and (c.get("input") == fmt or output_is(fmt, c))]
+        cs += [encode_case(g, 60, False), decode_case(g, "photo." + fmt)]
+    for c in cs:
+        if not decodes(c):
+            c["source"] = source_of(c)
+    return cs
+
+
+def decodes(c):
+    return c.get("input") == CODECS[PART] or c.get("encoded")
+
+
+def background(c):
+    h = c.get("params", {}).get("background", "#ffffff").lstrip("#")
+    return [int(h[i : i + 2], 16) for i in (0, 2, 4)]
+
+
+def source_of(c):
+    jpeg = CODECS[PART] == "jpeg"
+    if CANDIDATE == "pillow":
+        im = Image.open(io.BytesIO(data(c))).convert("RGBA")
+        if jpeg:
+            bg = Image.new("RGBA", im.size, tuple(background(c)) + (255,))
+            im = Image.alpha_composite(bg, im).convert("RGB")
+        im.load()
+        return im
+    im = pyvips.Image.new_from_buffer(data(c), "")
+    if jpeg and im.hasalpha():
+        im = im.flatten(background=background(c))
+    return im.copy_memory()
+
+
+def codec_run(c):
+    fmt = CODECS[PART]
+    if decodes(c):
+        if CANDIDATE == "pillow":
+            return Image.open(io.BytesIO(data(c))).convert("RGBA")
+        return pyvips.Image.new_from_buffer(data(c), "", access="sequential").copy_memory()
+    o = c["params"]["output"]
+    q, lossless = int(o.get("quality", 0)), bool(o.get("lossless", False))
+    im = c["source"]
+    if CANDIDATE == "pillow":
+        b = io.BytesIO()
+        opts = {}
+        if fmt in ("jpeg", "webp", "avif", "heic") and q:
+            opts["quality"] = q
+        if fmt in ("webp", "heic") and lossless:
+            opts["lossless"] = True
+        if fmt == "avif" and lossless:
+            opts["quality"] = 100
+        im.save(b, PILLOW_FORMATS[fmt], **opts)
+        return b.getvalue()
+    if fmt == "jpeg":
+        return im.jpegsave_buffer(Q=q)
+    if fmt == "png":
+        return im.pngsave_buffer(compression=6)
+    if fmt == "webp":
+        return im.webpsave_buffer(Q=q or 75, lossless=lossless)
+    return im.heifsave_buffer(Q=q or 50, lossless=lossless, compression="av1" if fmt == "avif" else "hevc")
 
 
 PILLOW_FILTERS = {"lanczos3": Image.LANCZOS, "catmull-rom": Image.BICUBIC, "linear": Image.BILINEAR, "nearest": Image.NEAREST}
@@ -104,6 +220,8 @@ VIPS_KERNELS = {"lanczos3": "lanczos3", "catmull-rom": "cubic", "linear": "linea
 
 
 def pillow_run(c):
+    if PART in CODECS:
+        return codec_run(c)
     if PART == "缩放":
         im = c.get("decoded") or Image.open(io.BytesIO(data(c))).convert("RGBA")
         r = c["params"]["resize"]
@@ -116,6 +234,10 @@ def pillow_run(c):
 
 
 def vips_run(c):
+    if PART in CODECS:
+        return codec_run(c)
+    if PART == "SVG 栅格化":
+        return pyvips.Image.svgload_buffer(data(c), scale=c.get("params", {}).get("scale", 1)).copy_memory()
     if PART == "缩放":
         im = c.get("decoded") or pyvips.Image.new_from_buffer(data(c), "")
         r = c["params"]["resize"]
@@ -136,6 +258,8 @@ run = pillow_run if CANDIDATE == "pillow" else vips_run
 
 
 def rgba(out):
+    if isinstance(out, bytes):
+        return np.asarray(Image.open(io.BytesIO(out)).convert("RGBA"), np.int64)
     if CANDIDATE == "pillow":
         return np.asarray(out.convert("RGBA"), np.int64)
     a = np.ndarray(buffer=out.write_to_memory(), dtype=np.uint8, shape=[out.height, out.width, out.bands]).astype(np.int64)

@@ -3,11 +3,16 @@ package inputs
 import (
 	"bytes"
 	"encoding/base64"
+	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"image/png"
 	"math"
 
+	"github.com/gen2brain/gav1d/avif"
+	"github.com/gen2brain/h265/heic"
 	vpxwebp "github.com/gen2brain/vpx/webp"
 )
 
@@ -57,3 +62,39 @@ func WebP() []byte {
 }
 
 func Source() *image.RGBA { return Photo(1920, 1280) }
+
+func AVIF() []byte {
+	var b bytes.Buffer
+	if err := avif.Encode(&b, Source(), avif.EncodeOptions{Quality: 60, Speed: -1}); err != nil {
+		panic(err)
+	}
+	return b.Bytes()
+}
+
+func HEIC() []byte {
+	var b bytes.Buffer
+	if err := heic.Encode(&b, Source(), heic.EncodeOptions{Quality: 60}); err != nil {
+		panic(err)
+	}
+	return b.Bytes()
+}
+
+func Rects(width, height, n int) (doc []byte, ref string) {
+	m := image.NewRGBA(image.Rect(0, 0, width, height))
+	var b bytes.Buffer
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d">`, width, height)
+	s := uint32(7)
+	next := func(k int) int {
+		s = s*1664525 + 1013904223
+		return int(s>>8) % k
+	}
+	for range n {
+		x, y := next(width-1), next(height-1)
+		w, h := 1+next(width-x), 1+next(height-y)
+		c := color.RGBA{uint8(next(256)), uint8(next(256)), uint8(next(256)), 255}
+		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" fill="#%02x%02x%02x"/>`, x, y, w, h, c.R, c.G, c.B)
+		draw.Draw(m, image.Rect(x, y, x+w, y+h), image.NewUniform(c), image.Point{}, draw.Src)
+	}
+	b.WriteString(`</svg>`)
+	return b.Bytes(), PNG(m)
+}

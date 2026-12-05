@@ -21,10 +21,15 @@ func main() {
 		}
 		return b
 	}
+	rects, rectsRef := inputs.Rects(1200, 800, 2000)
 	files := map[string][]byte{
+		"rects.svg":  rects,
+		"rects.png":  png(rectsRef),
 		"source.png": png(inputs.PNG(inputs.Source())),
 		"photo.jpg":  inputs.JPEG(),
 		"photo.webp": inputs.WebP(),
+		"photo.avif": inputs.AVIF(),
+		"photo.heic": inputs.HEIC(),
 		"big.png":    png(inputs.PNG(inputs.Photo(2400, 1600))),
 		"small.png":  png(inputs.PNG(inputs.Photo(600, 400))),
 	}

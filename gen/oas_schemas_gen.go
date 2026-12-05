@@ -2415,7 +2415,9 @@ type Output struct {
 	Format OptOutputFormat `json:"format"`
 	// For jpeg, webp, avif and heic; default 85 (jpeg), 80 (webp), 60 (avif and heic).
 	Quality OptInt `json:"quality"`
-	// For webp, avif and heic (png, tiff and bmp are always lossless); default false.
+	// For webp, avif and heic (png, tiff and bmp are always lossless); default false. Exact for webp only;
+	// avif and heic code the colours as YCbCr 4:2:0 at their finest step, so colours are close but not
+	// exact.
 	Lossless OptBool `json:"lossless"`
 	// Keep EXIF and XMP where the output format holds them; default false.
 	KeepMetadata OptBool `json:"keep_metadata"`

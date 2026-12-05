@@ -195,7 +195,7 @@ func grayOf(m *image.RGBA) *image.Gray {
 }
 
 func forEncoderPix(m *image.RGBA) []byte {
-	switch v := forEncoder(m).(type) {
+	switch v := Unpremultiply(m).(type) {
 	case *image.NRGBA:
 		return v.Pix
 	case *image.RGBA:

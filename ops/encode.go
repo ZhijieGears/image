@@ -81,7 +81,7 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		out := append([]byte{0xFF, mSOI}, meta...)
 		return append(out, b[2:]...), nil, nil
 	case gen.OutputFormatPNG:
-		if err := (&png.Encoder{CompressionLevel: png.DefaultCompression}).Encode(&buf, forEncoder(m)); err != nil {
+		if err := (&png.Encoder{CompressionLevel: png.DefaultCompression}).Encode(&buf, Unpremultiply(m)); err != nil {
 			return nil, nil, err
 		}
 		b := buf.Bytes()
@@ -89,7 +89,7 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		out := append(append(bytes.Clone(b[:ihdr]), pngMetaChunks(o.Embed)...), b[ihdr:]...)
 		return out, nil, nil
 	case gen.OutputFormatWEBP:
-		if err := webp.Encode(&buf, forEncoder(m), webp.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Method: -1}); err != nil {
+		if err := webp.Encode(&buf, Unpremultiply(m), webp.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Method: -1}); err != nil {
 			return nil, nil, err
 		}
 		chunks, err := WebPChunks(buf.Bytes())
@@ -102,12 +102,12 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		}
 		return out, nil, nil
 	case gen.OutputFormatAvif:
-		if err := avif.Encode(&buf, forEncoder(m), avif.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Speed: -1}); err != nil {
+		if err := avif.Encode(&buf, Unpremultiply(m), avif.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Speed: -1}); err != nil {
 			return nil, nil, err
 		}
 		return buf.Bytes(), nil, nil
 	case gen.OutputFormatHeic:
-		if err := heic.Encode(&buf, forEncoder(m), heic.EncodeOptions{
+		if err := heic.Encode(&buf, Unpremultiply(m), heic.EncodeOptions{
 			Quality: o.Quality, Lossless: o.Lossless,
 			ICC: o.Embed.ICC, Exif: o.Embed.Exif, XMP: o.Embed.XMP,
 		}); err != nil {
@@ -129,9 +129,9 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 	return nil, nil, fmt.Errorf("output format %q", o.Format)
 }
 
-// Go 1.27.4's image/png and image/jpeg read *image.RGBA as it is; PNG, WebP, AVIF and HEIC store non-premultiplied
+// Unpremultiply gives what the encoders store. Go 1.27.4's image/png and image/jpeg read *image.RGBA as it is; PNG, WebP, AVIF and HEIC store non-premultiplied
 // colour (ISO/IEC 15948 section 12.4).
-func forEncoder(m *image.RGBA) image.Image {
+func Unpremultiply(m *image.RGBA) image.Image {
 	if Opaque(m) {
 		return m
 	}
@@ -173,7 +173,7 @@ func encodeTIFF(pages []*image.RGBA, e Embed) ([]byte, *Problem) {
 			spp = 4
 		}
 		raw := make([]byte, 0, h*(w*spp))
-		n := forEncoder(m)
+		n := Unpremultiply(m)
 		for y := range h {
 			var row []byte
 			switch v := n.(type) {

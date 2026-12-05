@@ -3,18 +3,17 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
-	"github.com/ZhijieGears/gearkit/go/datapack"
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
 	"github.com/ZhijieGears/image"
+	"github.com/ZhijieGears/image/bench/datadir"
 )
 
 func main() {
-	dir, err := installed()
+	dir, err := datadir.Install()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -27,16 +26,4 @@ func main() {
 		_, units, err := image.New(dir, c)
 		return units, err
 	})
-}
-
-func installed() (string, error) {
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
-	}
-	dir := filepath.Join(cache, "gears", "load", "image")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
-	return dir, datapack.Install(dir, image.Manifest)
 }

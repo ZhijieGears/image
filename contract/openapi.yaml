@@ -325,7 +325,7 @@ components:
           description: For jpeg, webp, avif and heic; default 85 (jpeg), 80 (webp), 60 (avif and heic)
         lossless:
           type: boolean
-          description: For webp, avif and heic (png, tiff and bmp are always lossless); default false
+          description: For webp, avif and heic (png, tiff and bmp are always lossless); default false. Exact for webp only; avif and heic code the colours as YCbCr 4:2:0 at their finest step, so colours are close but not exact
         keep_metadata:
           type: boolean
           description: Keep EXIF and XMP where the output format holds them; default false
