@@ -118,4 +118,3 @@ func (t *TIFF) allIFDs(limit int) []*IFD {
 	}
 	return out
 }
-
