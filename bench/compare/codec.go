@@ -10,6 +10,7 @@ import (
 	"image/png"
 
 	"github.com/HugoSmits86/nativewebp"
+	libavif "github.com/gen2brain/avif"
 	"github.com/gen2brain/gav1d/avif"
 	"github.com/gen2brain/h265/heic"
 	"github.com/gen2brain/jpegli"
@@ -18,6 +19,7 @@ import (
 	vpxwebp "github.com/gen2brain/vpx/webp"
 
 	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/jpegwasm"
 	"github.com/ZhijieGears/image/gen"
 	"github.com/ZhijieGears/image/ops"
 )
@@ -182,6 +184,9 @@ var jpegEncode = Part{
 		{"gen2brain/jpegli", "jpegli", codec{enc: encodeWith(func(b *bytes.Buffer, m image.Image, q int, _ bool) error {
 			return jpegli.Encode(b, m, &jpegli.EncodingOptions{Quality: q, OptimizeCoding: true, AdaptiveQuantization: true})
 		})}},
+		{"libjpeg-turbo@wasm", "libjpeg-turbo-wasm", codec{enc: func(m image.Image, q int, _ bool) ([]byte, error) {
+			return jpegwasm.Encode(ops.RGBA(m), q)
+		}}},
 	}),
 }
 
@@ -248,6 +253,10 @@ var webpEncode = Part{
 	}),
 }
 
+// errLibavifShared: gen2brain/avif v0.6.0 prefers an installed libavif.so to its WASM build, and only the WASM build
+// is the candidate (avif_dynamic.go, Dynamic).
+var errLibavifShared = errors.New("gen2brain/avif loaded the shared libavif, not its WASM build")
+
 var avifCodec = Part{
 	Name: "AVIF 编解码",
 	File: "convert.json",
@@ -269,6 +278,20 @@ var avifCodec = Part{
 			},
 			enc: encodeWith(func(b *bytes.Buffer, m image.Image, q int, l bool) error {
 				return avif.Encode(b, m, avif.EncodeOptions{Quality: q, Lossless: l, Speed: -1})
+			}),
+		}},
+		{"libavif@wasm", "libavif-wasm", codec{
+			dec: func(b []byte) (image.Image, error) {
+				if libavif.Dynamic() == nil {
+					return nil, errLibavifShared
+				}
+				return libavif.Decode(bytes.NewReader(b), libavif.Options{AutoRotate: true})
+			},
+			enc: encodeWith(func(b *bytes.Buffer, m image.Image, q int, l bool) error {
+				if libavif.Dynamic() == nil {
+					return errLibavifShared
+				}
+				return libavif.Encode(b, m, libavif.Options{Quality: q, QualityAlpha: q, Speed: avif.DefaultSpeed, ChromaSubsampling: image.YCbCrSubsampleRatio420, Lossless: l})
 			}),
 		}},
 	}),
