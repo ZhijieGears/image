@@ -5,4 +5,14 @@ package gen
 // OperationName is the ogen operation name
 type OperationName = string
 
-const ()
+const (
+	CompressOperation      OperationName = "Compress"
+	ConvertOperation       OperationName = "Convert"
+	ConvertColorOperation  OperationName = "ConvertColor"
+	ReadMetadataOperation  OperationName = "ReadMetadata"
+	StitchOperation        OperationName = "Stitch"
+	StripMetadataOperation OperationName = "StripMetadata"
+	TransformOperation     OperationName = "Transform"
+	WatermarkOperation     OperationName = "Watermark"
+	WriteMetadataOperation OperationName = "WriteMetadata"
+)

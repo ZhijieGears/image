@@ -3,7 +3,16 @@ category: A4
 language: go
 license: Apache-2.0
 contract: contract/openapi.yaml
-operations: {}
+operations:
+  convert: {call: request}
+  transform: {call: request}
+  compress: {call: request}
+  stitch: {call: request}
+  readMetadata: {call: request}
+  writeMetadata: {call: request}
+  stripMetadata: {call: request}
+  convertColor: {call: request}
+  watermark: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -11,10 +20,29 @@ config:
     lazy:
       type: array
       items: {type: string}
-      description: Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE).
+      description: >-
+        Units loaded on first use instead of at start-up, as path.Match patterns: font (the default watermark font)
+        and lcms2 (the colour engine, lcms2.wasm compiled, with its built-in profiles).
+    limits:
+      type: object
+      additionalProperties: false
+      description: What one image may cost; requests cannot raise them (contract/openapi.yaml describes each)
+      properties:
+        file_bytes: {type: integer, minimum: 1, default: 52428800}
+        pixels: {type: integer, minimum: 1, default: 100000000}
+        side: {type: integer, minimum: 1, default: 65535}
+        pages: {type: integer, minimum: 1, default: 100}
 health: /healthz
 models: []
-data: []
+data:
+  - name: lcms2
+    file: lcms2.wasm
+    version: "2.20"
+    release: https://github.com/ZhijieGears/image/releases/download/data/lcms2/2.20/lcms2.wasm
+    size: 275087
+    sha256: 89fa0ac0ecd8087347ee62b4654f276a2ab231f7a630e1b1b5989fd5b3b42f76
+    license: MIT
+    attribution: "Little CMS 2.20 (https://github.com/mm2/Little-CMS, MIT), built for WebAssembly with wasi-sdk 34 by data/lcms2/build.sh"
 provided: []
 services: []
 needs: []

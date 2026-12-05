@@ -1,0 +1,272 @@
+package ops
+
+import (
+	"bytes"
+	"compress/zlib"
+	"encoding/binary"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+
+	"github.com/gen2brain/gav1d/avif"
+	"github.com/gen2brain/h265/heic"
+	"github.com/gen2brain/vpx/webp"
+	"golang.org/x/image/bmp"
+
+	"github.com/ZhijieGears/image/gen"
+)
+
+// Out says how to write an image.
+type Out struct {
+	Format     gen.OutputFormat
+	Quality    int
+	Lossless   bool
+	Background color.RGBA
+	Embed      Embed
+}
+
+// DefaultQuality is the quality of each lossy format when the request gives none.
+func DefaultQuality(f gen.OutputFormat) int {
+	switch f {
+	case gen.OutputFormatJpeg:
+		return 85
+	case gen.OutputFormatWEBP:
+		return 80
+	}
+	return 60
+}
+
+// maxSide is the largest side each output format holds: 65535 for JPEG (ISO/IEC 10918-1 B.2.2), 16383 for WebP
+// (RFC 9649 section 2.5), 65535 for BMP and TIFF as this Gear writes them; PNG holds 2^31-1, AVIF and HEIC are
+// written as grids of tiles past one tile.
+func maxSide(f gen.OutputFormat) int {
+	switch f {
+	case gen.OutputFormatWEBP:
+		return 16383
+	case gen.OutputFormatPNG, gen.OutputFormatAvif, gen.OutputFormatHeic:
+		return 1<<31 - 1
+	}
+	return 65535
+}
+
+// Encode writes premultiplied RGBA pages in a format. Only tiff writes more than one page.
+func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
+	for _, m := range pages {
+		if m.Rect.Dx() > maxSide(o.Format) || m.Rect.Dy() > maxSide(o.Format) {
+			return nil, problem(ProblemOutput, fmt.Sprintf("%s holds no side over %d", o.Format, maxSide(o.Format))), nil
+		}
+	}
+	if o.Quality == 0 {
+		o.Quality = DefaultQuality(o.Format)
+	}
+	m := pages[0]
+	var buf bytes.Buffer
+	switch o.Format {
+	case gen.OutputFormatJpeg:
+		if !Opaque(m) {
+			Flatten(m, o.Background)
+		}
+		if err := jpeg.Encode(&buf, m, &jpeg.Options{Quality: o.Quality}); err != nil {
+			return nil, nil, err
+		}
+		b := buf.Bytes()
+		out := append([]byte{0xFF, mSOI}, jpegMetaSegments(o.Embed)...)
+		return append(out, b[2:]...), nil, nil
+	case gen.OutputFormatPNG:
+		if err := (&png.Encoder{CompressionLevel: png.DefaultCompression}).Encode(&buf, forEncoder(m)); err != nil {
+			return nil, nil, err
+		}
+		b := buf.Bytes()
+		ihdr := len(pngSignature) + 25
+		out := append(append(bytes.Clone(b[:ihdr]), pngMetaChunks(o.Embed)...), b[ihdr:]...)
+		return out, nil, nil
+	case gen.OutputFormatWEBP:
+		if err := webp.Encode(&buf, forEncoder(m), webp.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Method: -1}); err != nil {
+			return nil, nil, err
+		}
+		chunks, err := WebPChunks(buf.Bytes())
+		if err != nil {
+			return nil, nil, err
+		}
+		out, ok := rewriteWebP(chunks, false, o.Embed)
+		if !ok {
+			return nil, nil, fmt.Errorf("webp encoder wrote no canvas size")
+		}
+		return out, nil, nil
+	case gen.OutputFormatAvif:
+		if err := avif.Encode(&buf, forEncoder(m), avif.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Speed: -1}); err != nil {
+			return nil, nil, err
+		}
+		return buf.Bytes(), nil, nil
+	case gen.OutputFormatHeic:
+		if err := heic.Encode(&buf, forEncoder(m), heic.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless,
+			ICC: o.Embed.ICC, Exif: o.Embed.Exif, XMP: o.Embed.XMP}); err != nil {
+			return nil, nil, err
+		}
+		return buf.Bytes(), nil, nil
+	case gen.OutputFormatTiff:
+		return encodeTIFF(pages, o.Embed), nil, nil
+	case gen.OutputFormatBmp:
+		if !Opaque(m) {
+			Flatten(m, o.Background)
+		}
+		if err := bmp.Encode(&buf, m); err != nil {
+			return nil, nil, err
+		}
+		return buf.Bytes(), nil, nil
+	}
+	return nil, nil, fmt.Errorf("output format %q", o.Format)
+}
+
+// forEncoder gives encoders an opaque image as RGBA, which they read as it is, and a translucent one as
+// non-premultiplied NRGBA, which is what the formats store.
+func forEncoder(m *image.RGBA) image.Image {
+	if Opaque(m) {
+		return m
+	}
+	n := image.NewNRGBA(m.Rect)
+	for y := range m.Rect.Dy() {
+		sp := m.Pix[y*m.Stride:]
+		dp := n.Pix[y*n.Stride:]
+		for x := 0; x < 4*m.Rect.Dx(); x += 4 {
+			a := uint32(sp[x+3])
+			switch a {
+			case 0:
+			case 0xFF:
+				copy(dp[x:x+4], sp[x:x+4])
+			default:
+				dp[x] = uint8((uint32(sp[x])*255 + a/2) / a)
+				dp[x+1] = uint8((uint32(sp[x+1])*255 + a/2) / a)
+				dp[x+2] = uint8((uint32(sp[x+2])*255 + a/2) / a)
+				dp[x+3] = uint8(a)
+			}
+		}
+	}
+	return n
+}
+
+// encodeTIFF writes pages as a baseline TIFF 6.0 file: one strip per page, Deflate (Adobe, compression 8) with the
+// horizontal differencing predictor (section 14), RGB or RGB with unassociated alpha (ExtraSamples 2), little
+// endian; the ICC profile (tag 34675) and the XMP packet (tag 700) go on every page.
+func encodeTIFF(pages []*image.RGBA, e Embed) []byte {
+	le := binary.LittleEndian
+	out := []byte("II*\x00\x00\x00\x00\x00")
+	prevNext := 4
+	for _, m := range pages {
+		w, h := m.Rect.Dx(), m.Rect.Dy()
+		alpha := !Opaque(m)
+		spp := 3
+		if alpha {
+			spp = 4
+		}
+		raw := make([]byte, 0, h*(w*spp))
+		n := forEncoder(m)
+		for y := range h {
+			var row []byte
+			switch v := n.(type) {
+			case *image.RGBA:
+				row = v.Pix[y*v.Stride : y*v.Stride+4*w]
+			case *image.NRGBA:
+				row = v.Pix[y*v.Stride : y*v.Stride+4*w]
+			}
+			start := len(raw)
+			for x := range w {
+				raw = append(raw, row[4*x:4*x+spp]...)
+			}
+			r := raw[start:]
+			for i := len(r) - 1; i >= spp; i-- {
+				r[i] -= r[i-spp]
+			}
+		}
+		var z bytes.Buffer
+		zw := zlib.NewWriter(&z)
+		_, _ = zw.Write(raw)
+		_ = zw.Close()
+		strip := z.Bytes()
+		if len(out)&1 == 1 {
+			out = append(out, 0)
+		}
+		stripAt := len(out)
+		out = append(out, strip...)
+		type field struct {
+			tag, typ uint16
+			count    uint32
+			value    []byte
+		}
+		short := func(v ...uint16) []byte {
+			var b []byte
+			for _, x := range v {
+				b = le.AppendUint16(b, x)
+			}
+			return b
+		}
+		long := func(v uint32) []byte { return le.AppendUint32(nil, v) }
+		bps := short(8, 8, 8)
+		if alpha {
+			bps = short(8, 8, 8, 8)
+		}
+		fields := []field{
+			{0x0100, tLong, 1, long(uint32(w))},
+			{0x0101, tLong, 1, long(uint32(h))},
+			{0x0102, tShort, uint32(spp), bps},
+			{0x0103, tShort, 1, short(8)},
+			{0x0106, tShort, 1, short(2)},
+			{0x0111, tLong, 1, long(uint32(stripAt))},
+			{0x0115, tShort, 1, short(uint16(spp))},
+			{0x0116, tLong, 1, long(uint32(h))},
+			{0x0117, tLong, 1, long(uint32(len(strip)))},
+			{0x011C, tShort, 1, short(1)},
+			{0x013D, tShort, 1, short(2)},
+		}
+		if len(pages) > 1 {
+			fields = append(fields, field{0x00FE, tLong, 1, long(2)})
+		}
+		if alpha {
+			fields = append(fields, field{0x0152, tShort, 1, short(2)})
+		}
+		if e.XMP != nil {
+			fields = append(fields, field{0x02BC, tByte, uint32(len(e.XMP)), e.XMP})
+		}
+		if e.ICC != nil {
+			fields = append(fields, field{0x8773, tUndefined, uint32(len(e.ICC)), e.ICC})
+		}
+		sortFields := func() {
+			for i := 1; i < len(fields); i++ {
+				for j := i; j > 0 && fields[j].tag < fields[j-1].tag; j-- {
+					fields[j], fields[j-1] = fields[j-1], fields[j]
+				}
+			}
+		}
+		sortFields()
+		if len(out)&1 == 1 {
+			out = append(out, 0)
+		}
+		ifdAt := len(out)
+		le.PutUint32(out[prevNext:], uint32(ifdAt))
+		data := ifdAt + 2 + 12*len(fields) + 4
+		out = le.AppendUint16(out, uint16(len(fields)))
+		var extra []byte
+		for _, f := range fields {
+			out = le.AppendUint16(out, f.tag)
+			out = le.AppendUint16(out, f.typ)
+			out = le.AppendUint32(out, f.count)
+			if len(f.value) <= 4 {
+				v := make([]byte, 4)
+				copy(v, f.value)
+				out = append(out, v...)
+				continue
+			}
+			out = le.AppendUint32(out, uint32(data+len(extra)))
+			extra = append(extra, f.value...)
+			if len(extra)&1 == 1 {
+				extra = append(extra, 0)
+			}
+		}
+		prevNext = len(out)
+		out = le.AppendUint32(out, 0)
+		out = append(out, extra...)
+	}
+	return out
+}

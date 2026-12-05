@@ -4,8 +4,20 @@ package gen
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/go-faster/errors"
+	ht "github.com/ogen-go/ogen/http"
+	"github.com/ogen-go/ogen/otelogen"
+	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -15,6 +27,101 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// Compress invokes compress operation.
+	//
+	// Each image is written in the output format (jpeg, webp, avif or heic; default jpeg) at the highest
+	// quality whose file is at most max_bytes, found by bisection between min_quality and max_quality.
+	// When even min_quality is too large and downscale is true (the default), the image is made smaller by
+	// steps of 1/√2 of its sides, each time at the highest quality that fits, until it fits or its
+	// longer side would fall below min_side; a result that still does not fit is invalid with the problem
+	// target. The EXIF orientation is applied to the pixels.
+	//
+	// POST /compress
+	Compress(ctx context.Context, request *CompressRequest) (*CompressOK, error)
+	// Convert invokes convert operation.
+	//
+	// Each image is decoded and written in the output format. A TIFF or a HEIC or AVIF collection gives
+	// one output per page asked for (pages, default all), except that tiff output writes all of them as
+	// the pages of one file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw
+	// camera files give the largest JPEG preview the camera embedded (the full-size rendering for current
+	// cameras), decoded; svg is rasterised at its own size in CSS pixels times scale.
+	//
+	// POST /convert
+	Convert(ctx context.Context, request *ConvertRequest) (*ConvertOK, error)
+	// ConvertColor invokes convertColor operation.
+	//
+	// The pixels are converted from the image's own ICC profile (sRGB when it has none; CMYK without one
+	// is read as plain ink amounts, 1 - C - K for red and so on) to the target: srgb, display-p3,
+	// adobe-rgb, gray (D50 gray with the sRGB tone curve) or the ICC profile given in profile. The output
+	// embeds the target profile, except for srgb when embed_srgb is false.
+	//
+	// POST /color/convert
+	ConvertColor(ctx context.Context, request *ConvertColorRequest) (*ConvertColorOK, error)
+	// ReadMetadata invokes readMetadata operation.
+	//
+	// Nothing is decoded beyond the headers and metadata. EXIF is given tag by tag under the name the Exif
+	// 3.0 standard (CIPA DC-008-2023) or TIFF 6.0 gives it, grouped by IFD (ifd0, exif, gps, interop,
+	// ifd1), with GPS coordinates also as decimal degrees; XMP as its packet; the ICC profile as its
+	// description, colour space and device class.
+	//
+	// POST /metadata/read
+	ReadMetadata(ctx context.Context, request *ReadMetadataRequest) (*ReadMetadataOK, error)
+	// Stitch invokes stitch operation.
+	//
+	// Each group's images, oriented by their EXIF orientation, are placed in order: vertical stacks them
+	// top to bottom (a long image), horizontal left to right, grid fills rows of columns images. With
+	// match true (the default) the images of a vertical stack are scaled to a common width, of a
+	// horizontal row to a common height, of a grid to a common cell, the size of the first image;
+	// otherwise they keep their sizes and are aligned by align across the stack. gap pixels of background
+	// lie between neighbours and margin around the whole. A group with an image that cannot be used is
+	// invalid, with the problems of that image and its position.
+	//
+	// POST /stitch
+	Stitch(ctx context.Context, request *StitchRequest) (*StitchOK, error)
+	// StripMetadata invokes stripMetadata operation.
+	//
+	// Jpeg, png and webp files are rewritten with the pixels' bytes unchanged, keeping only what is needed
+	// to show the image as it was: the ICC profile unless keep_icc is false, and the EXIF orientation as
+	// the only EXIF tag when it is not 1 (the pixels are not rotated) unless keep_orientation is false.
+	// Everything else that is not pixels goes: EXIF (with GPS position, camera serial numbers and
+	// thumbnails), XMP, IPTC and Photoshop resources, comments, text chunks, and for jpeg every
+	// application segment. Other formats are decoded and written again in the same format (the EXIF
+	// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw and
+	// svg inputs become png.
+	//
+	// POST /metadata/strip
+	StripMetadata(ctx context.Context, request *StripMetadataRequest) (*StripMetadataOK, error)
+	// Transform invokes transform operation.
+	//
+	// In this order, each step only when asked: the EXIF orientation is applied (auto_orient, default
+	// true), the crop rectangle is cut out of the oriented image, the result is resized. resize.fit
+	// decides how the image meets the box of resize.width and resize.height: contain keeps the aspect
+	// ratio and fits inside the box, cover keeps it and fills the box, cutting off what lies outside
+	// around resize.position (a thumbnail of exactly that size), fill stretches to the box. With only one
+	// of width and height the other follows the aspect ratio. An image already smaller than the box is
+	// enlarged only when resize.enlarge is true. A multi-page input gives its first page; convert splits
+	// pages.
+	//
+	// POST /transform
+	Transform(ctx context.Context, request *TransformRequest) (*TransformOK, error)
+	// Watermark invokes watermark operation.
+	//
+	// The mark is a text, set in the font given (TrueType or OpenType, shaped for its script) or in Go
+	// Regular, or an image. Its size is a fraction of the width of the image it goes on, so the same
+	// request marks large and small images alike. It is placed once at position with margin, or repeated
+	// over the whole image (tile) with spacing, turned by angle degrees counter-clockwise. The image is
+	// oriented by its EXIF orientation first.
+	//
+	// POST /watermark
+	Watermark(ctx context.Context, request *WatermarkRequest) (*WatermarkOK, error)
+	// WriteMetadata invokes writeMetadata operation.
+	//
+	// Jpeg, png and webp files are rewritten with the pixels' bytes unchanged: only the metadata segments
+	// or chunks change. exif sets or removes tags (a null value removes it); xmp replaces the whole
+	// packet, or removes it when an empty string. Other formats are invalid with the problem metadata.
+	//
+	// POST /metadata/write
+	WriteMetadata(ctx context.Context, request *WriteMetadataRequest) (*WriteMetadataOK, error)
 }
 
 // Client implements OAS client.
@@ -54,4 +161,792 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// Compress invokes compress operation.
+//
+// Each image is written in the output format (jpeg, webp, avif or heic; default jpeg) at the highest
+// quality whose file is at most max_bytes, found by bisection between min_quality and max_quality.
+// When even min_quality is too large and downscale is true (the default), the image is made smaller by
+// steps of 1/√2 of its sides, each time at the highest quality that fits, until it fits or its
+// longer side would fall below min_side; a result that still does not fit is invalid with the problem
+// target. The EXIF orientation is applied to the pixels.
+//
+// POST /compress
+func (c *Client) Compress(ctx context.Context, request *CompressRequest) (*CompressOK, error) {
+	res, err := c.sendCompress(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendCompress(ctx context.Context, request *CompressRequest) (res *CompressOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("compress"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/compress"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, CompressOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/compress"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeCompressRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeCompressResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Convert invokes convert operation.
+//
+// Each image is decoded and written in the output format. A TIFF or a HEIC or AVIF collection gives
+// one output per page asked for (pages, default all), except that tiff output writes all of them as
+// the pages of one file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw
+// camera files give the largest JPEG preview the camera embedded (the full-size rendering for current
+// cameras), decoded; svg is rasterised at its own size in CSS pixels times scale.
+//
+// POST /convert
+func (c *Client) Convert(ctx context.Context, request *ConvertRequest) (*ConvertOK, error) {
+	res, err := c.sendConvert(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendConvert(ctx context.Context, request *ConvertRequest) (res *ConvertOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("convert"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/convert"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ConvertOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/convert"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeConvertRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeConvertResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ConvertColor invokes convertColor operation.
+//
+// The pixels are converted from the image's own ICC profile (sRGB when it has none; CMYK without one
+// is read as plain ink amounts, 1 - C - K for red and so on) to the target: srgb, display-p3,
+// adobe-rgb, gray (D50 gray with the sRGB tone curve) or the ICC profile given in profile. The output
+// embeds the target profile, except for srgb when embed_srgb is false.
+//
+// POST /color/convert
+func (c *Client) ConvertColor(ctx context.Context, request *ConvertColorRequest) (*ConvertColorOK, error) {
+	res, err := c.sendConvertColor(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendConvertColor(ctx context.Context, request *ConvertColorRequest) (res *ConvertColorOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("convertColor"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/color/convert"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ConvertColorOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/color/convert"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeConvertColorRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeConvertColorResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ReadMetadata invokes readMetadata operation.
+//
+// Nothing is decoded beyond the headers and metadata. EXIF is given tag by tag under the name the Exif
+// 3.0 standard (CIPA DC-008-2023) or TIFF 6.0 gives it, grouped by IFD (ifd0, exif, gps, interop,
+// ifd1), with GPS coordinates also as decimal degrees; XMP as its packet; the ICC profile as its
+// description, colour space and device class.
+//
+// POST /metadata/read
+func (c *Client) ReadMetadata(ctx context.Context, request *ReadMetadataRequest) (*ReadMetadataOK, error) {
+	res, err := c.sendReadMetadata(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendReadMetadata(ctx context.Context, request *ReadMetadataRequest) (res *ReadMetadataOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("readMetadata"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/metadata/read"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, ReadMetadataOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/metadata/read"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeReadMetadataRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeReadMetadataResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Stitch invokes stitch operation.
+//
+// Each group's images, oriented by their EXIF orientation, are placed in order: vertical stacks them
+// top to bottom (a long image), horizontal left to right, grid fills rows of columns images. With
+// match true (the default) the images of a vertical stack are scaled to a common width, of a
+// horizontal row to a common height, of a grid to a common cell, the size of the first image;
+// otherwise they keep their sizes and are aligned by align across the stack. gap pixels of background
+// lie between neighbours and margin around the whole. A group with an image that cannot be used is
+// invalid, with the problems of that image and its position.
+//
+// POST /stitch
+func (c *Client) Stitch(ctx context.Context, request *StitchRequest) (*StitchOK, error) {
+	res, err := c.sendStitch(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendStitch(ctx context.Context, request *StitchRequest) (res *StitchOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("stitch"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/stitch"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, StitchOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/stitch"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeStitchRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeStitchResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// StripMetadata invokes stripMetadata operation.
+//
+// Jpeg, png and webp files are rewritten with the pixels' bytes unchanged, keeping only what is needed
+// to show the image as it was: the ICC profile unless keep_icc is false, and the EXIF orientation as
+// the only EXIF tag when it is not 1 (the pixels are not rotated) unless keep_orientation is false.
+// Everything else that is not pixels goes: EXIF (with GPS position, camera serial numbers and
+// thumbnails), XMP, IPTC and Photoshop resources, comments, text chunks, and for jpeg every
+// application segment. Other formats are decoded and written again in the same format (the EXIF
+// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw and
+// svg inputs become png.
+//
+// POST /metadata/strip
+func (c *Client) StripMetadata(ctx context.Context, request *StripMetadataRequest) (*StripMetadataOK, error) {
+	res, err := c.sendStripMetadata(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendStripMetadata(ctx context.Context, request *StripMetadataRequest) (res *StripMetadataOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("stripMetadata"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/metadata/strip"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, StripMetadataOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/metadata/strip"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeStripMetadataRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeStripMetadataResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Transform invokes transform operation.
+//
+// In this order, each step only when asked: the EXIF orientation is applied (auto_orient, default
+// true), the crop rectangle is cut out of the oriented image, the result is resized. resize.fit
+// decides how the image meets the box of resize.width and resize.height: contain keeps the aspect
+// ratio and fits inside the box, cover keeps it and fills the box, cutting off what lies outside
+// around resize.position (a thumbnail of exactly that size), fill stretches to the box. With only one
+// of width and height the other follows the aspect ratio. An image already smaller than the box is
+// enlarged only when resize.enlarge is true. A multi-page input gives its first page; convert splits
+// pages.
+//
+// POST /transform
+func (c *Client) Transform(ctx context.Context, request *TransformRequest) (*TransformOK, error) {
+	res, err := c.sendTransform(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendTransform(ctx context.Context, request *TransformRequest) (res *TransformOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("transform"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/transform"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, TransformOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/transform"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeTransformRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeTransformResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// Watermark invokes watermark operation.
+//
+// The mark is a text, set in the font given (TrueType or OpenType, shaped for its script) or in Go
+// Regular, or an image. Its size is a fraction of the width of the image it goes on, so the same
+// request marks large and small images alike. It is placed once at position with margin, or repeated
+// over the whole image (tile) with spacing, turned by angle degrees counter-clockwise. The image is
+// oriented by its EXIF orientation first.
+//
+// POST /watermark
+func (c *Client) Watermark(ctx context.Context, request *WatermarkRequest) (*WatermarkOK, error) {
+	res, err := c.sendWatermark(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendWatermark(ctx context.Context, request *WatermarkRequest) (res *WatermarkOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("watermark"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/watermark"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, WatermarkOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/watermark"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeWatermarkRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeWatermarkResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// WriteMetadata invokes writeMetadata operation.
+//
+// Jpeg, png and webp files are rewritten with the pixels' bytes unchanged: only the metadata segments
+// or chunks change. exif sets or removes tags (a null value removes it); xmp replaces the whole
+// packet, or removes it when an empty string. Other formats are invalid with the problem metadata.
+//
+// POST /metadata/write
+func (c *Client) WriteMetadata(ctx context.Context, request *WriteMetadataRequest) (*WriteMetadataOK, error) {
+	res, err := c.sendWriteMetadata(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendWriteMetadata(ctx context.Context, request *WriteMetadataRequest) (res *WriteMetadataOK, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("writeMetadata"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/metadata/write"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, WriteMetadataOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/metadata/write"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeWriteMetadataRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeWriteMetadataResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }

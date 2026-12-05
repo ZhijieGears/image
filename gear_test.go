@@ -3,6 +3,7 @@ package image
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -11,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -59,35 +59,23 @@ func paths(t *testing.T) map[string]string {
 	return out
 }
 
+// batch gives, for each operation, the request field of the batch and how a case's value becomes one item of it.
 var batch = map[string]struct {
 	field string
-	item  []string
-}{}
-
-func item(c map[string]any, keys []string) any {
-	if len(keys) == 1 {
-		return c[keys[0]]
-	}
-	m := map[string]any{}
-	for _, k := range keys {
-		from, to, ok := strings.Cut(k, ":")
-		if !ok {
-			to = from
-		}
-		m[to] = c[from]
-	}
-	return m
+	item  func(c map[string]any) any
+}{
+	"convert":       {"images", value},
+	"transform":     {"images", value},
+	"compress":      {"images", value},
+	"stitch":        {"groups", func(c map[string]any) any { return map[string]any{"images": c["value"]} }},
+	"readMetadata":  {"images", value},
+	"writeMetadata": {"images", value},
+	"stripMetadata": {"images", value},
+	"convertColor":  {"images", value},
+	"watermark":     {"images", value},
 }
 
-func results(c map[string]any, keys []string) map[string]any {
-	r := map[string]any{}
-	for k, v := range c {
-		if k != "params" && !slices.ContainsFunc(keys, func(key string) bool { return strings.Split(key, ":")[0] == k }) {
-			r[k] = v
-		}
-	}
-	return r
-}
+func value(c map[string]any) any { return c["value"] }
 
 func post(t *testing.T, url string, body any) (int, string, []byte) {
 	t.Helper()
@@ -164,21 +152,6 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 		if !ok {
 			t.Fatalf("%s: no batch field for %s", path, f.Operation)
 		}
-		if in.field == "" {
-			for _, c := range f.Cases {
-				code, _, body := post(t, s.URL+paths[f.Operation], c["request"])
-				var got map[string]any
-				if code != http.StatusOK || json.Unmarshal(body, &got) != nil {
-					t.Fatalf("%s: status %d %s", f.Operation, code, body)
-				}
-				want := maps.Clone(c)
-				delete(want, "request")
-				if !reflect.DeepEqual(got, want) {
-					t.Errorf("%s:\n got  %v\n want %v", f.Operation, got, want)
-				}
-			}
-			continue
-		}
 		batches := map[string][]map[string]any{}
 		var order []string
 		for _, c := range f.Cases {
@@ -196,7 +169,7 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 			}
 			items := []any{}
 			for _, c := range cases {
-				items = append(items, item(c, in.item))
+				items = append(items, in.item(c))
 			}
 			req[in.field] = items
 			code, _, body := post(t, s.URL+paths[f.Operation], req)
@@ -211,12 +184,103 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 				t.Fatalf("%s %s: %d results for %d cases", f.Operation, key, len(got.Results), len(cases))
 			}
 			for i, c := range cases {
-				if want := results(c, in.item); !reflect.DeepEqual(got.Results[i], want) {
-					t.Errorf("%s %v %v:\n got  %v\n want %v", f.Operation, item(c, in.item), c["params"], got.Results[i], want)
+				for _, msg := range compareResult(t, s, paths, got.Results[i], c) {
+					t.Errorf("%s %q: %s", f.Operation, c["note"], msg)
 				}
 			}
 		}
 	}
+}
+
+// compareResult checks a result against a case: images by their pixels (images.go), the quality by its range, the
+// metadata of an output by reading it back, everything else exactly.
+func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, got, c map[string]any) []string {
+	want := maps.Clone(c)
+	for _, k := range []string{"value", "note", "params"} {
+		delete(want, k)
+	}
+	got = maps.Clone(got)
+	var msgs []string
+	input, _ := c["value"].(string)
+	if w, ok := want["image"].(map[string]any); ok {
+		msgs = append(msgs, compareImage(got["image"], w, input)...)
+		if m, ok := want["metadata"].(map[string]any); ok {
+			msgs = append(msgs, compareMetadata(t, s, paths, got["image"], m)...)
+		}
+		delete(want, "image")
+		delete(got, "image")
+		delete(want, "metadata")
+	}
+	if w, ok := want["images"].([]any); ok {
+		g, _ := got["images"].([]any)
+		if len(g) != len(w) {
+			msgs = append(msgs, fmt.Sprintf("%d images, want %d", len(g), len(w)))
+		} else {
+			for i := range w {
+				msgs = append(msgs, compareImage(g[i], w[i].(map[string]any), input)...)
+			}
+		}
+		delete(want, "images")
+		delete(got, "images")
+	}
+	if q, ok := want["quality"].(map[string]any); ok {
+		v, _ := got["quality"].(float64)
+		if v < q["min"].(float64) || v > q["max"].(float64) {
+			msgs = append(msgs, fmt.Sprintf("quality %v outside %v", got["quality"], q))
+		}
+		delete(want, "quality")
+		delete(got, "quality")
+	}
+	if !reflect.DeepEqual(got, want) {
+		msgs = append(msgs, fmt.Sprintf("\n got  %v\n want %v", got, want))
+	}
+	return msgs
+}
+
+func compareMetadata(t *testing.T, s *httptest.Server, paths map[string]string, img any, want map[string]any) []string {
+	m, ok := img.(map[string]any)
+	if !ok {
+		return []string{"no image to read the metadata of"}
+	}
+	code, _, body := post(t, s.URL+paths["readMetadata"], map[string]any{"images": []any{m["data"]}})
+	var res struct{ Results []map[string]any }
+	if code != http.StatusOK || json.Unmarshal(body, &res) != nil || len(res.Results) != 1 {
+		return []string{fmt.Sprintf("readMetadata: %d %s", code, body)}
+	}
+	got := res.Results[0]
+	var msgs []string
+	for k, w := range want {
+		g, has := got[k]
+		switch k {
+		case "icc":
+			switch wv := w.(type) {
+			case bool:
+				if has != wv {
+					msgs = append(msgs, fmt.Sprintf("icc present %v, want %v", has, wv))
+				}
+			case string:
+				d, _ := g.(map[string]any)
+				if d == nil || d["description"] != wv {
+					msgs = append(msgs, fmt.Sprintf("icc %v, want %q", g, wv))
+				}
+			case nil:
+				if has {
+					msgs = append(msgs, fmt.Sprintf("icc %v, want none", g))
+				}
+			}
+		default:
+			if w == nil && !has {
+				continue
+			}
+			if wl, ok := w.([]any); ok && len(wl) == 0 && !has {
+				continue
+			}
+			if !reflect.DeepEqual(g, w) {
+				msgs = append(msgs, fmt.Sprintf("metadata %s:\n got  %v\n want %v", k, g, w))
+			}
+		}
+	}
+	return msgs
 }
 
 var rejected = []struct {

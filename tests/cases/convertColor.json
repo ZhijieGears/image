@@ -1,0 +1,145 @@
+{
+ "cases": [
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 2,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAACfElEQVR4nF2Sv4vdRRTFz7kz9575zlvemy92EZugmKQJbMhrRNQ/YFlxE5JCQas0qUPKFMFCS7ERREFsAimWlLG0cRPFNAYxG0ggnT8wFmqRbIr57ttNhstwmBk+c+bcIYABURmVqowZVU3VoiZVU02qKdZSVFNNzy1W02wSMUvKadS/f/2/1ubGMAQoMGAiRQvSaQET+pzUNU1MAXNY9MUcrZQ2z4wH9x+dOHrM6EYRmogMmPZn0XT+1ic4NH57+8uOzsNYHJ4Rr506/suPd5enThtlCGMYRAYZpHrBAs8PzkQGTbmMJSMc/u0/Bct14Mly5/ud5fqni1cIGcMoorOC1AsgrE2WefTM6wnh8K8fHuwud346d/ZcZQyIClWq0is0UJWrzmglZuZWWilNauXwNTvL9Tzqq2vfpFZslLWwVti6kC0KF+IiuNAk5rJhLGUsGssLllPThUsXP/vi89SUWrEma7JWrIldL2QHuMI3Pn7LEAbPcEc4QggxCqJABT5QVy9f2dre6Bec/3VrgFdqwP4zoUrlMg4GN3iaQB6QIzIi0zOUEFvbG9c3b3SWtbDeBIRRvbPGyEMr7CBGhmdETOWOyFCmA+iU65s3Prj2UWIYIk2/ZPoruYwTyOAZkRHOibIq/DcFt7W98e7me9/dvJkmUwfW+P4PH65AqYPg3k3RBRXEVIyhpwa9c/rNO7d/HugDVKFKP+wo0n5SGRHwQATkDIdnKCMSPFMJcevenZOvntzd3U2Q0Q2aMiJ91buMyPumHOoGndMzM5QZGXH3j/sJOvLSy4///DutMiLCkA2REBmeOWUUB0n5CpH7MSrDf3/6eG7zvb29Z3QEWLpijtynAAAAAElFTkSuQmCC",
+    "width": 24
+   },
+   "input": "png",
+   "metadata": {
+    "icc": "Display P3"
+   },
+   "note": "sRGB to Display P3: the matrices of IEC 61966-2-1 and SMPTE EG 432-1 with the sRGB curve (numpy)",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "to": "display-p3"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC"
+  },
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 2,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAACYklEQVR4nF2TvWsVQRTFz3zcc3ZWzJsXm0DSPcUiL0UQgzYRSWEK04igiJ1CEEtBsNXCwkIblYiN2ohtmhDIP2CUFEkTeA8sbSIJWGhjLGb3GTMMy93d4XfPPXeuA5AxVoEJrGAJLHG7lWA1WEMJlqAaSmANJqhugxNQHJvo7H8/mJyY9DAPOtDBXBPIwRzkQIAAHYQmHn2UgwDFqqOTnUmDDXe/zZztF5yHWqJaaEO5s/0MR9bXmbeAHCymDgMsgtNzM9ufty/OXQigB8vT/5PWCMT/y3UaabHKDGAAXwz/oNfH3s+F4c5Gr/+6dyaAHhagorFwj4NySaCYsjwYYMCv8m+j118Y7tw8N10SBKhVJw++v/282JyK61mu5KizUmaVdTTPRq9vWe8+fYhZIStktQHLq8+Vz/RZLstnuiyfsso+ptmy7j28//LNK8uMDYshVyHLZ/lMnyufFTJ9ls9yV5/Ou6ZTFsEAGswgggIJVuCTR4+XVxdLgvmdGwlWQaW0BJVKY90tHYmlUxGMoIEGEiRo0PLq4srSWmHFLgNUjgWo3Ywpl1tXWm5HWQQJEQagUFaW1q58vGtQocQmYIBiPa72KlvbppEoEUYIvxvjllcXry1dX19fj6BBsWiBIuQebN4C2NpED0ZYAA0qZhkoSDBCgiqYoMvnL21tblWwBFVQAmPqVg6xDEFbXcljEbK2OkJqLSP0ZbA1e3p2MBiU6gyKdXc0SiyDFlqcgREyGKFivBqcCO7uDQ2aOjV1sLcfoViPVw4EzDeWK7RmRSi2V6FIG1FG6B+HBx3XOTw8/AtFjVtzeDE+6wAAAABJRU5ErkJggg==",
+    "width": 24
+   },
+   "input": "png",
+   "metadata": {
+    "icc": "Adobe RGB (1998) compatible"
+   },
+   "note": "sRGB to Adobe RGB (1998)",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "to": "adobe-rgb"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC"
+  },
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 3,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABnElEQVR4nIWTr67CMBSHe3rajf8LBp4AgsNMYJG8AOEBGoLEkCBweLIEuxk0Bs07kOAICQKFnMCAWLji3Hsog3F/YmnS9ut3TlcQQiCiUkpr7WTEdd2sKY4sl8tJkhSLxUKhkMvlaI/WWmutlFJKISIiyv+iPM+rVqsAcD6fG40G2xGINGlA3CiKhJX5fP4EAQAAtNvt/X7v+z6xONqK4zjiNc91DPJ9v9vtCiGCIBiPx8fjkYlsp7VOgbgP0Ov1hBAA0Gw2eToIgn6/T91Rr7Grtk1hMBgQqF6v20ddr9coikajEbFsIvfLZsFwOAQAIUQ+n09pSykXi8V0OsW/qE/5BU0mEwKBldTVzmazMAyJfrvdPtarPM9jCg2klPYXEcMwNMYQq1QqsZ19G7BcLmn/uxSrJUlCOsaY9XptV8osWK1WH0F2jXEcc+OMMdvt9p0Fm82GVnyXsoOInU5nt9tJKfkNqUqlwogvUjygd3c4HFqt1ul0eqrRn81SKVyq8bbU5XJBxFqtFsfxL8jWyZLKqvF+v7uu+3g8fgDtn2Hg/x4FogAAAABJRU5ErkJggg==",
+    "width": 24
+   },
+   "input": "png",
+   "metadata": {
+    "icc": "Gray D50 sRGB curve"
+   },
+   "note": "sRGB to gray: the luminance Y with the sRGB curve",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "to": "gray"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC"
+  },
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 1,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC",
+    "width": 24
+   },
+   "input": "png",
+   "metadata": {
+    "icc": null
+   },
+   "note": "sRGB to srgb without embedding: unchanged, no profile",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "to": "srgb"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC"
+  },
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 1,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC",
+    "width": 24
+   },
+   "input": "png",
+   "metadata": {
+    "icc": "sRGB built-in"
+   },
+   "note": "to the profile given (Pillow's sRGB): unchanged, that profile embedded",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "profile": "AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAFABMAFwARYWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c",
+    "to": "profile"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC"
+  },
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 2,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAADFElEQVR4nG2QwcuVVRCHfzPn3NsXGAS5KojQiAyihdgiWkQLTaEgvqig2kkEWQvX/Qm1CCVoUQQtgkLcpas2bgKJ7AP5CFIiEjTQe+/73vuec2bOzLTQLKTNw7Ma5vfQ7u5u8TaxtygT9RHSIMV1Ymkua9YaffJakq5NJemEqSAmk5qmCTG5VC5TeMZSth68ry5vSob7NEc0dLBQaLhG1EjG6DBJcwupYIuucb9Ei8iFuhtbUMu+bjJMneKxh/deuTZMSUGVtAcJkswoSpeOCnhAQO3C0U89OyzYiBPv+f7lFJ2zZl5FpJasX9v8tv/Jx3cu73hocAN3EtVcmD11pyyhlVJ3MnaGsWdzVlpZwBwtY1kiiWs7vj/VG39sPbDn3KP7jly/+uHVq0HKZCnMYuqkc1AhAZKb8ZzgDEmxDsKYEBkbhUlOZOTz7raFw39eOf/IvvM7v1qvYIukqXtOsewDM73w8VsbrrVJnfUB0hcrA1k4+8LzRmyxjkgAOIiYjl3/nZb6+rFXYxT9a/KxxapuTRSDxEKxcG+Goaeh2xg0Vt5smNebvkCMndmRKCQicYT7qp754pt3tt+cVaTBfFV90WJosW60qrRovhAsGgblUX3Zaff4twUyQQukQAtkghRoJRldZNY3Wt49eeLW+5dywOEfPfHd5FpJNiE1aXUd0SppxiCAAnd5R9Ranms1C7fxxKWHTj+zOPFzBLDqGc3RQQJTZ5251qwZw/9cAWQr22KUTJpD1e3WB7+4Y+/nB+PkV82VQykbQimauDJ3xiAY9B/eFsGgckPSIH3TdWicOLvPkG+9d/GzT06ldY+p882KRfGV5tJ92Wj3qdN3uxTIv55acS3RGvs6+kCjhw1sk9US8uWZr7ffeG3di2asbFPZMsbbc/47TQGNUDCZi1NX7zlhgsFqSs5kb7+0ffbc2RePHuk+AU6sGat7Yt8hQzuVmUdB35pVaUosYHcvYSVmeOW5wxn6w48XDj17sKLfjX3vXwaZI9aogHZ0oAcruRCEEtk0MYzQnj9w6OLlnw48feBvlI24gKezexwAAAAASUVORK5CYII=",
+    "width": 24
+   },
+   "input": "jpeg",
+   "metadata": {
+    "icc": null
+   },
+   "note": "CMYK jpeg without a profile: plain ink amounts, then sRGB",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "to": "srgb"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "/9j/7gAOQWRvYmUAZAAAAAAA/9sAQwACAQEBAQECAQEBAgICAgIEAwICAgIFBAQDBAYFBgYGBQYGBgcJCAYHCQcGBggLCAkKCgoKCgYICwwLCgwJCgoK/8AAFAgAEAAYBEMRAE0RAFkRAEsRAP/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/aAA4EQwBNAFkASwAAPwD61/4LAf8ABV/wH+yH+11o37KnxB+FubLxB4Uj1lvHp1uRYdNeaW9toYrizitZZGgE1rE0s8JeaOKWVkt7l0SF/wBaPgb+0tr/AMdvCE/iHS/FX2VYNUa0+0rGZFG2FGIZQRnl0ORyBvJDkgD9cvF/jA/EkzWR1b7ERcFBfrGZFUbOjoCMjOw7l5ALnDkgD9XK+V/25fDus+HwH1ayMaX9kt3ZSq6vHPC2QHR1JVsMrowByjxujAOjKPM9b/4KJa14dFm+r6kYk1CxS8sZluFeO4gckB0dSVbDK6MAcpJG6MFdGUfA37SnxY1rw8Im1YGJNQslu7GZZVeOeF8gOjqSrYZXRgDlHjdGAdGUFfjB8eNG+MulQ3o+K3izT9TYwsFNjGFw+RzxFHxjNfG37Av7ZP8AwWA+G3xi1LXf+CgP7cngv4heDZfDU0GmaL4c0u1t54dTNxbtHcM0Wl2jFBCtyhBkIzIvyHAZfy00X4gftq+FfEl/dftM/HXQfEumNprx21tpNpFGyXPmRlZCUtITtCCQYyeWHHcFf16ftk/8vf8AwKvya/4ebf8AUwf+Ra/T349fHr/Xf6b6/wAVFfEXhD9vN/2G9X8V6n/wqseKU182he3bW/sQi+zmcjnyZS27ziMjaQAeTuq/pP8AwVQtrazl8P8AiKS013Qby7tJ9V8N6q7NZ3xt5hKm7YyywvjzIvPgkinWK4uI1lVZ5A3iXw2/4Kbxfsp3fiJ73wDH4otdbks2nsZ9XNrGPs7SsMkRO2T5pXcpRgpcBsOaK/Fr9sn4O6X8StM1XxF+z9d3epzWWm6xq+ueC790bVNG06zmV/NSQLGmqxrZyrPJJbxpNGtnqE0trBbWwuZO2H7aGlfE3TbrxJ+zz4rvNTmstN1fWNc8EX9wratounWcyv5ySBY01aJbOVZ5JLeNJo1s9RmltYLW2FzJ8BfHrV9K+Jem6h4j/Z81i71OWy03WNX1zwVfyq2q6Np1nMr+ckgWNNViWzlWeSS3jSaNbPUJpbWC1thcyFf/2Q=="
+  }
+ ],
+ "note": "Expected colours are computed with numpy from the standards' primaries and curves, not by Little CMS.",
+ "operation": "convertColor"
+}

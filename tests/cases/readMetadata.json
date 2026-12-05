@@ -1,0 +1,485 @@
+{
+ "cases": [
+  {
+   "exif": [
+    {
+     "ifd": "ifd0",
+     "name": "Make",
+     "tag": 271,
+     "type": "ascii",
+     "value": "GearCam"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Model",
+     "tag": 272,
+     "type": "ascii",
+     "value": "Model 1"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Orientation",
+     "tag": 274,
+     "type": "short",
+     "value": "6"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Software",
+     "tag": 305,
+     "type": "ascii",
+     "value": "make_cases.py"
+    },
+    {
+     "ifd": "exif",
+     "name": "ExposureTime",
+     "tag": 33434,
+     "type": "rational",
+     "value": "1/125"
+    },
+    {
+     "ifd": "exif",
+     "name": "PhotographicSensitivity",
+     "tag": 34855,
+     "type": "short",
+     "value": "200"
+    },
+    {
+     "ifd": "exif",
+     "name": "DateTimeOriginal",
+     "tag": 36867,
+     "type": "ascii",
+     "value": "2026:12:05 10:20:30"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitudeRef",
+     "tag": 1,
+     "type": "ascii",
+     "value": "N"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitude",
+     "tag": 2,
+     "type": "rational",
+     "value": "31/1 13/1 30/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitudeRef",
+     "tag": 3,
+     "type": "ascii",
+     "value": "E"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitude",
+     "tag": 4,
+     "type": "rational",
+     "value": "121/1 28/1 12/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitudeRef",
+     "tag": 5,
+     "type": "byte",
+     "value": "00"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitude",
+     "tag": 6,
+     "type": "rational",
+     "value": "25/2"
+    }
+   ],
+   "gps": {
+    "altitude": 12.5,
+    "latitude": 31.224999999999998,
+    "longitude": 121.47
+   },
+   "height": 16,
+   "icc": {
+    "bytes": 588,
+    "color_space": "RGB",
+    "description": "sRGB built-in",
+    "device_class": "mntr",
+    "version": "4.4.0"
+   },
+   "input": "jpeg",
+   "note": "jpeg with EXIF (GPS), XMP and an ICC profile, written by Pillow",
+   "orientation": 6,
+   "pages": 1,
+   "problems": [],
+   "valid": true,
+   "value": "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",
+   "width": 24,
+   "xmp": "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+  },
+  {
+   "exif": [
+    {
+     "ifd": "ifd0",
+     "name": "Make",
+     "tag": 271,
+     "type": "ascii",
+     "value": "GearCam"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Model",
+     "tag": 272,
+     "type": "ascii",
+     "value": "Model 1"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Orientation",
+     "tag": 274,
+     "type": "short",
+     "value": "6"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Software",
+     "tag": 305,
+     "type": "ascii",
+     "value": "make_cases.py"
+    },
+    {
+     "ifd": "exif",
+     "name": "ExposureTime",
+     "tag": 33434,
+     "type": "rational",
+     "value": "1/125"
+    },
+    {
+     "ifd": "exif",
+     "name": "PhotographicSensitivity",
+     "tag": 34855,
+     "type": "short",
+     "value": "200"
+    },
+    {
+     "ifd": "exif",
+     "name": "DateTimeOriginal",
+     "tag": 36867,
+     "type": "ascii",
+     "value": "2026:12:05 10:20:30"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitudeRef",
+     "tag": 1,
+     "type": "ascii",
+     "value": "N"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitude",
+     "tag": 2,
+     "type": "rational",
+     "value": "31/1 13/1 30/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitudeRef",
+     "tag": 3,
+     "type": "ascii",
+     "value": "E"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitude",
+     "tag": 4,
+     "type": "rational",
+     "value": "121/1 28/1 12/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitudeRef",
+     "tag": 5,
+     "type": "byte",
+     "value": "00"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitude",
+     "tag": 6,
+     "type": "rational",
+     "value": "25/2"
+    }
+   ],
+   "gps": {
+    "altitude": 12.5,
+    "latitude": 31.224999999999998,
+    "longitude": 121.47
+   },
+   "height": 16,
+   "icc": {
+    "bytes": 588,
+    "color_space": "RGB",
+    "description": "sRGB built-in",
+    "device_class": "mntr",
+    "version": "4.4.0"
+   },
+   "input": "png",
+   "note": "png with eXIf and iCCP",
+   "orientation": 6,
+   "pages": 1,
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABdmlDQ1BJQ0MgUHJvZmlsZQAAeJx1kTlLA1EUhT8TJaKRIBEUsUihYmFAFMRSY2ETJEQFtyaZbEKWYWaCBFvBxkKwEG3cCv+BtoKtgiAogoi1pVsjYbwvE0iQ5A1v7sd571zunAFXOKvlzNZpyOUtIzoXCiyvrAY873hpw08v3THN1GcikTBN188jLao+BFWv5vcars5E0tSgpV14UtMNS1imIbxp6Yp3hXu0TCwhfCI8asiAwrdKjzv8pjjt8JdiYzE6Cy7VM5Cu43gdaxkjJzwiPJjLFrXqPOpLvMn80oLUftkDmESZI0SAOEU2yGIRlJqXzBr7xiq+eQri0eStU8IQR5qMeEdFLUrXpNSU6El5spRU7v/zNFMT4053bwjaXm37cwg8+1Des+3fU9sun4H7Ba7zNX9Bcpr6Fn2vpg0eg28bLm9qWvwArnag71mPGbGK5JbtSqXg4wK6VsB/Dx1rTlbVc86fYHFLftEdHB7BsNz3rf8B3u9n+qQPpvQAAAFAZVhJZk1NACoAAAAIAAYBDwACAAAACAAAAFYBEAACAAAACAAAAF4BEgADAAAAAQAGAAABMQACAAAADgAAAGaHaQAEAAAAAQAAAHSIJQAEAAAAAQAAALoAAAAAR2VhckNhbQBNb2RlbCAxAG1ha2VfY2FzZXMucHkAAAOCmgAFAAAAAQAAAJ6IJwADAAAAAQDIAACQAwACAAAAFAAAAKYAAAAAAAAAAQAAAH0yMDI2OjEyOjA1IDEwOjIwOjMwAAAGAAEAAgAAAAJOAAAAAAIABQAAAAMAAAEIAAMAAgAAAAJFAAAAAAQABQAAAAMAAAEgAAUAAQAAAAEAAAAAAAYABQAAAAEAAAE4AAAAAAAAAB8AAAABAAAADQAAAAEAAAAeAAAAAQAAAHkAAAABAAAAHAAAAAEAAAAMAAAAAQAAABkAAAACKbY4FAAAAWtJREFUeJxjZGBg4GZg42Zg52Zgx8Zg52Zg48EmiMzgYWBnYRBk+/r+F7cgHwMDGwMDOwMDOxKDnXhBFgZBdogp9+8901HSIKjB80YHAxJ4p7EAooCFQRCqTtFY48rZG+bGpoTcggpg2lkYBKHqdt9iYJDTYHj9WeXR6TtyGjVqGjh8hGYQG8JrMEW/IFJ35DRUHt2IMNfH6s3t0ZNQghymnYlBkJ1BkI1BEMWqO3IaDIJsc1cvZhBkRyhAYaALMiH4GJ5PLs+eNGsqMaYwCLIzMnSY4k9E3Azs7RWNIltsIObPvZKKqZIHNYxwpheRLTZvfI5AzRLErhIR/XhTHQPElDc+RxhWFWFVyYLLBhTGT2i4iWyx8fcJ2rN7N6ZKTK9hcWAhA1K4nGFjYGC3NLG7dOYCsko0rxGbuY7fvaCnbHD37l2sXiMhizIwsF16d5eBgV1CSObzu4/IXiPNFDjjxf+PvIz8////BwB7XlcAgot9RwAAAABJRU5ErkJggg==",
+   "width": 24
+  },
+  {
+   "exif": [
+    {
+     "ifd": "ifd0",
+     "name": "Make",
+     "tag": 271,
+     "type": "ascii",
+     "value": "GearCam"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Model",
+     "tag": 272,
+     "type": "ascii",
+     "value": "Model 1"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Orientation",
+     "tag": 274,
+     "type": "short",
+     "value": "6"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Software",
+     "tag": 305,
+     "type": "ascii",
+     "value": "make_cases.py"
+    },
+    {
+     "ifd": "exif",
+     "name": "ExposureTime",
+     "tag": 33434,
+     "type": "rational",
+     "value": "1/125"
+    },
+    {
+     "ifd": "exif",
+     "name": "PhotographicSensitivity",
+     "tag": 34855,
+     "type": "short",
+     "value": "200"
+    },
+    {
+     "ifd": "exif",
+     "name": "DateTimeOriginal",
+     "tag": 36867,
+     "type": "ascii",
+     "value": "2026:12:05 10:20:30"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitudeRef",
+     "tag": 1,
+     "type": "ascii",
+     "value": "N"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitude",
+     "tag": 2,
+     "type": "rational",
+     "value": "31/1 13/1 30/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitudeRef",
+     "tag": 3,
+     "type": "ascii",
+     "value": "E"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitude",
+     "tag": 4,
+     "type": "rational",
+     "value": "121/1 28/1 12/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitudeRef",
+     "tag": 5,
+     "type": "byte",
+     "value": "00"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitude",
+     "tag": 6,
+     "type": "rational",
+     "value": "25/2"
+    }
+   ],
+   "gps": {
+    "altitude": 12.5,
+    "latitude": 31.224999999999998,
+    "longitude": 121.47
+   },
+   "height": 16,
+   "icc": {
+    "bytes": 588,
+    "color_space": "RGB",
+    "description": "sRGB built-in",
+    "device_class": "mntr",
+    "version": "4.4.0"
+   },
+   "input": "webp",
+   "note": "webp with EXIF, XMP and ICCP chunks",
+   "orientation": 6,
+   "pages": 1,
+   "problems": [],
+   "valid": true,
+   "value": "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",
+   "width": 24,
+   "xmp": "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+  },
+  {
+   "exif": [
+    {
+     "ifd": "ifd0",
+     "name": "Make",
+     "tag": 271,
+     "type": "ascii",
+     "value": "GearCam"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Model",
+     "tag": 272,
+     "type": "ascii",
+     "value": "Model 1"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Orientation",
+     "tag": 274,
+     "type": "short",
+     "value": "6"
+    },
+    {
+     "ifd": "ifd0",
+     "name": "Software",
+     "tag": 305,
+     "type": "ascii",
+     "value": "make_cases.py"
+    },
+    {
+     "ifd": "exif",
+     "name": "ExposureTime",
+     "tag": 33434,
+     "type": "rational",
+     "value": "1/125"
+    },
+    {
+     "ifd": "exif",
+     "name": "PhotographicSensitivity",
+     "tag": 34855,
+     "type": "short",
+     "value": "200"
+    },
+    {
+     "ifd": "exif",
+     "name": "DateTimeOriginal",
+     "tag": 36867,
+     "type": "ascii",
+     "value": "2026:12:05 10:20:30"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitudeRef",
+     "tag": 1,
+     "type": "ascii",
+     "value": "N"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLatitude",
+     "tag": 2,
+     "type": "rational",
+     "value": "31/1 13/1 30/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitudeRef",
+     "tag": 3,
+     "type": "ascii",
+     "value": "E"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSLongitude",
+     "tag": 4,
+     "type": "rational",
+     "value": "121/1 28/1 12/1"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitudeRef",
+     "tag": 5,
+     "type": "byte",
+     "value": "00"
+    },
+    {
+     "ifd": "gps",
+     "name": "GPSAltitude",
+     "tag": 6,
+     "type": "rational",
+     "value": "25/2"
+    }
+   ],
+   "gps": {
+    "altitude": 12.5,
+    "latitude": 31.224999999999998,
+    "longitude": 121.47
+   },
+   "height": 16,
+   "input": "heic",
+   "note": "heic with Exif and XMP items: the EXIF orientation is not applied (ISO/IEC 23008-12 6.5.10)",
+   "orientation": 1,
+   "pages": 1,
+   "problems": [],
+   "valid": true,
+   "value": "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",
+   "width": 24,
+   "xmp": "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+  },
+  {
+   "height": 16,
+   "input": "png",
+   "note": "png without metadata",
+   "orientation": 1,
+   "pages": 1,
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC",
+   "width": 24
+  },
+  {
+   "note": "gif is not read",
+   "problems": [
+    "format"
+   ],
+   "valid": false,
+   "value": "R0lGODlhLi4uLg=="
+  }
+ ],
+ "note": "Inputs carry metadata written by Pillow 12.1.1 and pillow-heif 1.8.1 from the values in make_cases.py (EXIF_FULL, XMP, Pillow's built-in sRGB profile); the expected tags are those values.",
+ "operation": "readMetadata"
+}

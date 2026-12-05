@@ -2,9 +2,290 @@ openapi: 3.0.3
 info:
   title: image
   version: 0.1.0
+  description: |
+    Decodes, converts, transforms and annotates still images, and reads, writes and removes their metadata. Every
+    operation takes a batch of images with one set of options and returns one result per image (per group for
+    stitch), in the same order. Images travel in the request and the response as base64. An image that cannot be
+    used is a normal result (valid: false with the problems found), not an error; errors are only for requests that
+    cannot be processed at all, such as a watermark font that cannot be read.
+
+    Formats are recognised by content, never by a name: jpeg (ISO/IEC 10918-1, JFIF and Exif), png (ISO/IEC 15948),
+    webp (RFC 9649), avif (AV1 Image File Format 1.1), heic (ISO/IEC 23008-12 with HEVC; also .heif files holding
+    HEVC), tiff (TIFF 6.0, every page), bmp (Windows bitmap, the BITMAPINFOHEADER family), raw (camera raw files
+    built on TIFF: DNG, CR2, NEF, ARW, ORF, RW2, PEF and the like) and svg (SVG 1.1 and SVG Tiny 1.2 drawings,
+    rasterised). Output formats are jpeg, png, webp, avif, heic, tiff and bmp.
+
+    Every image is checked against limits before its pixels are decoded, from the sizes its header declares, so a
+    small file that declares a huge picture costs nothing: limits.file_bytes (default 52428800, the size of the
+    file), limits.pixels (default 100000000, the width times the height of each page and of every output),
+    limits.side (default 65535, the longest side) and limits.pages (default 100, pages of a TIFF and images of a HEIC
+    or AVIF collection). They are set by the Gear's configuration (gear.yaml config limits, gearkit's serve
+    --config FILE) and cannot be raised by a request. An SVG document must not have a document type declaration
+    (refusing it rules out entity expansion and external entities); external references (images, fonts, style
+    sheets by URL or file name) are never fetched, scripts and animation are not run, and text uses only the fonts
+    built into the Gear.
+
+    Colour: outputs keep the ICC profile of their source where the output format can hold one (convertColor
+    converts between profiles). EXIF and XMP are dropped from the output of convert, transform, compress, stitch
+    and watermark unless keep_metadata is true; then they are kept where the output format holds them, with the
+    EXIF orientation set to 1 once it has been applied to the pixels.
   license:
     name: Apache-2.0
-paths: {}
+paths:
+  /convert:
+    post:
+      operationId: convert
+      summary: Convert images to another format, page by page
+      description: |
+        Each image is decoded and written in the output format. A TIFF or a HEIC or AVIF collection gives one output
+        per page asked for (pages, default all), except that tiff output writes all of them as the pages of one
+        file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw camera files give the
+        largest JPEG preview the camera embedded (the full-size rendering for current cameras), decoded; svg is
+        rasterised at its own size in CSS pixels times scale.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConvertRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImagesResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /transform:
+    post:
+      operationId: transform
+      summary: Orient, crop and resize images, and make thumbnails
+      description: |
+        In this order, each step only when asked: the EXIF orientation is applied (auto_orient, default true), the
+        crop rectangle is cut out of the oriented image, the result is resized. resize.fit decides how the image
+        meets the box of resize.width and resize.height: contain keeps the aspect ratio and fits inside the box,
+        cover keeps it and fills the box, cutting off what lies outside around resize.position (a thumbnail of
+        exactly that size), fill stretches to the box. With only one of width and height the other follows the
+        aspect ratio. An image already smaller than the box is enlarged only when resize.enlarge is true. A
+        multi-page input gives its first page; convert splits pages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TransformRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImageResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /compress:
+    post:
+      operationId: compress
+      summary: Re-encode images to fit a size in bytes
+      description: |
+        Each image is written in the output format (jpeg, webp, avif or heic; default jpeg) at the highest quality
+        whose file is at most max_bytes, found by bisection between min_quality and max_quality. When even
+        min_quality is too large and downscale is true (the default), the image is made smaller by steps of 1/√2
+        of its sides, each time at the highest quality that fits, until it fits or its longer side would fall below
+        min_side; a result that still does not fit is invalid with the problem target. The EXIF orientation is
+        applied to the pixels.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CompressRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/CompressResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /stitch:
+    post:
+      operationId: stitch
+      summary: Join images into one, side by side, as a long image or as a grid
+      description: |
+        Each group's images, oriented by their EXIF orientation, are placed in order: vertical stacks them top to
+        bottom (a long image), horizontal left to right, grid fills rows of columns images. With match true (the
+        default) the images of a vertical stack are scaled to a common width, of a horizontal row to a common
+        height, of a grid to a common cell, the size of the first image; otherwise they keep their sizes and are
+        aligned by align across the stack. gap pixels of background lie between neighbours and margin around the
+        whole. A group with an image that cannot be used is invalid, with the problems of that image and its
+        position.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StitchRequest'}
+      responses:
+        '200':
+          description: One result per group
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/StitchResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /metadata/read:
+    post:
+      operationId: readMetadata
+      summary: Format, size, pages, orientation, EXIF, XMP and ICC profile of images
+      description: |
+        Nothing is decoded beyond the headers and metadata. EXIF is given tag by tag under the name the Exif 3.0
+        standard (CIPA DC-008-2023) or TIFF 6.0 gives it, grouped by IFD (ifd0, exif, gps, interop, ifd1), with GPS
+        coordinates also as decimal degrees; XMP as its packet; the ICC profile as its description, colour space and
+        device class.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReadMetadataRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/MetadataResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /metadata/write:
+    post:
+      operationId: writeMetadata
+      summary: Set EXIF tags and the XMP packet without touching the pixels
+      description: |
+        jpeg, png and webp files are rewritten with the pixels' bytes unchanged: only the metadata segments or chunks
+        change. exif sets or removes tags (a null value removes it); xmp replaces the whole packet, or removes it
+        when an empty string. Other formats are invalid with the problem metadata.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WriteMetadataRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImageResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /metadata/strip:
+    post:
+      operationId: stripMetadata
+      summary: Remove EXIF, XMP, IPTC, comments and other metadata, as for sanitising uploads
+      description: |
+        jpeg, png and webp files are rewritten with the pixels' bytes unchanged, keeping only what is needed to show
+        the image as it was: the ICC profile unless keep_icc is false, and the EXIF orientation as the only EXIF tag
+        when it is not 1 (the pixels are not rotated) unless keep_orientation is false. Everything else that is not
+        pixels goes: EXIF (with GPS position, camera serial numbers and thumbnails), XMP, IPTC and Photoshop
+        resources, comments, text chunks, and for jpeg every application segment. Other formats are decoded and
+        written again in the same format (the EXIF orientation applied to the pixels), which keeps nothing but the
+        pixels and the ICC profile; raw and svg inputs become png.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StripMetadataRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/StripResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /color/convert:
+    post:
+      operationId: convertColor
+      summary: Convert images between colour spaces and ICC profiles
+      description: |
+        The pixels are converted from the image's own ICC profile (sRGB when it has none; CMYK without one is read as
+        plain ink amounts, red = (1 − C)(1 − K) and so on) to the target: srgb, display-p3, adobe-rgb, gray (D50 gray with the sRGB
+        tone curve) or the ICC profile given in profile. The output embeds the target profile, except for srgb when
+        embed_srgb is false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConvertColorRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImageResult'}
+        default: {$ref: '#/components/responses/Problem'}
+  /watermark:
+    post:
+      operationId: watermark
+      summary: Lay a visible text or image watermark over images
+      description: |
+        The mark is a text, set in the font given (TrueType or OpenType, shaped for its script) or in Go Regular, or
+        an image. Its size is a fraction of the width of the image it goes on, so the same request marks large and
+        small images alike. It is placed once at position with margin, or repeated over the whole image (tile)
+        with spacing, turned by angle degrees counter-clockwise. The image is oriented by its EXIF orientation first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WatermarkRequest'}
+      responses:
+        '200':
+          description: One result per image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items: {$ref: '#/components/schemas/ImageResult'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -26,3 +307,375 @@ components:
           type: boolean
           description: True when the same request may succeed later (unavailable, timed out); false when it never will
         detail: {type: string}
+    Images:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items: {type: string, maxLength: 70000000, description: An image file in base64}
+    Output:
+      type: object
+      description: How results are written; the format defaults to that of the input (jpeg for raw, png for svg)
+      properties:
+        format: {$ref: '#/components/schemas/OutputFormat'}
+        quality:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: For jpeg, webp, avif and heic; default 85 (jpeg), 80 (webp), 60 (avif and heic)
+        lossless:
+          type: boolean
+          description: For webp, avif and heic (png, tiff and bmp are always lossless); default false
+        keep_metadata:
+          type: boolean
+          description: Keep EXIF and XMP where the output format holds them; default false
+    OutputFormat:
+      type: string
+      enum: [jpeg, png, webp, avif, heic, tiff, bmp]
+    InputFormat:
+      type: string
+      description: The format the file was recognised as; the set grows, clients treat an unknown value as "other"
+      x-extensible-enum: [jpeg, png, webp, avif, heic, tiff, bmp, raw, svg]
+    Color:
+      type: string
+      pattern: '^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$'
+      description: '#RRGGBB or #RRGGBBAA in sRGB'
+    ValueProblem:
+      type: string
+      description: |
+        What is wrong with one image: format (not a format this Gear reads), corrupt (damaged or cut short),
+        unsupported (a feature of the file its decoder does not handle), bytes (over limits.file_bytes), pixels (a
+        page or an output over limits.pixels or limits.side), pages (over limits.pages), page (a page asked for that
+        the file does not have), unsafe (an SVG with a document type declaration), crop (the crop rectangle lies
+        outside the image), target (compress could not reach max_bytes), metadata (the format cannot hold the
+        metadata asked for), output (the output format cannot hold an image of this size). The set grows: clients
+        treat an unknown value as "cannot be used for another reason".
+      x-extensible-enum: [format, corrupt, unsupported, bytes, pixels, pages, page, unsafe, crop, target, metadata, output]
+    OutImage:
+      type: object
+      required: [data, format, width, height, bytes]
+      properties:
+        data: {type: string, description: The file in base64}
+        format: {$ref: '#/components/schemas/OutputFormat'}
+        width: {type: integer}
+        height: {type: integer}
+        pages: {type: integer, description: Pages in the file, when more than one (tiff)}
+        bytes: {type: integer, description: Size of the file}
+    ImageResult:
+      type: object
+      required: [valid, problems]
+      properties:
+        valid: {type: boolean}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/ValueProblem'}
+        input: {$ref: '#/components/schemas/InputFormat'}
+        image: {$ref: '#/components/schemas/OutImage'}
+    ImagesResult:
+      type: object
+      required: [valid, problems, images]
+      properties:
+        valid: {type: boolean}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/ValueProblem'}
+        input: {$ref: '#/components/schemas/InputFormat'}
+        images:
+          type: array
+          items: {$ref: '#/components/schemas/OutImage'}
+    ConvertRequest:
+      type: object
+      required: [images, output]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        output: {$ref: '#/components/schemas/Output'}
+        pages:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: integer, minimum: 1}
+          description: Pages to convert, counted from 1; default all
+        auto_orient: {type: boolean, description: Apply the EXIF orientation; default true}
+        scale:
+          type: number
+          minimum: 0.01
+          maximum: 100
+          description: For svg, the raster size relative to the drawing's own size; default 1
+        background:
+          allOf: [{$ref: '#/components/schemas/Color'}]
+          description: What transparent pixels become in a format without alpha (jpeg, bmp); default white
+    TransformRequest:
+      type: object
+      required: [images]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        auto_orient: {type: boolean, description: Apply the EXIF orientation first; default true}
+        crop: {$ref: '#/components/schemas/Rect'}
+        resize: {$ref: '#/components/schemas/Resize'}
+        output: {$ref: '#/components/schemas/Output'}
+        background:
+          allOf: [{$ref: '#/components/schemas/Color'}]
+          description: What transparent pixels become in a format without alpha (jpeg, bmp); default white
+    Rect:
+      type: object
+      required: [left, top, width, height]
+      properties:
+        left: {type: integer, minimum: 0}
+        top: {type: integer, minimum: 0}
+        width: {type: integer, minimum: 1}
+        height: {type: integer, minimum: 1}
+    Resize:
+      type: object
+      properties:
+        width: {type: integer, minimum: 1, maximum: 65535}
+        height: {type: integer, minimum: 1, maximum: 65535}
+        fit:
+          type: string
+          enum: [contain, cover, fill]
+          description: Default contain
+        position:
+          type: string
+          enum: [center, top, bottom, left, right, top-left, top-right, bottom-left, bottom-right]
+          description: What cover keeps; default center
+        filter:
+          type: string
+          enum: [lanczos3, catmull-rom, linear, nearest]
+          description: |
+            The resampling kernel; default lanczos3. Shrinking widens the kernel by the scale factor (each output
+            pixel weighs every input pixel it covers); colours are filtered in the file's own encoding, as Pillow,
+            libvips and sharp do by default
+        enlarge: {type: boolean, description: Enlarge images smaller than the box; default false}
+    CompressRequest:
+      type: object
+      required: [images, max_bytes]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        max_bytes: {type: integer, minimum: 1}
+        format:
+          type: string
+          enum: [jpeg, webp, avif, heic]
+          description: Default jpeg
+        min_quality: {type: integer, minimum: 1, maximum: 100, description: Default 30}
+        max_quality: {type: integer, minimum: 1, maximum: 100, description: Default 90}
+        downscale: {type: boolean, description: Make the image smaller when min_quality is not enough; default true}
+        min_side: {type: integer, minimum: 1, description: Downscale no further than this longer side; default 320}
+        keep_metadata: {type: boolean, description: Keep EXIF and XMP where the format holds them; default false}
+        background:
+          allOf: [{$ref: '#/components/schemas/Color'}]
+          description: What transparent pixels become in jpeg; default white
+    CompressResult:
+      type: object
+      required: [valid, problems]
+      properties:
+        valid: {type: boolean}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/ValueProblem'}
+        input: {$ref: '#/components/schemas/InputFormat'}
+        image: {$ref: '#/components/schemas/OutImage'}
+        quality: {type: integer, description: The quality the image was written at}
+    StitchRequest:
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required: [images]
+            properties:
+              images:
+                type: array
+                minItems: 1
+                maxItems: 100
+                items: {type: string, maxLength: 70000000, description: An image file in base64}
+        direction:
+          type: string
+          enum: [vertical, horizontal, grid]
+          description: Default vertical
+        columns: {type: integer, minimum: 1, maximum: 100, description: Images in a row of a grid; default 2}
+        match: {type: boolean, description: Scale the images to the size of the first; default true}
+        align:
+          type: string
+          enum: [start, center, end]
+          description: Across the stack when images keep their sizes; default center
+        gap: {type: integer, minimum: 0, maximum: 10000, description: Pixels between neighbours; default 0}
+        margin: {type: integer, minimum: 0, maximum: 10000, description: Pixels around the whole; default 0}
+        background:
+          allOf: [{$ref: '#/components/schemas/Color'}]
+          description: Default white
+        output: {$ref: '#/components/schemas/Output'}
+    StitchResult:
+      type: object
+      required: [valid, problems]
+      properties:
+        valid: {type: boolean}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/ValueProblem'}
+        at: {type: integer, description: When invalid, the position (from 1) of the image with the problems}
+        image: {$ref: '#/components/schemas/OutImage'}
+    ReadMetadataRequest:
+      type: object
+      required: [images]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+    MetadataResult:
+      type: object
+      required: [valid, problems]
+      properties:
+        valid: {type: boolean}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/ValueProblem'}
+        input: {$ref: '#/components/schemas/InputFormat'}
+        width: {type: integer, description: As stored, before the orientation is applied}
+        height: {type: integer}
+        pages: {type: integer}
+        orientation: {type: integer, minimum: 1, maximum: 8, description: EXIF orientation; 1 when there is none}
+        exif:
+          type: array
+          items: {$ref: '#/components/schemas/ExifTag'}
+        gps: {$ref: '#/components/schemas/GPS'}
+        xmp: {type: string, description: The XMP packet}
+        icc: {$ref: '#/components/schemas/ICCInfo'}
+    ExifTag:
+      type: object
+      required: [ifd, tag, type, value]
+      properties:
+        ifd:
+          type: string
+          enum: [ifd0, exif, gps, interop, ifd1]
+        tag: {type: integer, description: The tag number}
+        name: {type: string, description: Its name in Exif 3.0 or TIFF 6.0, when it has one there}
+        type:
+          type: string
+          enum: [byte, ascii, short, long, rational, sbyte, undefined, sshort, slong, srational, float, double, utf8]
+        value:
+          type: string
+          description: |
+            ascii and utf8 as text; byte, sbyte and undefined as hex; numbers in decimal, rationals as n/d, several
+            separated by a space
+    GPS:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: {type: number, description: Decimal degrees, north positive (WGS 84 unless GPSMapDatum says another)}
+        longitude: {type: number, description: Decimal degrees, east positive}
+        altitude: {type: number, description: Metres above sea level}
+    ICCInfo:
+      type: object
+      required: [description, color_space, device_class, version, bytes]
+      properties:
+        description: {type: string}
+        color_space: {type: string, description: The ICC data colour space signature, for example RGB, CMYK, GRAY}
+        device_class: {type: string, description: For example mntr, prtr, scnr, spac}
+        version: {type: string, description: For example 4.3.0}
+        bytes: {type: integer}
+    WriteMetadataRequest:
+      type: object
+      required: [images]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        exif:
+          type: array
+          maxItems: 200
+          items: {$ref: '#/components/schemas/ExifSet'}
+        xmp: {type: string, maxLength: 1000000, description: 'The XMP packet that replaces the image''s; an empty string removes it'}
+    ExifSet:
+      type: object
+      required: [tag]
+      properties:
+        ifd:
+          type: string
+          enum: [ifd0, exif, gps]
+          description: Default ifd0
+        tag:
+          type: string
+          description: The tag as its name in Exif 3.0 or TIFF 6.0 (Artist, DateTimeOriginal) or as a number
+        value:
+          type: string
+          nullable: true
+          description: |
+            Written with the type the standard gives the tag, in the notation of ExifTag.value; null removes the tag
+    StripMetadataRequest:
+      type: object
+      required: [images]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        keep_icc: {type: boolean, description: Keep the ICC profile; default true}
+        keep_orientation: {type: boolean, description: Keep an EXIF orientation that is not 1; default true}
+    StripResult:
+      type: object
+      required: [valid, problems]
+      properties:
+        valid: {type: boolean}
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/ValueProblem'}
+        input: {$ref: '#/components/schemas/InputFormat'}
+        image: {$ref: '#/components/schemas/OutImage'}
+        removed:
+          type: array
+          description: What was removed
+          items:
+            type: string
+            description: The set grows; clients treat an unknown value as "other metadata"
+            x-extensible-enum: [exif, gps, xmp, iptc, icc, comment, text, thumbnail, other]
+    ConvertColorRequest:
+      type: object
+      required: [images, to]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        to:
+          type: string
+          enum: [srgb, display-p3, adobe-rgb, gray, profile]
+        profile: {type: string, maxLength: 20000000, description: The target ICC profile in base64, when to is profile}
+        intent:
+          type: string
+          enum: [perceptual, relative, saturation, absolute]
+          description: The ICC rendering intent; default relative (relative colorimetric with black point compensation)
+        embed_srgb: {type: boolean, description: Embed the sRGB profile when to is srgb; default false}
+        output: {$ref: '#/components/schemas/Output'}
+    WatermarkRequest:
+      type: object
+      required: [images]
+      properties:
+        images: {$ref: '#/components/schemas/Images'}
+        text: {$ref: '#/components/schemas/WatermarkText'}
+        mark: {type: string, maxLength: 70000000, description: An image to lay over, in base64, instead of text}
+        size:
+          type: number
+          minimum: 0.01
+          maximum: 1
+          description: The mark's width as a fraction of the image's width; default 0.25
+        opacity: {type: number, minimum: 0, maximum: 1, description: Default 0.5}
+        position:
+          type: string
+          enum: [center, top, bottom, left, right, top-left, top-right, bottom-left, bottom-right, tile]
+          description: Default bottom-right
+        margin:
+          type: number
+          minimum: 0
+          maximum: 0.5
+          description: Distance from the edges as a fraction of the image's width; default 0.02
+        spacing:
+          type: number
+          minimum: 0
+          maximum: 10
+          description: For tile, the space between marks as a fraction of the mark's width; default 1
+        angle: {type: number, minimum: -360, maximum: 360, description: Degrees counter-clockwise; default 0}
+        output: {$ref: '#/components/schemas/Output'}
+    WatermarkText:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, minLength: 1, maxLength: 500}
+        font: {type: string, maxLength: 70000000, description: A TrueType or OpenType font (also a collection, its first face) in base64; default Go Regular}
+        color:
+          allOf: [{$ref: '#/components/schemas/Color'}]
+          description: Default white
+        outline:
+          allOf: [{$ref: '#/components/schemas/Color'}]
+          description: A thin outline around the letters so they show on any background; default none

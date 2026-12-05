@@ -1,0 +1,156 @@
+{
+ "cases": [
+  {
+   "image": {
+    "format": "jpeg",
+    "height": 16,
+    "same_scans": true,
+    "width": 24
+   },
+   "input": "jpeg",
+   "metadata": {
+    "exif": [
+     {
+      "ifd": "ifd0",
+      "name": "Model",
+      "tag": 272,
+      "type": "ascii",
+      "value": "Model 1"
+     },
+     {
+      "ifd": "ifd0",
+      "name": "Software",
+      "tag": 305,
+      "type": "ascii",
+      "value": "make_cases.py"
+     },
+     {
+      "ifd": "ifd0",
+      "name": "Artist",
+      "tag": 315,
+      "type": "ascii",
+      "value": "Ada"
+     },
+     {
+      "ifd": "exif",
+      "name": "ExposureTime",
+      "tag": 33434,
+      "type": "rational",
+      "value": "1/125"
+     },
+     {
+      "ifd": "exif",
+      "name": "PhotographicSensitivity",
+      "tag": 34855,
+      "type": "short",
+      "value": "200"
+     },
+     {
+      "ifd": "exif",
+      "name": "DateTimeOriginal",
+      "tag": 36867,
+      "type": "ascii",
+      "value": "2026:12:05 10:20:30"
+     }
+    ],
+    "xmp": "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+   },
+   "note": "set Artist, remove Make, set the XMP packet: the scans are unchanged",
+   "params": {
+    "exif": [
+     {
+      "tag": "Artist",
+      "value": "Ada"
+     },
+     {
+      "tag": "Make",
+      "value": null
+     }
+    ],
+    "xmp": "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+   },
+   "problems": [],
+   "valid": true,
+   "value": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QCqRXhpZgAATU0AKgAAAAgABAEPAAIAAAAIAAAAPgEQAAIAAAAIAAAARgExAAIAAAAOAAAATodpAAQAAAABAAAAXAAAAABHZWFyQ2FtAE1vZGVsIDEAbWFrZV9jYXNlcy5weQAAA4KaAAUAAAABAAAAhognAAMAAAABAMgAAJADAAIAAAAUAAAAjgAAAAAAAAABAAAAfTIwMjY6MTI6MDUgMTA6MjA6MzAA/9sAQwADAgIDAgIDAwMDBAMDBAUIBQUEBAUKBwcGCAwKDAwLCgsLDQ4SEA0OEQ4LCxAWEBETFBUVFQwPFxgWFBgSFBUU/9sAQwEDBAQFBAUJBQUJFA0LDRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU/8AAEQgAEAAYAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8A+L9E+Dn2Sxa7Qea6cfYioDPyCSrkgA4LYU8EhRuUZNepeDPhfbagZRbrva3lMEyFSrRuMHDAjIyCrD1VlYZDAn6Y8NfB37v7j9K67Uv2Zj4v+xSQXUmkXtqkyQ3sEQaRPMUKcZO0jgNtcMpZUJUlRjxsJmtWCcovm7Lb8T5bJfFHDywdBYChatBWl+80qO6s9V7ltb2vfor71PHPgT4Ra3oNpD8PvBOp+H9VW6V5bi9md1aDY4KANPJzuKHp2PPYleu+GvB8/hm5trPxZaQ2Uc89nY2mt26kWd7czIRsZSWa1YzIUVZGZGM1siSySy+WpX3mGzLkppKV/nc/qDIePVhcGqcaspecpOT+96n/2Q=="
+  },
+  {
+   "image": {
+    "format": "png",
+    "height": 16,
+    "max_diff": 0,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC",
+    "width": 24
+   },
+   "input": "png",
+   "metadata": {
+    "exif": [
+     {
+      "ifd": "ifd0",
+      "name": "Artist",
+      "tag": 315,
+      "type": "ascii",
+      "value": "Ada"
+     },
+     {
+      "ifd": "exif",
+      "name": "DateTimeOriginal",
+      "tag": 36867,
+      "type": "ascii",
+      "value": "2026:12:05 08:00:00"
+     }
+    ]
+   },
+   "note": "png without EXIF: an eXIf chunk is added",
+   "params": {
+    "exif": [
+     {
+      "tag": "Artist",
+      "value": "Ada"
+     },
+     {
+      "ifd": "exif",
+      "tag": "DateTimeOriginal",
+      "value": "2026:12:05 08:00:00"
+     }
+    ]
+   },
+   "problems": [],
+   "valid": true,
+   "value": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC"
+  },
+  {
+   "image": {
+    "format": "webp",
+    "height": 16,
+    "max_diff": 0,
+    "ref": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAABa0lEQVR4nGNkYGDgZmDjZmDnZmDHxmDnZmDjwSaIzOBhYGdhEGT7+v4XtyAfAwMbAwM7AwM7EoOdeEEWBkF2iCn37z3TUdIgqMHzRgcDEninsQCigIVBEKpO0Vjjytkb5samhNyCCmDaWRgEoep232JgkNNgeP1Z5dHpO3IaNWoaOHyEZhAbwmswRb8gUnfkNFQe3Ygw18fqze3Rk1CCHKadiUGQnUGQjUEQxao7choMgmxzVy9mEGRHKEBhoAsyIfgYnk8uz540ayoxpjAIsjMydJjiT0TcDOztFY0iW2wg5s+9koqpkgc1jHCmF5EtNm98jkDNEsSuEhH9eFMdA8SUNz5HGFYVYVXJgssGFMZPaLiJbLHx9wnas3s3pkpMr2FxYCEDUricYWNgYLc0sbt05gKySjSvEZu5jt+9oKdscPfuXaxeIyGLMjCwXXp3l4GBXUJI5vO7j8heI80UOOPF/4+8jPz///8HAHteVwCCi31HAAAAAElFTkSuQmCC",
+    "width": 24
+   },
+   "input": "webp",
+   "metadata": {
+    "xmp": null
+   },
+   "note": "webp: remove the XMP packet",
+   "params": {
+    "xmp": ""
+   },
+   "problems": [],
+   "valid": true,
+   "value": "UklGRtoCAABXRUJQVlA4WAoAAAAEAAAAFwAADwAAVlA4TFMBAAAvF8ADAE3sQkT/o1jEJSgMpG3j3+O2x8n7H0HiPVJr23a15f32d99vcwb/U0S0GU8L0AItUAIaRwvgcs4WNCoXcWpA7g5mJ+QMr4vXwRnDaW3bTvRI6qFQ2CTxNBKrwKc6cs50ABWwKCJ5mBk5FgaRJMWZoXAESrCBIkw8RiCPhRQ6EhNQAzKgQpCBVRCiZ8ALcAYOCEF0EEKPG2ju324oBGFgwU2tVlXt/TXTGLuCVy52VQhpUu9+TH/k9ppW9lyP5fVpx39Fi/fM4NejVNWnD0csQ4dTc0Q+msaoqvq037/PT+G0rYkgpD96T53wb+dyzzi0IESPhCDOBl7EUnV1myHeCUFYLL/D//69ni2DAcE0hiBkPj9Vvy8wCtIfCUK8TE9VHW77pRdEj4IQOsQ+zsuMYRqDEEwEm7z3XqQ/IgRpQVjgfM7YM5AQRAch5vjwCgAAWE1QIGABAAA8P3hwYWNrZXQgYmVnaW49Iu+7vyIgaWQ9Ilc1TTBNcENlaGlIenJlU3pOVGN6a2M5ZCI/Pjx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iPjxyZGY6UkRGIHhtbG5zOnJkZj0iaHR0cDovL3d3dy53My5vcmcvMTk5OS8wMi8yMi1yZGYtc3ludGF4LW5zIyI+PHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIj48ZGM6Y3JlYXRvcj48cmRmOlNlcT48cmRmOmxpPkdlYXI8L3JkZjpsaT48L3JkZjpTZXE+PC9kYzpjcmVhdG9yPjwvcmRmOkRlc2NyaXB0aW9uPjwvcmRmOlJERj48L3g6eG1wbWV0YT48P3hwYWNrZXQgZW5kPSJ3Ij8+"
+  },
+  {
+   "input": "bmp",
+   "note": "bmp holds no metadata",
+   "params": {
+    "xmp": "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator><rdf:Seq><rdf:li>Gear</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+   },
+   "problems": [
+    "metadata"
+   ],
+   "valid": false,
+   "value": "Qk22BAAAAAAAADYAAAAoAAAAGAAAABAAAAABABgAAAAAAIAEAADEDgAAxA4AAAAAAAAAAAAAZP8Aa/8Lcv8WeP8hf/8shv83jP9Ck/9Nmv9Yof9jp/9urv95tf+Fu/+Qwv+byf+m0P+x1v+83f/H5P/S6v/d8f/oAAAA////Xe4AZO4La+4Wcu4heO4sf+43hu5CjO5Nk+5Ymu5joe5up+55ru6Fte6Qu+6bwu6mye6x0O681u7H3e7S5O7dAAAA8e7z+O7/V90AXd0LZN0Wa90hct0seN03f91Cht1NjN1Yk91jmt1uod15p92Frt2Qtd2bu92mwt2xyd280N3HAAAA3d3d5N3o6t3z8d3/UMwAV8wLXcwWZMwha8wscsw3eMxCf8xNhsxYjMxjk8xumsx5ocyFp8yQrsybtcymu8yxwsy8AAAA0MzS1szd3czo5Mzz6sz/SbsAULsLV7sWXbshZLssa7s3crtCeLtNf7tYhrtjjLtuk7t5PLQUPLQUPLQUPLQUAAAAu7u8wrvHybvS0Lvd1rvo3bvz5Lv/Q6oASaoLUKoWV6ohXaosZKo3a6pCcqpNeKpYf6pjhqpujKp5PLQUPLQUPLQUAAAArqqxtaq8u6rHwqrSyard0Kro1qrz3ar/PJkAQ5kLSZkWUJkhV5ksXZk3ZJlCa5lNcplYeJljf5luhpl5PLQUAAAAPLQUPLQUp5mxrpm8tZnHu5nSwpndyZno0Jnz1pn/NYgAPIgLQ4gWSYghUIgsV4g3XYhCZIhNa4hYcohjeIhuf4h5AAAAPLQUPLQUPLQUoYixp4i8rojHtYjSu4jdwojoyYjz0Ij/LncANXcLPHcWKB7cKB7cKB7cKB7cKB7cZHdYa3djAAAAeHd5f3eFhneQjHebk3emmnexoXe8p3fHrnfStXfdu3fownfzyXf/KGYALmYLNWYWKB7cKB7cKB7cKB7cKB7cXWZYAAAAa2ZucmZ5eGaFf2aQhmabjGamk2axmma8oWbHp2bSrmbdtWbou2bzwmb/IVUAKFULLlUWKB7cKB7cKB7cKB7cAAAAV1VYXVVjZFVua1V5clWFeFWQf1WbhlWmjFWxk1W8mlXHoVXSp1XdrlXotVXzu1X/GkQAIUQLKEQWKB7cKB7cKB7cAAAAKB7cUERYV0RjXURuZER5a0SFckSQeESbf0Sm+vr6+vr6+vr6+vr6+vr6p0TorkTztUT/FDMAGjMLITMWKDMhAAAANTM3PDNCQzNNSTNYUDNjVzNuXTN5ZDOFazOQcjObeDOm+vr6+vr6+vr6+vr6+vr6oTPopzPzrjP/DSIAFCILGiIWAAAAKCIsLiI3NSJCPCJNQyJYSSJjUCJuVyJ5XSKFZCKQayKbciKm+vr6+vr6+vr6+vr6+vr6miLooSLzpyL/BhEAAAAAFBEWGhEhIREsKBE3LhFCNRFNPBFYQxFjSRFuUBF5VxGFXRGQZBGbaxGmchGxeBG8fxHHhhHSjBHdkxHomhHzoRH/AAAABgALDQAWFAAhGgAsIQA3KABCLgBNNQBYPABjQwBuSQB5UACFVwCQXQCbZACmawCxcgC8eADHfwDShgDdjADokwDzmgD/"
+  }
+ ],
+ "note": "metadata is what readMetadata gives for the written file; exif lists every tag, xmp null means none.",
+ "operation": "writeMetadata"
+}
