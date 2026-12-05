@@ -10,7 +10,7 @@ functions:
         standard: [libjpeg-turbo]
         complete: [libjpeg-turbo]
         used: [libjpeg-turbo, image/jpeg]
-        best: {go: [gen2brain/jpegn, image/jpeg], rust: [zune-jpeg], c_cpp: [libjpeg-turbo], python: [Pillow], java: [TwelveMonkeys], javascript: [sharp]}
+        best: {go: [gen2brain/jpegn, image/jpeg], rust: [zune-jpeg], c_cpp: [libjpeg-turbo, libvips], python: [Pillow], java: [TwelveMonkeys], javascript: [sharp]}
         new: [gen2brain/jpegn]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
@@ -18,7 +18,8 @@ functions:
         - {name: image/jpeg, project: https://pkg.go.dev/image/jpeg, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, cases: 3/6, ns: [3079970, 3358570], cpu: [3142773, 3432491], alloc: [633080, 633080], mem: [0], note: 色度只做最近邻上采样, why: 慢约 60%（3.1–3.4 ms 对 2.0–2.1 ms 一张），色度最近邻上采样使保真度比 libjpeg-turbo 低约 4 dB，6 个用例只过 3 个}
         - {name: libjpeg-turbo, project: https://github.com/libjpeg-turbo/libjpeg-turbo, lang: c, roles: [reference]}
         - {name: zune-jpeg, project: https://github.com/etemesi254/zune-image, lang: rust}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, note: 原生量：解码后转成 RGBA，与 Go 的候选同样的输出}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）}
         - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
     - part: JPEG 编码
@@ -49,7 +50,7 @@ functions:
         standard: [libwebp]
         complete: [libwebp]
         used: [libwebp, golang.org/x/image/webp]
-        best: {go: [gen2brain/vpx, golang.org/x/image/webp], rust: [image-webp], c_cpp: [libwebp], python: [Pillow], java: [webp-imageio], javascript: [sharp]}
+        best: {go: [gen2brain/vpx, golang.org/x/image/webp], rust: [image-webp], c_cpp: [libwebp, libvips], python: [Pillow], java: [webp-imageio], javascript: [sharp]}
         new: [gen2brain/vpx]
         sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
       candidates:
@@ -57,7 +58,8 @@ functions:
         - {name: golang.org/x/image/webp, project: https://pkg.go.dev/golang.org/x/image/webp, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, cases: 3/4, ns: [9579210, 10292412], cpu: [9721321, 10438241], alloc: [991006, 991006], mem: [0], note: 有损图解成 YCbCr，色度最近邻上采样；只读不写, why: 慢约 2.4 倍（9.6–10.3 ms 对 4.0–4.1 ms 一张；CPU 时间慢约 50%，vpx 用了多个核），有损图的保真度比 libwebp 低约 8 dB，4 个用例只过 3 个}
         - {name: libwebp, project: https://chromium.googlesource.com/webm/libwebp, lang: c, roles: [reference]}
         - {name: image-webp, project: https://github.com/image-rs/image-webp, lang: rust}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, note: 原生量：解码后转成 RGBA，与 Go 的候选同样的输出}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）}
         - {name: webp-imageio, project: https://github.com/sejda-pdf/webp-imageio, lang: java}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
     - part: WebP 编码
@@ -133,8 +135,8 @@ functions:
         - {name: golang.org/x/image/draw, project: https://pkg.go.dev/golang.org/x/image/draw, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: 任意仿射变换, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, cases: 3/10, ns: [9039338, 9311138], cpu: [9146892, 9407285], alloc: [3296998, 3296998], mem: [0], same: {ns: [31591056, 30681894], cpu: [31998000, 31043750], alloc: [10747803, 10747803], own: {ns: [18266906, 18344929], cpu: [18416349, 18476175], alloc: [1700176, 1700176]}}, note: 没有 lanczos3，用 draw.Kernel 按同一公式补上, why: 10 个用例只过 3 个（不按 Pillow 的方式加宽核与归一化），过的用例上慢约 70%（31 ms 对 18 ms）}
         - {name: disintegration/imaging, project: https://github.com/disintegration/imaging, version: v1.6.2, lang: go, license: MIT, roles: [measured], fit: {extras: 模糊、锐化、调色等滤镜, released: "2019-11-16", commits: 0, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: GHSA-q7pp-wcgr-pffx（解码特制的 TIFF 时崩溃）}, cases: 5/10, ns: [1373275, 1458954], cpu: [12023310, 12777559], alloc: [622502, 622503], mem: [0], same: {ns: [2914674, 2811372], cpu: [25562960, 25175426], alloc: [1156416, 1156415], own: {ns: [11161636, 10928292], cpu: [11240419, 11013095], alloc: [1047526, 1047526]}}, note: 在非预乘的 NRGBA 上缩放, why: 墙钟时间短是因为用了多个核：CPU 时间是自己写的约 2.3 倍（过的用例上 25.4 ms 对 11.1 ms），10 个用例只过 5 个（半透明图不预乘，结果与 Pillow 不同），有未修的漏洞 GHSA-q7pp-wcgr-pffx，2019 年后没有发布}
         - {name: anthonynsimon/bild, project: https://github.com/anthonynsimon/bild, version: v0.17.1, lang: go, license: MIT, roles: [measured], fit: {extras: 模糊、卷积、直方图等滤镜, released: "2026-09-07", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go；带 cobra 命令行的依赖, vulns: none}, cases: 4/10, ns: [11719955, 12010434], cpu: [98279111, 101712989], alloc: [541128, 541126], mem: [0], same: {ns: [29494429, 28503498], cpu: [251968444, 248460111], alloc: [1249131, 1249131], own: {ns: [13916014, 13214164], cpu: [14015250, 13321045], alloc: [1292008, 1292008]}}, why: 墙钟时间慢约 2 倍、CPU 时间约 18 倍（过的用例上 249 ms 对 14 ms，它按像素开 goroutine），10 个用例只过 4 个}
-        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python, roles: [reference, blueprint]}
-        - {name: libvips, project: https://github.com/libvips/libvips, lang: c}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, version: 13.0.0, lang: python, license: MIT-CMU, roles: [measured, reference, blueprint], fit: {extras: GIF、ICO、PSD 等更多格式与滤镜, released: "2026-10-16", commits: 1886, license_use: blueprint, deploy: Python 包，C 扩展（libImaging）带 libjpeg-turbo、libwebp、libavif 等；Gear 是 Go，只能当参照与蓝本, vulns: none}, note: 原生量；用例按 Pillow 12.1.1 的结果生成，13.0.0 照样全过}
+        - {name: libvips, project: https://github.com/libvips/libvips, version: 8.18.8, lang: c, license: LGPL-2.1-or-later, roles: [measured], fit: {extras: 流式按块处理、几十种格式与上百种操作, released: "2026-11-30", commits: 487, license_use: none, deploy: C 库，经 cgo 进程内或独立服务；LGPL，用之前要维护者批准, vulns: none}, note: 经 pyvips 3.2.0 与 pyvips-binary 8.18.8 量（它带的 libvips 8.18.8；最新发布是 8.19.0）}
         - {name: fast_image_resize, project: https://github.com/Cykooz/fast_image_resize, lang: rust}
         - {name: Thumbnailator, project: https://github.com/coobird/thumbnailator, lang: java}
         - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}

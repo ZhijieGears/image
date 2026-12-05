@@ -5,7 +5,7 @@ go 1.27.4
 replace github.com/ZhijieGears/image => ../
 
 require (
-	github.com/ZhijieGears/devkit/go v0.12.0
+	github.com/ZhijieGears/devkit/go v0.12.2
 	github.com/ZhijieGears/gearkit/go v0.4.2
 	github.com/ZhijieGears/image v0.0.0
 	github.com/anthonynsimon/bild v0.17.1
