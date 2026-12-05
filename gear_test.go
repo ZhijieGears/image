@@ -21,6 +21,7 @@ import (
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
+	"github.com/ZhijieGears/image/imagecheck"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -246,7 +247,7 @@ func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, go
 	var msgs []string
 	input, _ := c["value"].(string)
 	if w, ok := want["image"].(map[string]any); ok {
-		msgs = append(msgs, compareImage(got["image"], w, input)...)
+		msgs = append(msgs, imagecheck.Image(got["image"], w, input)...)
 		if m, ok := want["metadata"].(map[string]any); ok {
 			msgs = append(msgs, compareMetadata(t, s, paths, got["image"], m)...)
 		}
@@ -261,7 +262,7 @@ func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, go
 		} else {
 			for i := range w {
 				wi, _ := w[i].(map[string]any)
-				msgs = append(msgs, compareImage(g[i], wi, input)...)
+				msgs = append(msgs, imagecheck.Image(g[i], wi, input)...)
 			}
 		}
 		delete(want, "images")
@@ -399,4 +400,9 @@ func TestColorWithoutLcms2(t *testing.T) {
 	if code != http.StatusOK {
 		t.Errorf("transform without lcms2.wasm: %d", code)
 	}
+}
+
+func num(v any) float64 {
+	f, _ := v.(float64)
+	return f
 }

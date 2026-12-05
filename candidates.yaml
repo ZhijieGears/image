@@ -1,10 +1,205 @@
 # The record of launchpad docs/platform/gears.md section 2.3, in the fields of devkit's README (candidates.yaml).
 lang: go
 functions:
-  "格式转换：HEIC/HEIF、WebP、AVIF、多页 TIFF、BMP、RAW、SVG 栅格化": []
-  "缩放、裁剪、缩略图、按 EXIF 方向旋转": []
-  "压缩到目标大小": []
-  "多图拼接、长图": []
-  "EXIF、XMP 的读写与清除": []
-  "颜色空间与 ICC 转换": []
-  "可见水印叠加": []
+  "格式转换：HEIC/HEIF、WebP、AVIF、多页 TIFF、BMP、RAW、SVG 栅格化":
+    - part: JPEG 解码
+      status: 进行中
+      note: 基线、渐进、4:4:4、4:2:2、4:2:0 与灰度的 JPEG 解成 8 位 RGBA（CMYK 解成墨量再按契约换算）。比较时各候选解同一批文件：用例里的小图按“不比参照解码器（Pillow 12.1.1 带的 libjpeg-turbo）的保真度低 1 dB 以上”判，另加一张在 bench 里生成的 1920×1280 照片式图（Go image/jpeg 质量 90 写出，按与原图的 PSNR 不低于 30 dB 判，只防解坏）
+      refs: [{title: ITU-T T.81 / ISO/IEC 10918-1 Digital compression and coding of continuous-tone still images}, {title: libjpeg-turbo 3.1（参照解码器，经 Pillow 12.1.1）, url: https://github.com/libjpeg-turbo/libjpeg-turbo}]
+      search:
+        standard: [libjpeg-turbo]
+        complete: [libjpeg-turbo]
+        used: [libjpeg-turbo, image/jpeg]
+        best: {go: [gen2brain/jpegn, image/jpeg], rust: [zune-jpeg], c_cpp: [libjpeg-turbo], python: [Pillow], java: [TwelveMonkeys], javascript: [sharp]}
+        new: [gen2brain/jpegn]
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      candidates:
+        - {name: gen2brain/jpegn, project: https://github.com/gen2brain/jpegn, version: v0.7.2, lang: go, license: MIT, roles: [measured], fit: {extras: JPEG 写出（含 jpegli 式的自适应量化）、按 1/2、1/4、1/8 缩小解码, released: "2026-11-30", commits: 93, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 与 arm64 有汇编），没有依赖, vulns: none}, note: 用 CatmullRom 色度上采样与 ToRGBA，与 Gear 里一样}
+        - {name: image/jpeg, project: https://pkg.go.dev/image/jpeg, version: Go 1.27.4, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-04", commits: 0, license_use: project, deploy: Go 标准库, vulns: none}, note: 色度只做最近邻上采样}
+        - {name: libjpeg-turbo, project: https://github.com/libjpeg-turbo/libjpeg-turbo, lang: c, roles: [reference]}
+        - {name: zune-jpeg, project: https://github.com/etemesi254/zune-image, lang: rust}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python}
+        - {name: TwelveMonkeys, project: https://github.com/haraldk/TwelveMonkeys, lang: java}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
+    - part: JPEG 编码
+      status: 进行中
+      note: 8 位 RGBA 写成基线 4:2:0 JPEG，质量 1–100，元数据（EXIF、XMP、ICC）写在 SOI 之后。比较时各候选写同一批图，按同一质量下的文件大小与解回的 PSNR 比
+      refs: [{title: ITU-T T.81 / ISO/IEC 10918-1}, {title: Exif 3.0（APP1）}, {title: ISO 15076-1:2010 附件 B（APP2 里的 ICC）}]
+      candidates:
+        - {name: image/jpeg, project: https://pkg.go.dev/image/jpeg, lang: go}
+        - {name: gen2brain/jpegn, project: https://github.com/gen2brain/jpegn, lang: go}
+        - {name: gen2brain/jpegli, project: https://github.com/gen2brain/jpegli, lang: go}
+        - {name: mozjpeg, project: https://github.com/mozilla/mozjpeg, lang: c}
+        - {name: libjpeg-turbo, project: https://github.com/libjpeg-turbo/libjpeg-turbo, lang: c}
+    - part: PNG 编解码
+      status: 进行中
+      note: PNG 的读写（灰度、调色板、RGB、RGBA，8 与 16 位读入后按 8 位处理），元数据块 iCCP、eXIf、iTXt 写在 IHDR 之后；解压缩炸弹由像素上限与元数据块的解压上限拦住
+      refs: [{title: ISO/IEC 15948 PNG 第三版（W3C Recommendation 2025）}]
+      candidates:
+        - {name: image/png, project: https://pkg.go.dev/image/png, lang: go}
+        - {name: gen2brain/pngn, project: https://github.com/gen2brain/pngn, lang: go}
+        - {name: libspng, project: https://github.com/randy408/libspng, lang: c}
+        - {name: libpng, project: https://github.com/pnggroup/libpng, lang: c}
+        - {name: image-rs/png, project: https://github.com/image-rs/image-png, lang: rust}
+    - part: WebP 解码
+      status: 进行中
+      note: 有损（VP8，含 ALPH 透明）与无损（VP8L）WebP 解成 8 位 RGBA。比较时用例里有损的按“不比 libwebp 1.5.0 的保真度低 1 dB 以上”判、无损的逐字节；另加一张 bench 里生成的 1920×1280 有损图（vpx 质量 80 写出，PSNR 不低于 30 dB）
+      refs: [{title: RFC 9649 WebP Image Format}, {title: libwebp 1.5.0（参照解码器，经 Pillow 12.1.1）, url: https://chromium.googlesource.com/webm/libwebp}]
+      search:
+        standard: [libwebp]
+        complete: [libwebp]
+        used: [libwebp, golang.org/x/image/webp]
+        best: {go: [gen2brain/vpx, golang.org/x/image/webp], rust: [image-webp], c_cpp: [libwebp], python: [Pillow], java: [webp-imageio], javascript: [sharp]}
+        new: [gen2brain/vpx]
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      candidates:
+        - {name: gen2brain/vpx, project: https://github.com/gen2brain/vpx, version: v0.4.1, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: WebP 写出（有损与无损）、动画、VP8 与 VP9 视频, released: "2026-12-02", commits: 87, license_use: project, deploy: Go 库，进程内，纯 Go（amd64 有汇编），没有依赖, vulns: none}, note: 有损图用 ToRGBA（它自己的色度上采样），无损图解成 NRGBA}
+        - {name: golang.org/x/image/webp, project: https://pkg.go.dev/golang.org/x/image/webp, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: none, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, note: 有损图解成 YCbCr，色度最近邻上采样；只读不写}
+        - {name: libwebp, project: https://chromium.googlesource.com/webm/libwebp, lang: c, roles: [reference]}
+        - {name: image-webp, project: https://github.com/image-rs/image-webp, lang: rust}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python}
+        - {name: webp-imageio, project: https://github.com/sejda-pdf/webp-imageio, lang: java}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
+    - part: WebP 编码
+      status: 进行中
+      note: 8 位 RGBA 写成有损或无损 WebP，元数据（ICCP、EXIF、XMP）配 VP8X 头写入
+      refs: [{title: RFC 9649 WebP Image Format}]
+      candidates:
+        - {name: gen2brain/vpx, project: https://github.com/gen2brain/vpx, lang: go}
+        - {name: HugoSmits86/nativewebp, project: https://github.com/HugoSmits86/nativewebp, lang: go}
+        - {name: libwebp, project: https://chromium.googlesource.com/webm/libwebp, lang: c}
+    - part: AVIF 编解码
+      status: 进行中
+      note: AVIF（AV1 帧，8 与 10 位读入后按 8 位处理）的读写，读时按 irot、imir 转正；写时质量 1–100 或无损，ICC 写进 colr
+      refs: [{title: AV1 Image File Format (AVIF) 1.1.0, url: https://aomediacodec.github.io/av1-avif/}, {title: libavif 1.3.0（参照解码器，经 Pillow 12.1.1）}]
+      candidates:
+        - {name: gen2brain/gav1d, project: https://github.com/gen2brain/gav1d, lang: go}
+        - {name: libavif, project: https://github.com/AOMediaCodec/libavif, lang: c}
+        - {name: ravif, project: https://github.com/kornelski/cavif-rs, lang: rust}
+    - part: HEIC/HEIF 编解码
+      status: 进行中
+      note: HEIC（HEVC 帧）的读写，读时转正；写时质量 1–100，ICC、EXIF、XMP 一起写入。HEVC 的专利许可是适配上的问题，见报告
+      refs: [{title: ISO/IEC 23008-12 HEIF}, {title: ITU-T H.265}, {title: libheif 1.23.6 与 libde265（参照解码器，经 pillow-heif 1.8.1）}]
+      candidates:
+        - {name: gen2brain/h265, project: https://github.com/gen2brain/h265, lang: go}
+        - {name: libheif, project: https://github.com/strukturag/libheif, lang: c}
+        - {name: heic, project: https://crates.io/crates/heic, lang: rust}
+    - part: TIFF 编解码
+      status: 进行中
+      note: 读多页 TIFF（无压缩、LZW、Deflate、PackBits，跳过缩小的子图），每页一张；写成 Deflate 加水平差分预测的多页 TIFF，ICC 与 XMP 写进每页
+      refs: [{title: TIFF 6.0 Specification (1992)}, {title: Adobe TIFF Technical Note 1 (1993)}]
+      candidates:
+        - {own: true, lang: go, uses: [golang.org/x/image/tiff v0.48.0（读）]}
+        - {name: golang.org/x/image/tiff, project: https://pkg.go.dev/golang.org/x/image/tiff, lang: go}
+        - {name: libtiff, project: https://gitlab.com/libtiff/libtiff, lang: c}
+    - part: BMP 编解码
+      status: 进行中
+      note: 读写未压缩的 24 与 32 位 BMP
+      refs: [{title: Microsoft BITMAPINFOHEADER, url: https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader}]
+      candidates:
+        - {name: golang.org/x/image/bmp, project: https://pkg.go.dev/golang.org/x/image/bmp, lang: go}
+    - part: RAW 预览
+      status: 进行中
+      note: 相机 RAW（DNG、CR2、NEF、ARW、ORF、RW2 等 TIFF 结构的文件）取最大的内嵌 JPEG 预览，按 EXIF 方向转正；不做去马赛克
+      refs: [{title: DNG 1.7.1 Specification}, {title: ExifTool 的各厂商标签表, url: https://exiftool.org/TagNames/}]
+      candidates:
+        - {own: true, lang: go}
+        - {name: LibRaw, project: https://github.com/LibRaw/LibRaw, lang: c}
+        - {name: rawler, project: https://github.com/dnglab/dnglab, lang: rust}
+    - part: SVG 栅格化
+      status: 未开始
+      note: SVG 栅格化成 RGBA；外部引用、脚本与 DOCTYPE 实体一律拒绝（unsafe）
+      refs: [{title: W3C SVG 1.1 (Second Edition)}, {title: W3C SVG 2}]
+      candidates:
+        - {name: resvg, project: https://github.com/linebender/resvg, lang: rust}
+        - {name: srwiley/oksvg, project: https://github.com/srwiley/oksvg, lang: go}
+        - {name: tdewolff/canvas, project: https://github.com/tdewolff/canvas, lang: go}
+        - {name: librsvg, project: https://gitlab.gnome.org/GNOME/librsvg, lang: rust}
+  "缩放、裁剪、缩略图、按 EXIF 方向旋转":
+    - part: 缩放
+      status: 进行中
+      note: 预乘 8 位 RGBA 按 lanczos3、catmull-rom、linear 与最近邻缩放（contain、cover、fill，可不放大），结果与 Pillow 12.1.1 的 Image.resize 逐像素一致（半透明图在 2 级以内）。比较时各候选按同一尺寸缩放用例里的图，按 Pillow 的结果判；另加 bench 里生成的 2400×1600 缩到 600×400（与直接画出的 600×400 比，PSNR 不低于 30 dB，只防缩坏）
+      refs: [{title: Pillow 12.1.1 src/libImaging/Resample.c（参照实现与重写的蓝本）, url: https://github.com/python-pillow/Pillow/blob/12.1.1/src/libImaging/Resample.c}]
+      search:
+        standard: none
+        complete: [libvips]
+        used: [libvips, disintegration/imaging, Pillow]
+        best: {go: [golang.org/x/image/draw, disintegration/imaging, anthonynsimon/bild], rust: [fast_image_resize], c_cpp: [libvips], python: [Pillow], java: [Thumbnailator], javascript: [sharp]}
+        new: none
+        sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, kb知识库]
+      candidates:
+        - {own: true, lang: go}
+        - {name: golang.org/x/image/draw, project: https://pkg.go.dev/golang.org/x/image/draw, version: v0.48.0, lang: go, license: BSD-3-Clause, roles: [measured], fit: {extras: 任意仿射变换, released: "2026-11-09", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: none}, note: 没有 lanczos3，用 draw.Kernel 按同一公式补上}
+        - {name: disintegration/imaging, project: https://github.com/disintegration/imaging, version: v1.6.2, lang: go, license: MIT, roles: [measured], fit: {extras: 模糊、锐化、调色等滤镜, released: "2019-11-16", commits: 0, license_use: project, deploy: Go 库，进程内，纯 Go, vulns: GHSA-q7pp-wcgr-pffx（解码特制的 TIFF 时崩溃）}, note: 在非预乘的 NRGBA 上缩放}
+        - {name: anthonynsimon/bild, project: https://github.com/anthonynsimon/bild, version: v0.17.1, lang: go, license: MIT, roles: [measured], fit: {extras: 模糊、卷积、直方图等滤镜, released: "2026-09-07", commits: 39, license_use: project, deploy: Go 库，进程内，纯 Go；带 cobra 命令行的依赖, vulns: none}}
+        - {name: Pillow, project: https://github.com/python-pillow/Pillow, lang: python, roles: [reference, blueprint]}
+        - {name: libvips, project: https://github.com/libvips/libvips, lang: c}
+        - {name: fast_image_resize, project: https://github.com/Cykooz/fast_image_resize, lang: rust}
+        - {name: Thumbnailator, project: https://github.com/coobird/thumbnailator, lang: java}
+        - {name: sharp, project: https://github.com/lovell/sharp, lang: javascript}
+    - part: 裁剪与方向
+      status: 进行中
+      note: 按 EXIF 方向 1–8 转正（与 Pillow 12.1.1 的 ImageOps.exif_transpose 一致），在转正后的画面上裁剪，cover 的裁切位置九选一
+      refs: [{title: Exif 3.0 Orientation 标签（0x0112）}]
+      candidates:
+        - {own: true, lang: go}
+        - {name: disintegration/imaging, project: https://github.com/disintegration/imaging, lang: go}
+  "压缩到目标大小":
+    - part: 压缩到目标大小
+      status: 进行中
+      note: 在质量区间里二分找不超过 max_bytes 的最高质量（JPEG、WebP、AVIF、HEIC）；最低质量仍超时按 √2 逐步缩小，短边不低于 min_side
+      refs: []
+      candidates:
+        - {own: true, lang: go}
+  "多图拼接、长图":
+    - part: 拼接与长图
+      status: 进行中
+      note: 竖排、横排与网格，可按第一张的宽或高匹配（lanczos3），间距、边距、背景与对齐
+      refs: []
+      candidates:
+        - {own: true, lang: go}
+  "EXIF、XMP 的读写与清除":
+    - part: EXIF 读写
+      status: 进行中
+      note: 读出 IFD0、Exif、GPS、互操作与 IFD1 的全部标签（Exif 3.0 与 TIFF 6.0 的名字，GPS 换算成十进制度），改写与删除标签后重建指针；JPEG、PNG、WebP 只改元数据、不动像素
+      refs: [{title: CIPA DC-008 Exif 3.0}, {title: TIFF 6.0 Specification (1992)}]
+      candidates:
+        - {own: true, lang: go}
+        - {name: rwcarlsen/goexif, project: https://github.com/rwcarlsen/goexif, lang: go}
+        - {name: dsoprea/go-exif, project: https://github.com/dsoprea/go-exif, lang: go}
+        - {name: evanoberholster/imagemeta, project: https://github.com/evanoberholster/imagemeta, lang: go}
+        - {name: ExifTool, project: https://exiftool.org/, lang: perl}
+        - {name: exiv2, project: https://github.com/Exiv2/exiv2, lang: c}
+    - part: XMP 读写
+      status: 进行中
+      note: 读出与整体替换 XMP 包（JPEG APP1、PNG iTXt、WebP XMP 块、TIFF 700 号标签、HEIF 的 mime 项）；JPEG 里超过 64 KiB 的包报 metadata，不写扩展 XMP
+      refs: [{title: ISO 16684-1 XMP}, {title: Adobe XMP Specification Part 3 (2020)}]
+      candidates:
+        - {own: true, lang: go}
+        - {name: trimmer-io/go-xmp, project: https://github.com/trimmer-io/go-xmp, lang: go}
+    - part: 元数据清除
+      status: 进行中
+      note: 去掉 EXIF（含 GPS 与缩略图）、XMP、IPTC、注释与文本块，可留 ICC 与方向；JPEG、PNG、WebP 不重新编码，别的格式重写像素
+      refs: [{title: CIPA DC-008 Exif 3.0}, {title: ISO/IEC 15948 第 11 节}]
+      candidates:
+        - {own: true, lang: go}
+  "颜色空间与 ICC 转换":
+    - part: ICC 转换
+      status: 进行中
+      note: 按嵌入的 ICC（没有时按 sRGB，CMYK 没有时按简单换算）转到 sRGB、Display P3、Adobe RGB、灰度或给定的 ICC，四种渲染意图与黑点补偿，结果嵌入目标 ICC
+      refs: [{title: ISO 15076-1:2010 / ICC.1:2022}, {title: Little CMS 2.20, url: https://github.com/mm2/Little-CMS}]
+      data: [lcms2]
+      candidates:
+        - {name: Little CMS, project: https://github.com/mm2/Little-CMS, lang: c}
+        - {name: mandykoh/prism, project: https://github.com/mandykoh/prism, lang: go}
+        - {name: moxcms, project: https://github.com/awxkee/moxcms, lang: rust}
+        - {name: qcms, project: https://github.com/FirefoxGraphics/qcms, lang: rust}
+  "可见水印叠加":
+    - part: 文字与图片水印
+      status: 进行中
+      note: 文字（go-text 排版，按书写方向与文字分段，可描边）或图片水印，九宫格位置或平铺，旋转、透明度与边距
+      refs: [{title: Unicode UAX #24 Script Property}, {title: OpenType 1.9.1}]
+      candidates:
+        - {own: true, lang: go, uses: [github.com/go-text/typesetting v0.3.5, golang.org/x/image/vector v0.48.0]}
+        - {name: fogleman/gg, project: https://github.com/fogleman/gg, lang: go}
+        - {name: libvips, project: https://github.com/libvips/libvips, lang: c}

@@ -277,9 +277,21 @@ def convert_cases():
     j = save(ph, "JPEG", quality=95)
     cases.append(ok(j, "jpeg to png: against Pillow's (libjpeg-turbo) decoding of the same file", {"output": {"format": "png"}},
                     input="jpeg", images=[like_reference("png", j, ph)]))
+    for label, kw in (("4:4:4", {"quality": 95, "subsampling": 0}), ("4:2:2", {"quality": 85, "subsampling": 1}),
+                      ("progressive", {"quality": 80, "progressive": True})):
+        jv = save(ph, "JPEG", **kw)
+        cases.append(ok(jv, f"jpeg to png ({label}): against Pillow's (libjpeg-turbo) decoding", {"output": {"format": "png"}},
+                        input="jpeg", images=[like_reference("png", jv, ph)]))
+    gray = ph.convert("L")
+    jg = save(gray, "JPEG", quality=90)
+    cases.append(ok(jg, "jpeg to png (grayscale): against Pillow's (libjpeg-turbo) decoding", {"output": {"format": "png"}},
+                    input="jpeg", images=[like_reference("png", jg, gray)]))
     w = save(ph, "WEBP", quality=90)
     cases.append(ok(w, "lossy webp to png: against libwebp 1.5.0's decoding", {"output": {"format": "png"}},
                     input="webp", images=[like_reference("png", w, ph)]))
+    wa = save(pha, "WEBP", quality=80)
+    cases.append(ok(wa, "lossy webp with alpha to png: against libwebp 1.5.0's decoding", {"output": {"format": "png"}},
+                    input="webp", images=[like_reference("png", wa, pha)]))
     wl = save(rgba, "WEBP", lossless=True)
     cases.append(ok(wl, "lossless webp to png: exact", {"output": {"format": "png"}}, input="webp", images=[expect("png", rgba)]))
     a = save(ph, "AVIF", quality=90)

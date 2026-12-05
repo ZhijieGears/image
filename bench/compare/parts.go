@@ -25,6 +25,8 @@ type Part struct {
 	Select     func(c map[string]any) bool
 	Input      []string
 	Candidates []Candidate
+	Generate   func() []map[string]any
+	Check      func(got any, k map[string]any) bool
 }
 
 var Parts []Part
@@ -68,6 +70,9 @@ func (p Part) Cases(root string) ([]map[string]any, error) {
 	if len(out) == 0 {
 		return nil, fmt.Errorf("%s: no cases in %s", p.Name, p.File)
 	}
+	if p.Generate != nil {
+		out = append(out, p.Generate()...)
+	}
 	return out, nil
 }
 
@@ -77,6 +82,9 @@ func (p Part) Passes(c Candidate, k map[string]any) (pass bool) {
 			pass = false
 		}
 	}()
+	if p.Check != nil {
+		return p.Check(c.Run(k), k)
+	}
 	b, err := json.Marshal(c.Run(k))
 	if err != nil {
 		return false

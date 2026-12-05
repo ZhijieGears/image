@@ -1,4 +1,4 @@
-package image
+package imagecheck
 
 import (
 	"bytes"
@@ -11,7 +11,8 @@ import (
 	"github.com/ZhijieGears/image/ops"
 )
 
-func compareImage(got any, want map[string]any, input string) []string {
+// Image checks an output image of a result against a case's expectation.
+func Image(got any, want map[string]any, input string) []string {
 	g, ok := got.(map[string]any)
 	if !ok {
 		return []string{fmt.Sprintf("no image, want %v", want["format"])}
@@ -44,8 +45,7 @@ func compareImage(got any, want map[string]any, input string) []string {
 			msgs = append(msgs, "the JPEG scans changed")
 		}
 	}
-	ref, ok := want["ref"].(string)
-	if !ok || len(msgs) > 0 {
+	if _, ok := want["ref"].(string); !ok || len(msgs) > 0 {
 		return msgs
 	}
 	s, p := ops.Open(data, ops.DefaultLimits())
@@ -56,15 +56,22 @@ func compareImage(got any, want map[string]any, input string) []string {
 	if p != nil {
 		return append(msgs, "the output cannot be decoded: "+p.Error())
 	}
+	return append(msgs, Pixels(img, want)...)
+}
+
+// Pixels compares decoded pixels with the case's ref: changed, max_diff and min_psnr.
+func Pixels(img goimage.Image, want map[string]any) []string {
+	var msgs []string
+	ref, _ := want["ref"].(string)
 	gotPix := visible(img)
 	rb, _ := base64.StdEncoding.DecodeString(ref)
 	ri, err := png.Decode(bytes.NewReader(rb))
 	if err != nil {
-		return append(msgs, "ref: "+err.Error())
+		return []string{"ref: " + err.Error()}
 	}
 	refPix := visible(ri)
 	if gotPix.Rect != refPix.Rect {
-		return append(msgs, fmt.Sprintf("decoded size %v, ref %v", gotPix.Rect, refPix.Rect))
+		return []string{fmt.Sprintf("decoded size %v, ref %v", gotPix.Rect, refPix.Rect)}
 	}
 	if ch, ok := want["changed"].([]any); ok {
 		r := goimage.Rect(int(num(ch[0])), int(num(ch[1])), int(num(ch[2])), int(num(ch[3])))
@@ -75,7 +82,7 @@ func compareImage(got any, want map[string]any, input string) []string {
 				same := bytes.Equal(gotPix.Pix[i:i+4], refPix.Pix[i:i+4])
 				in := goimage.Pt(x, y).In(r)
 				if !same && !in {
-					return append(msgs, fmt.Sprintf("pixel %d,%d outside %v changed", x, y, r))
+					return []string{fmt.Sprintf("pixel %d,%d outside %v changed", x, y, r)}
 				}
 				inside = inside || (!same && in)
 			}
