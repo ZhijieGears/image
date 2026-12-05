@@ -1,0 +1,274 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit db8a0aa; 2026-12-05T20:33:58Z
+# parts: JPEG 解码, WebP 解码, 缩放, JPEG 编码, PNG 编解码, WebP 编码, AVIF 编解码, HEIC/HEIF 编解码, SVG 栅格化; load: false; round 1 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/image/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/JPEG_解码/c0-12          	     100	   2378161 B/value	         8.877 allocs/value	   2107797 cpu-ns/value	   1961090 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	     100	   2378151 B/value	         8.858 allocs/value	   2098895 cpu-ns/value	   1948193 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	     103	   2378122 B/value	         8.840 allocs/value	   2077408 cpu-ns/value	   1930235 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	      92	   2378155 B/value	         8.864 allocs/value	   2087897 cpu-ns/value	   1942964 ns/value
+BenchmarkParts/JPEG_解码/c0-12          	     100	   2378151 B/value	         8.860 allocs/value	   2121190 cpu-ns/value	   1972981 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      66	    633080 B/value	         8.167 allocs/value	   3159000 cpu-ns/value	   3077508 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      67	    633080 B/value	         8.167 allocs/value	   3137794 cpu-ns/value	   3059515 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      66	    633080 B/value	         8.172 allocs/value	   3126631 cpu-ns/value	   3050699 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      67	    633080 B/value	         8.167 allocs/value	   3090590 cpu-ns/value	   3015387 ns/value
+BenchmarkParts/JPEG_解码/c1-12          	      63	    633080 B/value	         8.167 allocs/value	   3111720 cpu-ns/value	   3032169 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      74	   3131862 B/value	        18.24 allocs/value	   6437777 cpu-ns/value	   3981920 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      75	   3114314 B/value	        17.85 allocs/value	   6391427 cpu-ns/value	   3933186 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      62	   3114300 B/value	        17.81 allocs/value	   6534262 cpu-ns/value	   4038373 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      70	   3114296 B/value	        17.79 allocs/value	   6238411 cpu-ns/value	   3814720 ns/value
+BenchmarkParts/WebP_解码/c0-12          	      73	   3132076 B/value	        18.14 allocs/value	   6370158 cpu-ns/value	   3880086 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      30	    991006 B/value	        42.25 allocs/value	   9755442 cpu-ns/value	   9603009 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      31	    991006 B/value	        42.25 allocs/value	   9665524 cpu-ns/value	   9521622 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      31	    991007 B/value	        42.26 allocs/value	   9660815 cpu-ns/value	   9514059 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      31	    991006 B/value	        42.25 allocs/value	   9727258 cpu-ns/value	   9570803 ns/value
+BenchmarkParts/WebP_解码/c1-12          	      31	    991006 B/value	        42.25 allocs/value	   9690839 cpu-ns/value	   9538122 ns/value
+BenchmarkParts/缩放/c0-12               	      22	    560994 B/value	        40.01 allocs/value	   5170600 cpu-ns/value	   5126663 ns/value
+BenchmarkParts/缩放/c0-12               	      22	    560994 B/value	        40.00 allocs/value	   5250414 cpu-ns/value	   5202912 ns/value
+BenchmarkParts/缩放/c0-12               	      22	    560994 B/value	        40.00 allocs/value	   5201295 cpu-ns/value	   5149751 ns/value
+BenchmarkParts/缩放/c0-12               	      24	    560994 B/value	        40.00 allocs/value	   5171567 cpu-ns/value	   5123430 ns/value
+BenchmarkParts/缩放/c0-12               	      22	    560994 B/value	        40.00 allocs/value	   5206736 cpu-ns/value	   5156320 ns/value
+BenchmarkParts/缩放/c1-12               	      13	   3297027 B/value	        35.70 allocs/value	   9072577 cpu-ns/value	   8943223 ns/value
+BenchmarkParts/缩放/c1-12               	      13	   3297027 B/value	        35.70 allocs/value	   8918285 cpu-ns/value	   8792104 ns/value
+BenchmarkParts/缩放/c1-12               	      12	   3297027 B/value	        35.70 allocs/value	   9089783 cpu-ns/value	   8967910 ns/value
+BenchmarkParts/缩放/c1-12               	      13	   3297027 B/value	        35.70 allocs/value	   9244577 cpu-ns/value	   9109605 ns/value
+BenchmarkParts/缩放/c1-12               	      13	   3297027 B/value	        35.70 allocs/value	   9088662 cpu-ns/value	   8961983 ns/value
+BenchmarkParts/缩放/c2-12               	      90	    622692 B/value	        81.86 allocs/value	  12056372 cpu-ns/value	   1366916 ns/value
+BenchmarkParts/缩放/c2-12               	      90	    622525 B/value	        81.53 allocs/value	  12089926 cpu-ns/value	   1365626 ns/value
+BenchmarkParts/缩放/c2-12               	      90	    622525 B/value	        81.52 allocs/value	  12420879 cpu-ns/value	   1403589 ns/value
+BenchmarkParts/缩放/c2-12               	      75	    622530 B/value	        81.53 allocs/value	  12371776 cpu-ns/value	   1418048 ns/value
+BenchmarkParts/缩放/c2-12               	      80	    622518 B/value	        81.51 allocs/value	  12043332 cpu-ns/value	   1369782 ns/value
+BenchmarkParts/缩放/c3-12               	      10	    541155 B/value	        36.30 allocs/value	  96863230 cpu-ns/value	  11178742 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541158 B/value	        36.32 allocs/value	  97335111 cpu-ns/value	  11314205 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541158 B/value	        36.32 allocs/value	  97199622 cpu-ns/value	  11189902 ns/value
+BenchmarkParts/缩放/c3-12               	      10	    541157 B/value	        36.32 allocs/value	  97565960 cpu-ns/value	  11150014 ns/value
+BenchmarkParts/缩放/c3-12               	       9	    541156 B/value	        36.31 allocs/value	 100073122 cpu-ns/value	  11360750 ns/value
+BenchmarkParts/缩放/c0on1-12            	      22	   1700197 B/value	        24.33 allocs/value	  17045909 cpu-ns/value	  16872150 ns/value
+BenchmarkParts/缩放/c0on1-12            	      22	   1700197 B/value	        24.33 allocs/value	  17443621 cpu-ns/value	  17300321 ns/value
+BenchmarkParts/缩放/c0on1-12            	      22	   1700197 B/value	        24.33 allocs/value	  17963939 cpu-ns/value	  17813584 ns/value
+BenchmarkParts/缩放/c0on1-12            	      22	   1700197 B/value	        24.33 allocs/value	  17414758 cpu-ns/value	  17258839 ns/value
+BenchmarkParts/缩放/c0on1-12            	      22	   1700197 B/value	        24.33 allocs/value	  17390364 cpu-ns/value	  17251132 ns/value
+BenchmarkParts/缩放/c1on1-12            	      12	  10747824 B/value	        22.33 allocs/value	  30957028 cpu-ns/value	  30547866 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747824 B/value	        22.33 allocs/value	  30711154 cpu-ns/value	  30285855 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747824 B/value	        22.33 allocs/value	  29762410 cpu-ns/value	  29315241 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747824 B/value	        22.33 allocs/value	  29717513 cpu-ns/value	  29273766 ns/value
+BenchmarkParts/缩放/c1on1-12            	      13	  10747824 B/value	        22.33 allocs/value	  29924949 cpu-ns/value	  29470593 ns/value
+BenchmarkParts/缩放/c0on2-12            	      22	   1047552 B/value	        31.40 allocs/value	  10439100 cpu-ns/value	  10322365 ns/value
+BenchmarkParts/缩放/c0on2-12            	      22	   1047552 B/value	        31.40 allocs/value	  10304327 cpu-ns/value	  10203156 ns/value
+BenchmarkParts/缩放/c0on2-12            	      22	   1047552 B/value	        31.40 allocs/value	  10344000 cpu-ns/value	  10246044 ns/value
+BenchmarkParts/缩放/c0on2-12            	      22	   1047552 B/value	        31.40 allocs/value	  10511091 cpu-ns/value	  10410133 ns/value
+BenchmarkParts/缩放/c0on2-12            	      22	   1047552 B/value	        31.40 allocs/value	  10498809 cpu-ns/value	  10397105 ns/value
+BenchmarkParts/缩放/c2on2-12            	      91	   1156444 B/value	        64.42 allocs/value	  23802884 cpu-ns/value	   2562615 ns/value
+BenchmarkParts/缩放/c2on2-12            	      94	   1156440 B/value	        64.41 allocs/value	  24612851 cpu-ns/value	   2658056 ns/value
+BenchmarkParts/缩放/c2on2-12            	      93	   1156443 B/value	        64.44 allocs/value	  24389226 cpu-ns/value	   2618811 ns/value
+BenchmarkParts/缩放/c2on2-12            	      94	   1156441 B/value	        64.43 allocs/value	  24387587 cpu-ns/value	   2634532 ns/value
+BenchmarkParts/缩放/c2on2-12            	      90	   1156442 B/value	        64.43 allocs/value	  24515871 cpu-ns/value	   2649234 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292032 B/value	        28.75 allocs/value	  13483943 cpu-ns/value	  13355188 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292032 B/value	        28.75 allocs/value	  12908534 cpu-ns/value	  12796779 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292032 B/value	        28.75 allocs/value	  13047989 cpu-ns/value	  12933742 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292032 B/value	        28.75 allocs/value	  13025989 cpu-ns/value	  12910440 ns/value
+BenchmarkParts/缩放/c0on3-12            	      22	   1292032 B/value	        28.75 allocs/value	  12964727 cpu-ns/value	  12853443 ns/value
+BenchmarkParts/缩放/c3on3-12            	      10	   1249152 B/value	        31.50 allocs/value	 241896825 cpu-ns/value	  27752268 ns/value
+BenchmarkParts/缩放/c3on3-12            	      10	   1249152 B/value	        31.50 allocs/value	 242541725 cpu-ns/value	  27277849 ns/value
+BenchmarkParts/缩放/c3on3-12            	      10	   1249152 B/value	        31.50 allocs/value	 245007750 cpu-ns/value	  28159568 ns/value
+BenchmarkParts/缩放/c3on3-12            	      10	   1249155 B/value	        31.52 allocs/value	 245705900 cpu-ns/value	  28108984 ns/value
+BenchmarkParts/缩放/c3on3-12            	      10	   1249155 B/value	        31.52 allocs/value	 244966700 cpu-ns/value	  27658309 ns/value
+BenchmarkParts/JPEG_编码/c0-12          	      27	    355145 B/value	        13.33 allocs/value	  14501975 cpu-ns/value	  14432830 ns/value
+BenchmarkParts/JPEG_编码/c0-12          	      26	    355145 B/value	        13.33 allocs/value	  14744179 cpu-ns/value	  14654027 ns/value
+BenchmarkParts/JPEG_编码/c0-12          	      25	    355145 B/value	        13.33 allocs/value	  14526187 cpu-ns/value	  14441436 ns/value
+BenchmarkParts/JPEG_编码/c0-12          	      26	    355145 B/value	        13.33 allocs/value	  15079974 cpu-ns/value	  14995682 ns/value
+BenchmarkParts/JPEG_编码/c0-12          	      27	    355145 B/value	        13.33 allocs/value	  14236123 cpu-ns/value	  14164313 ns/value
+BenchmarkParts/JPEG_编码/c1-12          	     138	    141644 B/value	         4.266 allocs/value	   2911072 cpu-ns/value	   2891792 ns/value
+BenchmarkParts/JPEG_编码/c1-12          	     139	    116142 B/value	         4.094 allocs/value	   2910842 cpu-ns/value	   2886761 ns/value
+BenchmarkParts/JPEG_编码/c1-12          	     135	    142492 B/value	         4.272 allocs/value	   2975210 cpu-ns/value	   2954104 ns/value
+BenchmarkParts/JPEG_编码/c1-12          	     134	    116613 B/value	         4.097 allocs/value	   2989799 cpu-ns/value	   2964737 ns/value
+BenchmarkParts/JPEG_编码/c1-12          	     136	    129316 B/value	         4.189 allocs/value	   2956407 cpu-ns/value	   2936645 ns/value
+BenchmarkParts/JPEG_编码/c2-12          	      26	  13760800 B/value	       484.8 allocs/value	  17123628 cpu-ns/value	  15062939 ns/value
+BenchmarkParts/JPEG_编码/c2-12          	      26	  13760797 B/value	       484.8 allocs/value	  17058526 cpu-ns/value	  14916854 ns/value
+BenchmarkParts/JPEG_编码/c2-12          	      26	  13760803 B/value	       484.8 allocs/value	  16651949 cpu-ns/value	  14980623 ns/value
+BenchmarkParts/JPEG_编码/c2-12          	      26	  13760817 B/value	       485.0 allocs/value	  17698038 cpu-ns/value	  15015236 ns/value
+BenchmarkParts/JPEG_编码/c2-12          	      26	  13760797 B/value	       484.8 allocs/value	  17107462 cpu-ns/value	  14997597 ns/value
+BenchmarkParts/PNG_编解码/c0-12          	       5	   7200536 B/value	       245.7 allocs/value	  80291933 cpu-ns/value	  79700574 ns/value
+BenchmarkParts/PNG_编解码/c0-12          	       5	   7200536 B/value	       245.7 allocs/value	  80865867 cpu-ns/value	  80200842 ns/value
+BenchmarkParts/PNG_编解码/c0-12          	       5	   7200536 B/value	       245.7 allocs/value	  80008600 cpu-ns/value	  79369572 ns/value
+BenchmarkParts/PNG_编解码/c0-12          	       5	   7200536 B/value	       245.7 allocs/value	  80296800 cpu-ns/value	  79677141 ns/value
+BenchmarkParts/PNG_编解码/c0-12          	       5	   7200536 B/value	       245.7 allocs/value	  80209600 cpu-ns/value	  79548183 ns/value
+BenchmarkParts/PNG_编解码/c1-12          	       6	   9626134 B/value	        51.83 allocs/value	  59724889 cpu-ns/value	  59238677 ns/value
+BenchmarkParts/PNG_编解码/c1-12          	       6	  10036560 B/value	        52.06 allocs/value	  59979611 cpu-ns/value	  59259962 ns/value
+BenchmarkParts/PNG_编解码/c1-12          	       6	  10036560 B/value	        52.06 allocs/value	  59012111 cpu-ns/value	  58375896 ns/value
+BenchmarkParts/PNG_编解码/c1-12          	       6	  10627580 B/value	        50.61 allocs/value	  58505556 cpu-ns/value	  57707995 ns/value
+BenchmarkParts/PNG_编解码/c1-12          	       6	   8751896 B/value	        50.39 allocs/value	  58581000 cpu-ns/value	  57809238 ns/value
+BenchmarkParts/WebP_编码/c0-12          	       1	 141688933 B/value	       416.7 allocs/value	 545717333 cpu-ns/value	 529938640 ns/value
+BenchmarkParts/WebP_编码/c0-12          	       1	 141688933 B/value	       416.7 allocs/value	 542244667 cpu-ns/value	 527396070 ns/value
+BenchmarkParts/WebP_编码/c0-12          	       1	 141688939 B/value	       416.7 allocs/value	 558086333 cpu-ns/value	 541704583 ns/value
+BenchmarkParts/WebP_编码/c0-12          	       1	   2086781 B/value	         6.667 allocs/value	 509485333 cpu-ns/value	 504390215 ns/value
+BenchmarkParts/WebP_编码/c0-12          	       1	 141688933 B/value	       416.7 allocs/value	 545256667 cpu-ns/value	 532677887 ns/value
+BenchmarkParts/WebP_编码/c1-12          	       2	  50041176 B/value	      1369 allocs/value	 263177833 cpu-ns/value	 258866705 ns/value
+BenchmarkParts/WebP_编码/c1-12          	       2	  50041176 B/value	      1369 allocs/value	 260947667 cpu-ns/value	 258329759 ns/value
+BenchmarkParts/WebP_编码/c1-12          	       2	  50041176 B/value	      1369 allocs/value	 266172000 cpu-ns/value	 263449105 ns/value
+BenchmarkParts/WebP_编码/c1-12          	       2	  50041176 B/value	      1369 allocs/value	 263962667 cpu-ns/value	 261673225 ns/value
+BenchmarkParts/WebP_编码/c1-12          	       2	  50041176 B/value	      1369 allocs/value	 259127833 cpu-ns/value	 256763788 ns/value
+BenchmarkParts/AVIF_编解码/c0-12         	       2	   6676810 B/value	       111.5 allocs/value	 227867000 cpu-ns/value	 226796173 ns/value
+BenchmarkParts/AVIF_编解码/c0-12         	       2	   6676814 B/value	       111.5 allocs/value	 229186500 cpu-ns/value	 227962996 ns/value
+BenchmarkParts/AVIF_编解码/c0-12         	       2	   6676814 B/value	       111.5 allocs/value	 227511000 cpu-ns/value	 226620127 ns/value
+BenchmarkParts/AVIF_编解码/c0-12         	       2	   6677268 B/value	       111.9 allocs/value	 228861875 cpu-ns/value	 227908981 ns/value
+BenchmarkParts/AVIF_编解码/c0-12         	       2	   6676814 B/value	       111.5 allocs/value	 226865000 cpu-ns/value	 225776066 ns/value
+BenchmarkParts/HEIC/HEIF_编解码/c0-12               	       1	  10032800 B/value	       704.5 allocs/value	 473112000 cpu-ns/value	 469303174 ns/value
+BenchmarkParts/HEIC/HEIF_编解码/c0-12               	       1	  10032800 B/value	       704.5 allocs/value	 473418750 cpu-ns/value	 469900481 ns/value
+BenchmarkParts/HEIC/HEIF_编解码/c0-12               	       1	  10032800 B/value	       704.5 allocs/value	 476900750 cpu-ns/value	 472710689 ns/value
+BenchmarkParts/HEIC/HEIF_编解码/c0-12               	       1	  10032800 B/value	       704.5 allocs/value	 473497000 cpu-ns/value	 469179998 ns/value
+BenchmarkParts/HEIC/HEIF_编解码/c0-12               	       1	  10032800 B/value	       704.5 allocs/value	 477040500 cpu-ns/value	 472969606 ns/value
+BenchmarkParts/SVG_栅格化/c0-12                     	       8	    488996 B/value	        61.12 allocs/value	  17823406 cpu-ns/value	  17717885 ns/value
+BenchmarkParts/SVG_栅格化/c0-12                     	       8	    488996 B/value	        61.12 allocs/value	  17693641 cpu-ns/value	  17581268 ns/value
+BenchmarkParts/SVG_栅格化/c0-12                     	       8	    488996 B/value	        61.12 allocs/value	  17819000 cpu-ns/value	  17694282 ns/value
+BenchmarkParts/SVG_栅格化/c0-12                     	       8	    488996 B/value	        61.12 allocs/value	  17788609 cpu-ns/value	  17669188 ns/value
+BenchmarkParts/SVG_栅格化/c0-12                     	       8	    488996 B/value	        61.12 allocs/value	  17763297 cpu-ns/value	  17643412 ns/value
+BenchmarkParts/SVG_栅格化/c1-12                     	       2	   3317673 B/value	      8329 allocs/value	  73615500 cpu-ns/value	  72807387 ns/value
+BenchmarkParts/SVG_栅格化/c1-12                     	       2	   3317673 B/value	      8329 allocs/value	  73359250 cpu-ns/value	  72508710 ns/value
+BenchmarkParts/SVG_栅格化/c1-12                     	       2	   3317673 B/value	      8329 allocs/value	  72088688 cpu-ns/value	  71340286 ns/value
+BenchmarkParts/SVG_栅格化/c1-12                     	       2	   3317673 B/value	      8329 allocs/value	  71947250 cpu-ns/value	  71197780 ns/value
+BenchmarkParts/SVG_栅格化/c1-12                     	       2	   3317673 B/value	      8329 allocs/value	  71788062 cpu-ns/value	  70979860 ns/value
+BenchmarkParts/SVG_栅格化/c2-12                     	       5	   1776042 B/value	    129559 allocs/value	  30313375 cpu-ns/value	  29960498 ns/value
+BenchmarkParts/SVG_栅格化/c2-12                     	       5	   1776092 B/value	    129559 allocs/value	  30399075 cpu-ns/value	  30008484 ns/value
+BenchmarkParts/SVG_栅格化/c2-12                     	       5	   1776039 B/value	    129559 allocs/value	  29881500 cpu-ns/value	  29537509 ns/value
+BenchmarkParts/SVG_栅格化/c2-12                     	       5	   1776085 B/value	    129559 allocs/value	  30080075 cpu-ns/value	  29693174 ns/value
+BenchmarkParts/SVG_栅格化/c2-12                     	       5	   1776040 B/value	    129559 allocs/value	  30691250 cpu-ns/value	  30350901 ns/value
+PASS
+ok  	github.com/ZhijieGears/image/bench/compare	215.253s
+native	JPEG 解码	Pillow	mem 6529056
+native	JPEG 解码	Pillow	cases 6/6
+native	JPEG 解码	Pillow	value 2553766 2553577 25564
+native	JPEG 解码	Pillow	value 2517427 2517224 25564
+native	JPEG 解码	Pillow	value 2507894 2502409 25564
+native	JPEG 解码	Pillow	value 2504081 2503364 25564
+native	JPEG 解码	Pillow	value 2521382 2520561 25564
+native	JPEG 解码	libvips	mem 6686037
+native	JPEG 解码	libvips	cases 6/6
+native	JPEG 解码	libvips	value 2397527 2805350 2452
+native	JPEG 解码	libvips	value 2491676 2904561 2452
+native	JPEG 解码	libvips	value 2537435 2953206 2452
+native	JPEG 解码	libvips	value 2541884 2951830 2452
+native	JPEG 解码	libvips	value 2513552 2918662 2452
+native	WebP 解码	Pillow	mem 8739292
+native	WebP 解码	Pillow	cases 4/4
+native	WebP 解码	Pillow	value 6789683 6788338 2499525
+native	WebP 解码	Pillow	value 6833305 6832590 2499525
+native	WebP 解码	Pillow	value 6785561 6784676 2499525
+native	WebP 解码	Pillow	value 6787718 6786350 2499525
+native	WebP 解码	Pillow	value 6785151 6784441 2499525
+native	WebP 解码	libvips	mem 6317213
+native	WebP 解码	libvips	cases 4/4
+native	WebP 解码	libvips	value 8823336 12112451 2190
+native	WebP 解码	libvips	value 8734131 12141189 2190
+native	WebP 解码	libvips	value 8572552 11852733 2190
+native	WebP 解码	libvips	value 8631011 12031807 2190
+native	WebP 解码	libvips	value 8726528 12126846 2190
+native	缩放	Pillow	mem 7258458
+native	缩放	Pillow	cases 10/10
+native	缩放	Pillow	value 4032252 4031208 4608
+native	缩放	Pillow	value 4146485 4145382 4608
+native	缩放	Pillow	value 4073571 4071382 4608
+native	缩放	Pillow	value 4026874 4025250 4608
+native	缩放	Pillow	value 4041502 4040467 4608
+native	缩放	libvips	mem 7374583
+native	缩放	libvips	cases 3/10
+native	缩放	libvips	value 1207584 3138527 2332
+native	缩放	libvips	value 1216689 3162235 2332
+native	缩放	libvips	value 1217332 3146675 2332
+native	缩放	libvips	value 1179064 3093570 2332
+native	缩放	libvips	value 1208722 3155199 2332
+native	JPEG 编码	Pillow	mem 10125205
+native	JPEG 编码	Pillow	cases 3/3
+native	JPEG 编码	Pillow	value 1690045 1689839 176354
+native	JPEG 编码	Pillow	value 1671158 1671045 176354
+native	JPEG 编码	Pillow	value 1675070 1674618 176354
+native	JPEG 编码	Pillow	value 1679092 1678481 176354
+native	JPEG 编码	Pillow	value 1674437 1674175 176354
+native	JPEG 编码	libvips	mem 10032851
+native	JPEG 编码	libvips	cases 3/3
+native	JPEG 编码	libvips	value 2693793 4047947 102242
+native	JPEG 编码	libvips	value 2638584 3949186 102242
+native	JPEG 编码	libvips	value 2691765 4013386 102242
+native	JPEG 编码	libvips	value 2718159 4044392 102242
+native	JPEG 编码	libvips	value 2659700 4002936 102242
+native	PNG 编解码	Pillow	mem 10139234
+native	PNG 编解码	Pillow	cases 3/3
+native	PNG 编解码	Pillow	value 28761797 28760624 46871
+native	PNG 编解码	Pillow	value 28763996 28760715 46871
+native	PNG 编解码	Pillow	value 28765157 28763971 46871
+native	PNG 编解码	Pillow	value 28632842 28629674 46871
+native	PNG 编解码	Pillow	value 27816624 27812797 46871
+native	PNG 编解码	libvips	mem 10010815
+native	PNG 编解码	libvips	cases 3/3
+native	PNG 编解码	libvips	value 22113015 23584030 1725
+native	PNG 编解码	libvips	value 21462149 23010482 1725
+native	PNG 编解码	libvips	value 21795461 23223098 1725
+native	PNG 编解码	libvips	value 21671566 23161469 1725
+native	PNG 编解码	libvips	value 21519851 22971251 1725
+native	WebP 编码	Pillow	mem 13310616
+native	WebP 编码	Pillow	cases 3/3
+native	WebP 编码	Pillow	value 611009087 610817175 1434610
+native	WebP 编码	Pillow	value 618385740 618197142 1434610
+native	WebP 编码	Pillow	value 609360253 609338027 1434610
+native	WebP 编码	Pillow	value 555715292 555670158 1434610
+native	WebP 编码	Pillow	value 623469005 623374932 1434610
+native	WebP 编码	libvips	mem 10030589
+native	WebP 编码	libvips	cases 3/3
+native	WebP 编码	libvips	value 523463792 525615124 718806
+native	WebP 编码	libvips	value 530334887 531892450 718806
+native	WebP 编码	libvips	value 539080970 542969861 718806
+native	WebP 编码	libvips	value 557105575 560192874 718806
+native	WebP 编码	libvips	value 548049645 551060147 718806
+native	AVIF 编解码	Pillow	mem 10071505
+native	AVIF 编解码	Pillow	cases 4/4
+native	AVIF 编解码	Pillow	value 30650500 167926992 6818012
+native	AVIF 编解码	Pillow	value 30794441 168705475 6818012
+native	AVIF 编解码	Pillow	value 30299691 172619653 6818012
+native	AVIF 编解码	Pillow	value 30935031 171490897 6818012
+native	AVIF 编解码	Pillow	value 30951821 171720056 6818012
+native	AVIF 编解码	libvips	mem 6776373
+native	AVIF 编解码	libvips	cases 3/4
+native	AVIF 编解码	libvips	value 136445810 1057829674 8441
+native	AVIF 编解码	libvips	value 133821236 1055833710 8441
+native	AVIF 编解码	libvips	value 134684593 1070225244 8441
+native	AVIF 编解码	libvips	value 135653748 1070417649 8441
+native	AVIF 编解码	libvips	value 140815859 1061050481 8441
+native	HEIC/HEIF 编解码	libheif	mem 7128126
+native	HEIC/HEIF 编解码	libheif	cases 4/4
+native	HEIC/HEIF 编解码	libheif	value 281132208 1813128528 4938514
+native	HEIC/HEIF 编解码	libheif	value 279736544 1815238489 4938514
+native	HEIC/HEIF 编解码	libheif	value 282884659 1796071965 4938514
+native	HEIC/HEIF 编解码	libheif	value 284321595 1772998692 4938514
+native	HEIC/HEIF 编解码	libheif	value 279174686 1843097882 4938514
+native	SVG 栅格化	librsvg	mem 2473348
+native	SVG 栅格化	librsvg	cases 7/8
+native	SVG 栅格化	librsvg	value 4064917 4250776 1906
+native	SVG 栅格化	librsvg	value 4147861 4349866 1906
+native	SVG 栅格化	librsvg	value 4178164 4378622 1906
+native	SVG 栅格化	librsvg	value 4077302 4291579 1906
+native	SVG 栅格化	librsvg	value 4063898 4258939 1906
+footprint baseline heap_bytes 528384
+footprint jpegn heap_bytes 545576
+footprint stdjpeg heap_bytes 540560
+footprint vpx heap_bytes 568944
+footprint xwebp heap_bytes 541024
+footprint own-resize heap_bytes 841608
+footprint xdraw heap_bytes 540880
+footprint imaging heap_bytes 770672
+footprint bild heap_bytes 764480
+footprint stdjpeg-enc heap_bytes 535240
+footprint jpegn-enc heap_bytes 534792
+footprint jpegli heap_bytes 965848
+footprint stdpng heap_bytes 554872
+footprint pngn heap_bytes 560352
+footprint vpx-enc heap_bytes 538296
+footprint nativewebp heap_bytes 540096
+footprint gav1d heap_bytes 560664
+footprint h265 heap_bytes 736952
+footprint resvg-wasm heap_bytes 14030512
+footprint oksvg heap_bytes 604744
+footprint canvas heap_bytes 1251688
+# other programs used 1.38 cores during the round
