@@ -30,7 +30,7 @@ type oneFace struct{ f *font.Face }
 
 func (o oneFace) ResolveFace(rune) *font.Face { return o.f }
 
-func NewMark(req *gen.WatermarkRequest, def *font.Font, l Limits) (*Mark, error) {
+func NewMark(req *gen.WatermarkRequest, def *font.Font, l Env) (*Mark, error) {
 	t, hasText := req.Text.Get()
 	if hasText == req.Mark.Set {
 		return nil, &RequestError{Detail: "give either text or mark"}
@@ -278,7 +278,7 @@ func rotate(src *image.RGBA, angle float64) *image.RGBA {
 	return dst
 }
 
-func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Limits) (gen.ImageResult, error) {
+func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Env) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
 	if p != nil {

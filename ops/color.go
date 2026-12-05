@@ -88,7 +88,7 @@ func ColorTarget(ctx context.Context, req *gen.ConvertColorRequest, c *Color) (T
 	return t, nil
 }
 
-func ConvertColor(ctx context.Context, req *gen.ConvertColorRequest, c *Color, t Target, b64 string, l Limits) (gen.ImageResult, error) {
+func ConvertColor(ctx context.Context, req *gen.ConvertColorRequest, c *Color, t Target, b64 string, l Env) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
 	if p != nil {

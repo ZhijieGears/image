@@ -7,9 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/tetratelabs/wazero"
-	"github.com/tetratelabs/wazero/api"
-	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
+	"github.com/ZhijieGears/image/wasmpool"
 )
 
 const (
@@ -37,139 +35,49 @@ var (
 	ErrPair   = errors.New("no transform between these profiles")
 )
 
-type Engine struct {
-	rt       wazero.Runtime
-	compiled wazero.CompiledModule
-	idle     chan *instance
-	slots    chan struct{}
-}
-
-type instance struct {
-	mod                                    api.Module
-	alloc, free, builtin, space, transform api.Function
-}
+type Engine struct{ pool *wasmpool.Pool }
 
 func New(wasm []byte, instances int) (*Engine, error) {
-	if instances < 1 {
-		return nil, fmt.Errorf("lcms: %d instances", instances)
-	}
-	ctx := context.Background()
-	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().WithCoreFeatures(api.CoreFeaturesV2))
-	if _, err := wasi_snapshot_preview1.Instantiate(ctx, rt); err != nil {
-		return nil, err
-	}
-	compiled, err := rt.CompileModule(ctx, wasm)
+	p, err := wasmpool.New(wasm, wasmpool.Config{
+		Name: "lcms2.wasm", Alloc: "lc_alloc", Free: "lc_free",
+		Exports: []string{"lc_builtin", "lc_space", "lc_transform"}, Instances: instances,
+	})
 	if err != nil {
 		return nil, err
 	}
-	return &Engine{rt: rt, compiled: compiled, idle: make(chan *instance, instances), slots: make(chan struct{}, instances)}, nil
+	return &Engine{pool: p}, nil
 }
 
-func (e *Engine) newInstance() (*instance, error) {
-	mod, err := e.rt.InstantiateModule(context.Background(), e.compiled,
-		wazero.NewModuleConfig().WithName("").WithStartFunctions("_initialize"))
-	if err != nil {
-		return nil, err
-	}
-	in := &instance{
-		mod: mod, alloc: mod.ExportedFunction("lc_alloc"), free: mod.ExportedFunction("lc_free"),
-		builtin: mod.ExportedFunction("lc_builtin"), space: mod.ExportedFunction("lc_space"),
-		transform: mod.ExportedFunction("lc_transform"),
-	}
-	if in.alloc == nil || in.free == nil || in.builtin == nil || in.space == nil || in.transform == nil {
-		_ = mod.Close(context.Background())
-		return nil, errors.New("lcms2.wasm lacks an lc_ function")
-	}
-	return in, nil
-}
-
-func (e *Engine) with(ctx context.Context, f func(in *instance) error) error {
-	var in *instance
-	select {
-	case in = <-e.idle:
-	default:
-		select {
-		case in = <-e.idle:
-		case e.slots <- struct{}{}:
-			var err error
-			if in, err = e.newInstance(); err != nil {
-				<-e.slots
-				return err
-			}
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	}
-	if err := f(in); err != nil {
-		var known bool
-		for _, k := range []error{ErrSource, ErrTarget, ErrPair} {
-			known = known || errors.Is(err, k)
-		}
-		if !known {
-			_ = in.mod.Close(context.Background())
-			<-e.slots
-			return err
-		}
-		e.idle <- in
-		return err
-	}
-	e.idle <- in
-	return nil
-}
-
-func (in *instance) put(ctx context.Context, b []byte) (uint32, error) {
-	res, err := in.alloc.Call(ctx, uint64(max(len(b), 1)))
-	if err != nil {
-		return 0, err
-	}
-	p := uint32(res[0]) //nolint:gosec // a wasm32 pointer
-	if p == 0 {
-		return 0, errors.New("lcms2.wasm is out of memory")
-	}
-	if !in.mod.Memory().Write(p, b) {
-		return 0, errors.New("buffer outside the module's memory")
-	}
-	return p, nil
-}
-
-func (in *instance) release(ctx context.Context, ps ...uint32) {
-	for _, p := range ps {
-		if p != 0 {
-			_, _ = in.free.Call(ctx, uint64(p))
-		}
-	}
+func known(err error) bool {
+	return errors.Is(err, ErrSource) || errors.Is(err, ErrTarget) || errors.Is(err, ErrPair)
 }
 
 func (e *Engine) Builtin(ctx context.Context, kind int) ([]byte, error) {
 	var out []byte
-	err := e.with(ctx, func(in *instance) error {
+	err := e.pool.With(ctx, known, func(in *wasmpool.Instance) error {
 		size := 4096
 		for {
-			p, err := in.put(ctx, make([]byte, size))
+			p, err := in.Put(ctx, nil, size)
 			if err != nil {
 				return err
 			}
-			res, err := in.builtin.Call(ctx, arg(kind), arg(p), arg(size))
+			res, err := in.Func("lc_builtin").Call(ctx, arg(kind), arg(p.P), arg(size))
 			if err != nil {
 				return err
 			}
 			n := int32(uint32(res[0])) //nolint:gosec // lc_builtin returns an i32
 			if n < 0 {
-				in.release(ctx, p)
+				in.Release(ctx, p)
 				size = int(-n)
 				continue
 			}
 			if n == 0 {
-				in.release(ctx, p)
+				in.Release(ctx, p)
 				return fmt.Errorf("lcms: built-in profile %d", kind)
 			}
-			b, ok := in.mod.Memory().Read(p, uint32(n))
-			if !ok {
-				return errors.New("profile outside the module's memory")
-			}
-			out = append([]byte(nil), b...)
-			in.release(ctx, p)
-			return nil
+			out, err = in.Read(p, uint32(n))
+			in.Release(ctx, p)
+			return err
 		}
 	})
 	return out, err
@@ -179,13 +87,13 @@ func (e *Engine) Builtin(ctx context.Context, kind int) ([]byte, error) {
 // or "" when the profile cannot be read.
 func (e *Engine) Space(ctx context.Context, profile []byte) (string, error) {
 	var out string
-	err := e.with(ctx, func(in *instance) error {
-		p, err := in.put(ctx, profile)
+	err := e.pool.With(ctx, known, func(in *wasmpool.Instance) error {
+		p, err := in.Put(ctx, profile, 0)
 		if err != nil {
 			return err
 		}
-		defer in.release(ctx, p)
-		res, err := in.space.Call(ctx, uint64(p), uint64(len(profile)))
+		defer in.Release(ctx, p)
+		res, err := in.Func("lc_space").Call(ctx, arg(p.P), arg(len(profile)))
 		if err != nil {
 			return err
 		}
@@ -200,28 +108,23 @@ func (e *Engine) Space(ctx context.Context, profile []byte) (string, error) {
 func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLayout int, in []byte, n, intent int, flags uint32) ([]byte, error) {
 	outSize := map[int]int{RGBA: 4, CMYK: 4, GrayA: 2}[outLayout] * n
 	var out []byte
-	err := e.with(ctx, func(m *instance) error {
-		ps, err := m.put(ctx, src)
+	err := e.pool.With(ctx, known, func(m *wasmpool.Instance) error {
+		var bufs []wasmpool.Buf
+		defer func() { m.Release(ctx, bufs...) }()
+		for _, b := range [][]byte{src, dst, in} {
+			p, err := m.Put(ctx, b, 0)
+			if err != nil {
+				return err
+			}
+			bufs = append(bufs, p)
+		}
+		po, err := m.Put(ctx, nil, outSize)
 		if err != nil {
 			return err
 		}
-		pd, err := m.put(ctx, dst)
-		if err != nil {
-			m.release(ctx, ps)
-			return err
-		}
-		pi, err := m.put(ctx, in)
-		if err != nil {
-			m.release(ctx, ps, pd)
-			return err
-		}
-		po, err := m.put(ctx, make([]byte, outSize))
-		defer m.release(ctx, ps, pd, pi, po)
-		if err != nil {
-			return err
-		}
-		res, err := m.transform.Call(ctx, arg(ps), arg(len(src)), arg(pd), arg(len(dst)),
-			arg(inLayout), arg(outLayout), arg(intent), arg(flags), arg(pi), arg(po), arg(n))
+		bufs = append(bufs, po)
+		res, err := m.Func("lc_transform").Call(ctx, arg(bufs[0].P), arg(len(src)), arg(bufs[1].P), arg(len(dst)),
+			arg(inLayout), arg(outLayout), arg(intent), arg(flags), arg(bufs[2].P), arg(po.P), arg(n))
 		if err != nil {
 			return err
 		}
@@ -233,12 +136,8 @@ func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLa
 		case 3:
 			return ErrPair
 		}
-		b, ok := m.mod.Memory().Read(po, uint32(outSize)) //nolint:gosec // at most the image's pixels
-		if !ok {
-			return errors.New("pixels outside the module's memory")
-		}
-		out = append([]byte(nil), b...)
-		return nil
+		out, err = m.Read(po, po.N)
+		return err
 	})
 	return out, err
 }

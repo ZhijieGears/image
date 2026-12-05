@@ -11,7 +11,7 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-func ReadMetadata(b64 string, l Limits) gen.MetadataResult {
+func ReadMetadata(b64 string, l Env) gen.MetadataResult {
 	res := gen.MetadataResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
 	if p != nil {
@@ -153,7 +153,7 @@ func ExifEdits(sets []gen.ExifSet) ([]ExifEdit, error) {
 	return out, nil
 }
 
-func WriteMetadata(edits []ExifEdit, xmp gen.OptString, b64 string, l Limits) gen.ImageResult {
+func WriteMetadata(edits []ExifEdit, xmp gen.OptString, b64 string, l Env) gen.ImageResult {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
 	if p != nil {
@@ -227,7 +227,7 @@ func rewriteMeta(s *Source, keep func(Segment) bool, keepOther bool, e Embed) ([
 	return nil, damaged
 }
 
-func StripMetadata(req *gen.StripMetadataRequest, b64 string, l Limits) (gen.StripResult, error) {
+func StripMetadata(req *gen.StripMetadataRequest, b64 string, l Env) (gen.StripResult, error) {
 	res := gen.StripResult{Problems: []gen.ValueProblem{}, Removed: []string{}}
 	s, p := Load(b64, l)
 	if p != nil {

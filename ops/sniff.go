@@ -29,6 +29,8 @@ func Sniff(b []byte) (gen.InputFormat, bool) {
 		return InTIFF, true
 	case len(b) >= 8 && (string(b[:4]) == "IIRO" || string(b[:4]) == "IIRS" || string(b[:4]) == "IIU\x00"):
 		return InRaw, true
+	case isSVG(b):
+		return InSVG, true
 	}
 	return "", false
 }

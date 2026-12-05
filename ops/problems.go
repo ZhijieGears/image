@@ -11,6 +11,7 @@ const (
 	ProblemPixels      gen.ValueProblem = "pixels"
 	ProblemPages       gen.ValueProblem = "pages"
 	ProblemPage        gen.ValueProblem = "page"
+	ProblemUnsafe      gen.ValueProblem = "unsafe"
 	ProblemCrop        gen.ValueProblem = "crop"
 	ProblemTarget      gen.ValueProblem = "target"
 	ProblemMetadata    gen.ValueProblem = "metadata"
@@ -19,7 +20,7 @@ const (
 
 var Problems = []gen.ValueProblem{
 	ProblemFormat, ProblemCorrupt, ProblemUnsupported, ProblemBytes, ProblemPixels,
-	ProblemPages, ProblemPage, ProblemCrop, ProblemTarget, ProblemMetadata, ProblemOutput,
+	ProblemPages, ProblemPage, ProblemUnsafe, ProblemCrop, ProblemTarget, ProblemMetadata, ProblemOutput,
 }
 
 const (
@@ -31,9 +32,10 @@ const (
 	InTIFF gen.InputFormat = "tiff"
 	InBMP  gen.InputFormat = "bmp"
 	InRaw  gen.InputFormat = "raw"
+	InSVG  gen.InputFormat = "svg"
 )
 
-var InputFormats = []gen.InputFormat{InJPEG, InPNG, InWebP, InAVIF, InHEIC, InTIFF, InBMP, InRaw}
+var InputFormats = []gen.InputFormat{InJPEG, InPNG, InWebP, InAVIF, InHEIC, InTIFF, InBMP, InRaw, InSVG}
 
 const (
 	RemovedExif      = "exif"

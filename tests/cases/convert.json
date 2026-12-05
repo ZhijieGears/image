@@ -654,6 +654,217 @@
    "value": "SUkqAGIDAAB4nF3OIai0WBgG4FP+5C2Huwi3LDOW2TCTHDDMJjFMEZNisB0wGATTwWI7IEyRaQeL6QRhgmAaLZOcIAwI0+5Jt3iL/GBY2HLW5cJl9/94+dr78AIAJCBk8GMNXrbgVQNvOliZYOOCHQL7EBxioBNwzICVA4cBrwKoBUEHogFgDpIRkBmcBDgDKAAAMnxZw9ctfNPgSocbE+5cuEfwEEI9hkcCrQw6OfQYRBUMWhh1EA8w4ZCM8DTDs4AUKD8k5UVWXhdtq6w0ZaMrO1PZu8oBKXqoHGPFIoqTKV6uIKYEf///RuU8K1QoBVBfJPVVVt/W6mqhNHWnq3tTPbiqjtRjqFqx6hDVy1SUqwFTo18dlc5qIVQGjFfJeJON1fvvf3xl0ZbvGkdkWKHhxIZHDJQZQW5EzMC/OkYxG0wYF2C/SfZKtjffzhfl2hayndD2YhsRO8jsKLcxs5PKJq196uzzYFNuF6PNZvsi7Br4K8nfyP7uv86/e3xn0UIfxX5A/Cjzce4nzCeVf2r9c+fTwS+4z0b/Mvu18K8AbyS8k/H+Vwd7CKOFinFEMM5wkmPC8KnC5xbTDhcDZhxfRlzP+CrwDaQ7Kd3L6WGd6tv0qKWWnjpm6rkpQmkQplGc4kX7rf7zK1VK27ToUjakF57WY3qd05tI74DuJXqQqb6mxy21NOro1DMpcmmAaBRSHNNkqX9TFS1ayjp6GWjN6XWkt5neBX2A8iCVulwe16W1LR2t9PQSmWXglhEqcVgmcUm+xyxaVbK2vHRlPZRXXt7G8j6XD1E+QaNLzVFurHXjbBtPa5DeBGYTuQ1GTRI2JG5O384X1TZ111yH5sab+9g85uYpmnfQH6Xekntn3XvbHml9oPeR2WO3T1BPwv4U92fS06wv8p6x/lL1ddtfF23o77x/jP1z7t9F/wG4JXFH5t6aoy0PNB7pHJs8cTlB/BTyc8wp4UXGWc4vjNcVv7b81vH7QnH+HPn7zD8E/wSTI02ePKH1FGynSJuwPiXmRNzphKZzONF4KsjEsumSTzWbrtV0a6d7Nz2G6cmn90Wbp08x/QTCkwSSRbAW0VZgTSS6IKY4ueKMBA1FEQtGxCUTdS6uTNwqcW/FoxPPQbxz8TGKz4US4q9/AH1iLP4KAAABAwABAAAAGAAAAAEBAwABAAAAEAAAAAIBAwADAAAA4AMAAAMBAwABAAAACAAAAAYBAwABAAAAAgAAABEBBAABAAAACAAAABUBAwABAAAAAwAAABYBAwABAAAAEAAAABcBBAABAAAAWgMAABwBAwABAAAAAQAAAFoHAAAIAAgACAAAAAAAAAAAAAAASUkqAGoDAAB4nFXNIYyrSBzH8RHrULO5kKprimhO4EaQNGfakFS1bhISXEkmwRAUEwQOEoICV4JAFUFqSM80IOowZAVZt2/MKhQnEC858eZ42Zfb28nIz/f/AwBA8F0CPxB4UoGAwTMBCwqWIVinQC4BqsGmA1sG9iM4coCB8B0AIAlPSBBU4RkLCyIsqbAOBTkVUClsamHbCXsmHEcBc0EH4g8oPkmigMRnVVxgcUnENRXlUESpuCnFbS3uO/HIRDyKOhdPYPUEV8I8gVYLdbXEqzVZyXSFwtUmXW3/+d8bVye+MoEsQPlZkhdzosprLMtERlTehPI2lfdfvGxy2QbKM1QWkrJEylpVZKwgomyosg2Vfaocv3jF5ooDdgu4W377/Y/5zxN4tyG7Ld3tw90x3eEvfufwnQcOS3hYf/iPhBz29HAMDzg96F/8weMHH2hrqMn/eaztiXakGg41PdVOpWbWmt1pDtO8UfO5FgFDhgb69MZxnqCGHhqn1DBLw64NpzM8ZvijEXEjARaC1ubTW5hY+pyElpladmk5teV1ls+saLQSbp2Bu4Hu9tO7OnFP1DVD105dp3S92vU7N2JuMrpn7uYg2MJgLwVHFGA10HFwIoFJA3ue+O2vP8vAr4OoCxIWnMcg58EFxHsYH6UYo1hX4xOOTRLbNHZmPCdlHNVx0sVnFudjfOHxFWRHmGEp01F2UjMTZzbJHJp5s/95P0vq7NxlOcsuY3bl2Q0UGBa6VJxQYaqFjQuHFB4t/A8/T9RF3hUXVlzH4saLO6h0WJ2kykSVrVYOrjxS+bSKft2v8jnpqiurbmN159UDNCfYmFJjo8ZRGw83Pmki2iS/fHOpm2vX3FhzH5sHb1rQmrC1pdZBrae2Pm4j0ia0PYdtnraXsr3W7W2eYO1jbFvevoDehr0j9R7qfbWPcJ+Q/kz7POwvaX8t+1vd37v+MSdj/8L7V8AcyDyJ+YhFKkswOxOWU3YJ2TVlt5Lda/boWMvYy8heOXsDgwcHXxoiNCTqcMZDToYLHa7hcEuHezk86qHthhc2vM4TfHgHkw+nSJoSNJ3VKcfThUxXOt3C6Z5Oj3Jq6+mlm17Z9DZO7+BnE0GeSPyMeK7yC+ZXwm+U30P+SHlb8peav3b8jfH3kQ+c//0vkS0wqwoAAAEDAAEAAAAQAAAAAQEDAAEAAAAYAAAAAgEDAAMAAADYBwAAAwEDAAEAAAAIAAAABgEDAAEAAAACAAAAEQEEAAEAAAD4AwAAFQEDAAEAAAADAAAAFgEDAAEAAAAYAAAAFwEEAAEAAABiAwAAHAEDAAEAAAABAAAAKgsAAAgACAAIAAAASUkqAEoDAAB4nFXNIYgjOwDG8cC6QkThoBBRVwjUFSIKTwwExg1EjBqIGDcQMWogYtxAoK4QUVcI1BUiyhOFiLpCxKqFiOPMQfwRc+LBkjdQOG4//vbHBwCA4BcCvzH4JOCNggUDSw5WAqwl2Ciw1WBnwN6CwoHSgyqAOoImgTaDDsBfAAAEPzF8I3BB4ZLBFYdrATcSbhXcabg3sLCwdLDysA6wibBNsMuwB+g3RJ8zx2hB0JKiFUNrjjYCbSXaKbTXqDCo/O+vRdQl1Gc0APwJ8RvCi5kTvKJ4zfCG463AO4n3ChcalwZXXyzuEx4yHgF5g2SByBKT1cwp2TCy5WQnyF6SQpFSk8qQ+oslQyJjJhOgC0iXP9b41cwZ3XG6F7SQtFS00rQ2tPli6ZjolOkBsCVkqz/2xTkrBCslqxSrNWsMay3rHOs9GwIbI5sSO2R2BHwF+fpvy3gxc8EryWvFG81bwzvLe8cHz8fAp8gPiR8zPwGxhmLzxYqSi2rmUjRKtFp0RvRWDE6MXkxBHKI4JnHK4gzkBsrtFysrLmshm5kr2WnZGzlYOTo5eXkI8hjlKclzlhegtlDtkNpjVRBVUlUxVXPVCNVK1c3827//zFk1OXXw6hjUKapzUpesrkDvoN4jXWBdEl1RXTPdcN0K3Undz+rFrT44ffT6FPQ56kvS16xvwOyhKZApsamIqalpmGm56YTppRlepzO35ujMyZtzMJdorsncsrkDW0BbIlthWxPbUNsy23HbCztIO77sizt79vYS7DXaW7L3bB/AldBVyNXYNcS11HXM9dwNwo3STX+sdeeZe3cN7hbdPblHdk/gK+hr5BvsW+I76nvmB+5H4SfpD8oftT8Zf7b+4vx15sHfo38k/8z+HYQahgaFFoeOhJ6GgYWRh0mEgwxHFU46nE242HB14ebDfeYxPFN4z+EDxAbGFsUOx57EgcaRxYnHg4hHGU8qnnW8mHi18ebi3cdHiM+Zp/iR43eQWpg6lHqcBpJGmiaWDjwdRTrJdFbpotPVpJtNd5cePj1Deo/pY+Y5/QS5g7lHecB5JHmi+cDykeeTyGeZLypfdb6ZfLf54fLT5/eQP2L+nvLPmf8PWmk0SAAKAAABAwABAAAAFAAAAAEBAwABAAAAFAAAAAIBAwADAAAAqAsAAAMBAwABAAAACAAAAAYBAwABAAAAAgAAABEBBAABAAAA6AcAABUBAwABAAAAAwAAABYBAwABAAAAFAAAABcBBAABAAAAQQMAABwBAwABAAAAAQAAAAAAAAAIAAgACAAAAA=="
   },
   {
+   "images": [
+    {
+     "format": "png",
+     "height": 30,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAYAAABe3VzdAAAASklEQVR4nO3VMQoAMAjAQO3//2yfUCFCHXKzYHAxK6JisfM74MVAykDKQMpAKvujNfxxsrV7/QUNpAykDKQMpAykDKQMpAykDKQuobcEOZy5jrwAAAAASUVORK5CYII=",
+     "width": 40
+    }
+   ],
+   "input": "svg",
+   "note": "svg: pixel-aligned rectangles, exact",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI0MCIgaGVpZ2h0PSIxMCIgZmlsbD0iI2ZmMDAwMCIvPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjMDAwMGZmIi8+PC9zdmc+"
+  },
+  {
+   "images": [
+    {
+     "format": "png",
+     "height": 60,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAAFAAAAA8CAYAAADxJz2MAAAApUlEQVR4nO3Z0QmAMAxAwcb9d647+Aoq3A0Qmkf+OnutvXjsevsBfydgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYDTnR+6P/7HM0Z1dYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGAkYCRgJGB0A08WBHUy/H1wAAAAAElFTkSuQmCC",
+     "width": 80
+    }
+   ],
+   "input": "svg",
+   "note": "svg at scale 2: twice the size, exact",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "scale": 2
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiPjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI0MCIgaGVpZ2h0PSIxMCIgZmlsbD0iI2ZmMDAwMCIvPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjMDAwMGZmIi8+PC9zdmc+"
+  },
+  {
+   "images": [
+    {
+     "format": "png",
+     "height": 15,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAPCAYAAADkmO9VAAAAKklEQVR4nGP8z8Dwn4GKgImaho1QAxmxC/8nMqIYMfQPfi+PGjhqIBkAAN3eBBvj+Y57AAAAAElFTkSuQmCC",
+     "width": 20
+    }
+   ],
+   "input": "svg",
+   "note": "svg with a viewBox at half its size, exact",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMjAiIGhlaWdodD0iMTUiIHZpZXdCb3g9IjAgMCA0MCAzMCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZmYwMDAwIi8+PHJlY3QgeD0iMTAiIHk9IjEwIiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIGZpbGw9IiMwMDAwZmYiLz48L3N2Zz4="
+  },
+  {
+   "images": [
+    {
+     "changed": [
+      2,
+      4,
+      30,
+      24
+     ],
+     "format": "png",
+     "height": 30,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAYAAABe3VzdAAAAHElEQVR4nO3BAQ0AAADCoPdPbQ43oAAAAADg1QAS3gAB/c5rYwAAAABJRU5ErkJggg==",
+     "width": 40
+    }
+   ],
+   "input": "svg",
+   "note": "svg text in a font the Gear does not have: set in Go Regular, drawn only inside its box",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiPjx0ZXh0IHg9IjIiIHk9IjIwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiMwMDAwMDAiPkhpPC90ZXh0Pjwvc3ZnPg=="
+  },
+  {
+   "images": [
+    {
+     "format": "png",
+     "height": 30,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKklEQVR4nO3NMQEAAAgDoGn/zlrBzwcKUMnkQ7+sYrFYLBaLxWKxWCw+WdVIATuftDtcAAAAAElFTkSuQmCC",
+     "width": 40
+    }
+   ],
+   "input": "svg",
+   "note": "svg referring to a local file and a URL: neither is fetched",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiPjxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSIzMCIgZmlsbD0iIzAwMDBmZiIvPjxpbWFnZSB4PSIwIiB5PSIwIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiIHhsaW5rOmhyZWY9ImZpbGU6Ly8vZXRjL2hvc3RuYW1lIi8+PGltYWdlIHg9IjAiIHk9IjAiIHdpZHRoPSI0MCIgaGVpZ2h0PSIzMCIgaHJlZj0iaHR0cHM6Ly9leGFtcGxlLmNvbS9hLnBuZyIvPjwvc3ZnPg=="
+  },
+  {
+   "images": [
+    {
+     "format": "png",
+     "height": 30,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKklEQVR4nO3NMQEAAAgDoGn/zlrBzwcKUMnkQ7+sYrFYLBaLxWKxWCw+WdVIATuftDtcAAAAAElFTkSuQmCC",
+     "width": 40
+    }
+   ],
+   "input": "svg",
+   "note": "svg with a script: not run",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiPjxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSIzMCIgZmlsbD0iIzAwMDBmZiIvPjxzY3JpcHQ+ZG9jdW1lbnQucXVlcnlTZWxlY3RvcigicmVjdCIpLnNldEF0dHJpYnV0ZSgiZmlsbCIsICJyZWQiKTwvc2NyaXB0Pjwvc3ZnPg=="
+  },
+  {
+   "images": [
+    {
+     "format": "png",
+     "height": 30,
+     "max_diff": 0,
+     "ref": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAQElEQVR4nGNkYPjPMBCAaUBsHbV41OJhaTELTpn/jAg2I/Xz+sgL6gGzmHG0rB61eNTiUYtHLR61eNTiUYvpDgDkxgQ7KCKLTwAAAABJRU5ErkJggg==",
+     "width": 40
+    }
+   ],
+   "input": "svg",
+   "note": "svg with an embedded png at its own size, exact",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [],
+   "valid": true,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iNDAiIGhlaWdodD0iMzAiPjxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSIzMCIgZmlsbD0iIzAwMDBmZiIvPjxpbWFnZSB4PSI4IiB5PSI4IiB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBocmVmPSJkYXRhOmltYWdlL3BuZztiYXNlNjQsaVZCT1J3MEtHZ29BQUFBTlNVaEVVZ0FBQUFRQUFBQUVDQVlBQUFDcDhaNStBQUFBRlVsRVFWUjRuR05rK00vd253RUpNREdnQWNJQ0FJTFNBZ2E0ZVpJSEFBQUFBRWxGVGtTdVFtQ0MiLz48L3N2Zz4="
+  },
+  {
+   "images": [],
+   "note": "svg with a document type declaration (entity expansion)",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [
+    "unsafe"
+   ],
+   "valid": false,
+   "value": "PD94bWwgdmVyc2lvbj0iMS4wIj8+PCFET0NUWVBFIHN2ZyBbPCFFTlRJVFkgYSAiYWFhYWFhYWFhYSI+PCFFTlRJVFkgYiAiJmE7JmE7JmE7JmE7JmE7JmE7JmE7JmE7JmE7JmE7Ij5dPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgd2lkdGg9IjQwIiBoZWlnaHQ9IjMwIj48dGV4dCB4PSIwIiB5PSIyMCI+JmI7PC90ZXh0Pjwvc3ZnPg=="
+  },
+  {
+   "images": [],
+   "note": "svg declaring 100000\u00d7100000",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [
+    "pixels"
+   ],
+   "valid": false,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTAwMDAwIiBoZWlnaHQ9IjEwMDAwMCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjMwIiBmaWxsPSIjMDAwMGZmIi8+PC9zdmc+"
+  },
+  {
+   "images": [],
+   "note": "svg at scale 100 over limits.side",
+   "params": {
+    "output": {
+     "format": "png"
+    },
+    "scale": 100
+   },
+   "problems": [
+    "pixels"
+   ],
+   "valid": false,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iMTAwMCIgaGVpZ2h0PSIxMDAwIj48cmVjdCB3aWR0aD0iNDAiIGhlaWdodD0iMzAiIGZpbGw9IiMwMDAwZmYiLz48L3N2Zz4="
+  },
+  {
+   "images": [],
+   "note": "svg cut short",
+   "params": {
+    "output": {
+     "format": "png"
+    }
+   },
+   "problems": [
+    "corrupt"
+   ],
+   "valid": false,
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PHJlY3Q="
+  },
+  {
    "images": [],
    "note": "not base64",
    "params": {

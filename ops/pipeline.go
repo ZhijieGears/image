@@ -11,7 +11,7 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-func Load(b64 string, l Limits) (*Source, *Problem) {
+func Load(b64 string, l Env) (*Source, *Problem) {
 	if len(b64) > base64.StdEncoding.EncodedLen(l.FileBytes) {
 		return nil, problem(ProblemBytes, "the file is over limits.file_bytes")
 	}
@@ -38,6 +38,8 @@ func DefaultOutput(f gen.InputFormat) gen.OutputFormat {
 	switch f {
 	case InRaw:
 		return gen.OutputFormatJpeg
+	case InSVG:
+		return gen.OutputFormatPNG
 	}
 	return gen.OutputFormat(f)
 }

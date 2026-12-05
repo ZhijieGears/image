@@ -8,7 +8,7 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-func Stitch(req *gen.StitchRequest, images []string, l Limits) (gen.StitchResult, error) {
+func Stitch(req *gen.StitchRequest, images []string, l Env) (gen.StitchResult, error) {
 	res := gen.StitchResult{Problems: []gen.ValueProblem{}}
 	var srcs []*Source
 	var pics []*image.RGBA

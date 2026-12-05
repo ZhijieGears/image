@@ -12,7 +12,7 @@ import zlib
 
 import numpy as np
 import pillow_heif
-from PIL import Image, ImageCms, ImageFilter, ImageOps
+from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
 from PIL.TiffImagePlugin import IFDRational
 
 pillow_heif.register_heif_opener()
@@ -266,6 +266,52 @@ def psnr(a, b):
     return 99 if m == 0 else 10 * np.log10(255**2 / m)
 
 
+
+def svg_image(w, h, rects):
+    """The raster of pixel-aligned opaque rectangles on a transparent canvas: what any renderer must draw exactly."""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for x, y, rw, rh, c in rects:
+        d.rectangle([x, y, x + rw - 1, y + rh - 1], fill=c)
+    return im
+
+
+def svg_doc(body, w=40, h=30, extra=""):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}"{extra}>'
+            f'{body}</svg>').encode()
+
+
+def svg_cases():
+    rects = '<rect x="0" y="0" width="40" height="10" fill="#ff0000"/><rect x="10" y="10" width="20" height="20" fill="#0000ff"/>'
+    want = svg_image(40, 30, [(0, 0, 40, 10, (255, 0, 0, 255)), (10, 10, 20, 20, (0, 0, 255, 255))])
+    out = []
+    out.append(ok(svg_doc(rects), "svg: pixel-aligned rectangles, exact", {"output": {"format": "png"}}, input="svg", images=[expect("png", want)]))
+    out.append(ok(svg_doc(rects), "svg at scale 2: twice the size, exact", {"output": {"format": "png"}, "scale": 2}, input="svg",
+                  images=[expect("png", want.resize((80, 60), Image.NEAREST))]))
+    out.append(ok(svg_doc(rects, 20, 15, ' viewBox="0 0 40 30"'), "svg with a viewBox at half its size, exact", {"output": {"format": "png"}}, input="svg",
+                  images=[expect("png", want.resize((20, 15), Image.NEAREST))]))
+    text = svg_doc('<text x="2" y="20" font-family="Arial" font-size="16" fill="#000000">Hi</text>')
+    out.append(ok(text, "svg text in a font the Gear does not have: set in Go Regular, drawn only inside its box", {"output": {"format": "png"}}, input="svg",
+                  images=[dict(expect("png", Image.new("RGBA", (40, 30), (0, 0, 0, 0))), changed=[2, 4, 30, 24])]))
+    blue = svg_image(40, 30, [(0, 0, 40, 30, (0, 0, 255, 255))])
+    base = '<rect width="40" height="30" fill="#0000ff"/>'
+    out.append(ok(svg_doc(base + '<image x="0" y="0" width="40" height="30" xlink:href="file:///etc/hostname"/>'
+                          '<image x="0" y="0" width="40" height="30" href="https://example.com/a.png"/>'),
+                  "svg referring to a local file and a URL: neither is fetched", {"output": {"format": "png"}}, input="svg", images=[expect("png", blue)]))
+    out.append(ok(svg_doc(base + '<script>document.querySelector("rect").setAttribute("fill", "red")</script>'),
+                  "svg with a script: not run", {"output": {"format": "png"}}, input="svg", images=[expect("png", blue)]))
+    dot = b64(save(svg_image(4, 4, [(0, 0, 4, 4, (0, 255, 0, 255))]), "PNG"))
+    out.append(ok(svg_doc(base + f'<image x="8" y="8" width="4" height="4" href="data:image/png;base64,{dot}"/>'),
+                  "svg with an embedded png at its own size, exact", {"output": {"format": "png"}}, input="svg",
+                  images=[expect("png", svg_image(40, 30, [(0, 0, 40, 30, (0, 0, 255, 255)), (8, 8, 4, 4, (0, 255, 0, 255))]))]))
+    bomb = (b'<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+            + svg_doc('<text x="0" y="20">&b;</text>'))
+    out.append(bad(bomb, "svg with a document type declaration (entity expansion)", "unsafe", {"output": {"format": "png"}}, images=[]))
+    out.append(bad(svg_doc(base, 100000, 100000), "svg declaring 100000×100000", "pixels", {"output": {"format": "png"}}, images=[]))
+    out.append(bad(svg_doc(base, 1000, 1000), "svg at scale 100 over limits.side", "pixels", {"output": {"format": "png"}, "scale": 100}, images=[]))
+    out.append(bad(b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect', "svg cut short", "corrupt", {"output": {"format": "png"}}, images=[]))
+    return out
+
 def convert_cases():
     rgb, rgba = pattern(48, 32), pattern(40, 30, alpha=True, seed=1)
     ph, pha = photo(48, 32), photo(40, 30, alpha=True, seed=1)
@@ -336,6 +382,7 @@ def convert_cases():
     cases.append(bad(webp_bomb(), "webp declaring 16383×16383", "pixels", {"output": {"format": "png"}}, images=[]))
     cases.append(bad(tiff_pages(101), "tiff with 101 pages, over the 100", "pages", {"output": {"format": "png"}}, images=[]))
     cases.append(bad(t, "page 4 of three", "page", {"output": {"format": "png"}, "pages": [4]}, input="tiff", images=[]))
+    cases += svg_cases()
     cases.append(bad("@@@@", "not base64", "corrupt", {"output": {"format": "png"}}, images=[]))
     write("convert", "convert",
           "Inputs made by tests/gen/make_cases.py with Pillow 12.1.1 and pillow-heif 1.8.1; expected images are Pillow's decoding (or the source pixels), "

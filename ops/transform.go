@@ -54,7 +54,7 @@ func ApplyResize(m *image.RGBA, r gen.Resize) *image.RGBA {
 	return m
 }
 
-func Transform(req *gen.TransformRequest, b64 string, l Limits) (gen.ImageResult, error) {
+func Transform(req *gen.TransformRequest, b64 string, l Env) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
 	if p != nil {

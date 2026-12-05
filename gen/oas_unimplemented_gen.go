@@ -33,7 +33,7 @@ func (UnimplementedHandler) Compress(ctx context.Context, req *CompressRequest) 
 // one output per page asked for (pages, default all), except that tiff output writes all of them as
 // the pages of one file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw
 // camera files give the largest JPEG preview the camera embedded (the full-size rendering for current
-// cameras), decoded.
+// cameras), decoded; svg is rasterised at its own size in CSS pixels times scale.
 //
 // POST /convert
 func (UnimplementedHandler) Convert(ctx context.Context, req *ConvertRequest) (r *ConvertOK, _ error) {
@@ -87,8 +87,8 @@ func (UnimplementedHandler) Stitch(ctx context.Context, req *StitchRequest) (r *
 // Everything else that is not pixels goes: EXIF (with GPS position, camera serial numbers and
 // thumbnails), XMP, IPTC and Photoshop resources, comments, text chunks, and for jpeg every
 // application segment. Other formats are decoded and written again in the same format (the EXIF
-// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw
-// inputs become png.
+// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw and
+// svg inputs become png.
 //
 // POST /metadata/strip
 func (UnimplementedHandler) StripMetadata(ctx context.Context, req *StripMetadataRequest) (r *StripMetadataOK, _ error) {

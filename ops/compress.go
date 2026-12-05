@@ -38,7 +38,7 @@ func fitQuality(m *image.RGBA, out Out, lo, hi, maxBytes int) (b []byte, q int, 
 	return best, bestQ, best != nil, nil
 }
 
-func Compress(req *gen.CompressRequest, b64 string, l Limits) (gen.CompressResult, error) {
+func Compress(req *gen.CompressRequest, b64 string, l Env) (gen.CompressResult, error) {
 	res := gen.CompressResult{Problems: []gen.ValueProblem{}}
 	s, p := Load(b64, l)
 	if p != nil {

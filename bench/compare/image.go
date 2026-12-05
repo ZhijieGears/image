@@ -147,7 +147,7 @@ type resizeJob struct {
 func job(k map[string]any) (resizeJob, bool) {
 	src, ok := k["rgba"].(*image.RGBA)
 	if !ok {
-		s, err := ops.Open(data(k), ops.DefaultLimits())
+		s, err := ops.Open(data(k), ops.Env{Limits: ops.DefaultLimits()})
 		if err != nil {
 			return resizeJob{}, false
 		}

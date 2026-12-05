@@ -481,6 +481,8 @@ type ConvertRequest struct {
 	Pages []int `json:"pages"`
 	// Apply the EXIF orientation; default true.
 	AutoOrient OptBool `json:"auto_orient"`
+	// For svg, the raster size relative to the drawing's own size; default 1.
+	Scale OptFloat64 `json:"scale"`
 	// What transparent pixels become in a format without alpha (jpeg, bmp); default white.
 	Background OptColor `json:"background"`
 }
@@ -503,6 +505,11 @@ func (s *ConvertRequest) GetPages() []int {
 // GetAutoOrient returns the value of AutoOrient.
 func (s *ConvertRequest) GetAutoOrient() OptBool {
 	return s.AutoOrient
+}
+
+// GetScale returns the value of Scale.
+func (s *ConvertRequest) GetScale() OptFloat64 {
+	return s.Scale
 }
 
 // GetBackground returns the value of Background.
@@ -528,6 +535,11 @@ func (s *ConvertRequest) SetPages(val []int) {
 // SetAutoOrient sets the value of AutoOrient.
 func (s *ConvertRequest) SetAutoOrient(val OptBool) {
 	s.AutoOrient = val
+}
+
+// SetScale sets the value of Scale.
+func (s *ConvertRequest) SetScale(val OptFloat64) {
+	s.Scale = val
 }
 
 // SetBackground sets the value of Background.
@@ -2397,7 +2409,7 @@ func (s *OutImage) SetBytes(val int) {
 	s.Bytes = val
 }
 
-// How results are written; the format defaults to that of the input (jpeg for raw).
+// How results are written; the format defaults to that of the input (jpeg for raw, png for svg).
 // Ref: #/components/schemas/Output
 type Output struct {
 	Format OptOutputFormat `json:"format"`

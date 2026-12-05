@@ -9,21 +9,28 @@ import (
 	"runtime"
 
 	"github.com/go-text/typesetting/font"
+	"golang.org/x/image/font/gofont/goregular"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
 
 	"github.com/ZhijieGears/image/gen"
 	"github.com/ZhijieGears/image/ops"
+	"github.com/ZhijieGears/image/resvg"
 )
 
 //go:embed gear.yaml
 var Manifest []byte
 
 type Gear struct {
-	limits ops.Limits
-	font   func() (*font.Font, error)
-	color  func() (colorUnit, error)
+	env   ops.Env
+	font  func() (*font.Font, error)
+	color func() (colorUnit, error)
+}
+
+type svgUnit struct {
+	r       *resvg.Renderer
+	missing error
 }
 
 type colorUnit struct {
@@ -51,7 +58,25 @@ func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	g := &Gear{limits: l, font: gearkit.Unit(units, "font", ops.LoadFont)}
+	g := &Gear{env: ops.Env{Limits: l}, font: gearkit.Unit(units, "font", ops.LoadFont)}
+	svg := gearkit.Unit(units, "resvg", func() (svgUnit, error) {
+		b, err := data.File("resvg")
+		if errors.Is(err, datapack.ErrMissing) {
+			return svgUnit{missing: err}, nil
+		}
+		if err != nil {
+			return svgUnit{}, err
+		}
+		r, err := resvg.New(b, goregular.TTF, runtime.GOMAXPROCS(0))
+		return svgUnit{r: r}, err
+	})
+	g.env.SVG = func() (*resvg.Renderer, error) {
+		u, err := svg()
+		if err == nil && u.missing != nil {
+			err = u.missing
+		}
+		return u.r, err
+	}
 	g.color = gearkit.Unit(units, "lcms2", func() (colorUnit, error) {
 		b, err := data.File("lcms2")
 		if errors.Is(err, datapack.ErrMissing) {
@@ -80,7 +105,7 @@ func Open(dataDir string, c gearkit.Config) (http.Handler, error) {
 func (g *Gear) Convert(_ context.Context, req *gen.ConvertRequest) (*gen.ConvertOK, error) {
 	out := make([]gen.ImagesResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Convert(req, b, g.limits)
+		r, err := ops.Convert(req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +117,7 @@ func (g *Gear) Convert(_ context.Context, req *gen.ConvertRequest) (*gen.Convert
 func (g *Gear) Transform(_ context.Context, req *gen.TransformRequest) (*gen.TransformOK, error) {
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Transform(req, b, g.limits)
+		r, err := ops.Transform(req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
@@ -104,7 +129,7 @@ func (g *Gear) Transform(_ context.Context, req *gen.TransformRequest) (*gen.Tra
 func (g *Gear) Compress(_ context.Context, req *gen.CompressRequest) (*gen.CompressOK, error) {
 	out := make([]gen.CompressResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Compress(req, b, g.limits)
+		r, err := ops.Compress(req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +141,7 @@ func (g *Gear) Compress(_ context.Context, req *gen.CompressRequest) (*gen.Compr
 func (g *Gear) Stitch(_ context.Context, req *gen.StitchRequest) (*gen.StitchOK, error) {
 	out := make([]gen.StitchResult, len(req.Groups))
 	for i, grp := range req.Groups {
-		r, err := ops.Stitch(req, grp.Images, g.limits)
+		r, err := ops.Stitch(req, grp.Images, g.env)
 		if err != nil {
 			return nil, err
 		}
@@ -128,7 +153,7 @@ func (g *Gear) Stitch(_ context.Context, req *gen.StitchRequest) (*gen.StitchOK,
 func (g *Gear) ReadMetadata(_ context.Context, req *gen.ReadMetadataRequest) (*gen.ReadMetadataOK, error) {
 	out := make([]gen.MetadataResult, len(req.Images))
 	for i, b := range req.Images {
-		out[i] = ops.ReadMetadata(b, g.limits)
+		out[i] = ops.ReadMetadata(b, g.env)
 	}
 	return &gen.ReadMetadataOK{Results: out}, nil
 }
@@ -140,7 +165,7 @@ func (g *Gear) WriteMetadata(_ context.Context, req *gen.WriteMetadataRequest) (
 	}
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		out[i] = ops.WriteMetadata(edits, req.Xmp, b, g.limits)
+		out[i] = ops.WriteMetadata(edits, req.Xmp, b, g.env)
 	}
 	return &gen.WriteMetadataOK{Results: out}, nil
 }
@@ -148,7 +173,7 @@ func (g *Gear) WriteMetadata(_ context.Context, req *gen.WriteMetadataRequest) (
 func (g *Gear) StripMetadata(_ context.Context, req *gen.StripMetadataRequest) (*gen.StripMetadataOK, error) {
 	out := make([]gen.StripResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.StripMetadata(req, b, g.limits)
+		r, err := ops.StripMetadata(req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
@@ -171,7 +196,7 @@ func (g *Gear) ConvertColor(ctx context.Context, req *gen.ConvertColorRequest) (
 	}
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.ConvertColor(ctx, req, cu.c, target, b, g.limits)
+		r, err := ops.ConvertColor(ctx, req, cu.c, target, b, g.env)
 		if err != nil {
 			return nil, err
 		}
@@ -185,13 +210,13 @@ func (g *Gear) Watermark(_ context.Context, req *gen.WatermarkRequest) (*gen.Wat
 	if err != nil {
 		return nil, err
 	}
-	mark, err := ops.NewMark(req, def, g.limits)
+	mark, err := ops.NewMark(req, def, g.env)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Watermark(req, mark, b, g.limits)
+		r, err := ops.Watermark(req, mark, b, g.env)
 		if err != nil {
 			return nil, err
 		}

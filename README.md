@@ -8,7 +8,7 @@
 
 功能目录分给这个 Gear 的功能：
 
-- 格式转换：HEIC/HEIF、WebP、AVIF、多页 TIFF、BMP、RAW、SVG 栅格化（SVG 还没有做：栅格化的实现待定，契约里暂时没有它）
+- 格式转换：HEIC/HEIF、WebP、AVIF、多页 TIFF、BMP、RAW、SVG 栅格化
 - 缩放、裁剪、缩略图、按 EXIF 方向旋转
 - 压缩到目标大小
 - 多图拼接、长图
@@ -37,6 +37,12 @@
 - 输出总是带着 ICC（格式能容下时）；EXIF 与 XMP 只在 `keep_metadata` 时带，EXIF 只留描述性的标签、转正后方向写 1、不带缩略图。
 - `writeMetadata` 与 `stripMetadata` 对 JPEG、PNG、WebP 只改元数据、像素的字节不动；JPEG 里一个 APP1 放不下的 EXIF 或 XMP（超过 64 KiB）报 `metadata`，不写扩展 XMP。
 - 颜色转换用 Little CMS 2.20，编成 WebAssembly 的原始文件 `lcms2.wasm`，由 wazero 在进程内运行，实例最多 `GOMAXPROCS` 个。配方在 `data/recipes.go`（钉住 lcms2 发布包与 wasi-sdk 34 的 sha256），`data/lcms2/build.sh` 编 `data/lcms2/glue.c`，结果要等于清单里的 sha256；本地 `go run ./data/build build lcms2 DIR` 编出并放进缓存，发布打标签 `data/lcms2/2.20`。内置的 sRGB、Display P3、Adobe RGB 与灰度由 lcms2 生成。
+
+## SVG
+
+- 栅格化用 resvg 0.50.0，编成 WebAssembly 的原始文件 `resvg.wasm`，由 wazero 在进程内运行（`resvg/`，实例池在 `wasmpool/`，与 lcms2 共用）；没有它时 svg 输入报 `unsupported`，别的格式照常。
+- 安全：有文档类型声明的文档报 `unsafe`（Go 这边在交给 resvg 之前查，排除实体展开与外部实体）；`<image>` 只画内嵌的 PNG、JPEG、GIF、WebP，文件名、网址与内嵌的 SVG 一律不取；脚本与动画不运行。文字只用 Go Regular（`golang.org/x/image/font/gofont/goregular`，每个实例启动时交给 resvg），别的字体名都落到它。尺寸按文档的 CSS 像素乘 `scale`，先核对上限再画。
+- 构建：`data/resvg` 是一个只导出 C ABI 的 Rust 库（`src/lib.rs`），`Cargo.lock` 钉住全部 crate；配方 `data/recipes.go` 钉住 Rust 1.99.1 各平台的工具链与 `Cargo.lock` 里每个 `.crate` 的 sha256，`data/resvg/build.sh` 离线编出，结果要等于配方钉住的 sha256（两次构建逐字节相同）。`go run ./data/build build resvg DIR` 编出并放进缓存；发布打标签 `data/resvg/0.50.0`。crate 的许可都是 MIT、Apache-2.0、BSD、Zlib 一类，yoke 与 zerofrom 是 Unicode-3.0。
 
 ## 用例
 

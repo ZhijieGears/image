@@ -402,6 +402,15 @@ func TestColorWithoutLcms2(t *testing.T) {
 	}
 }
 
+func TestSVGWithoutResvg(t *testing.T) {
+	s := serverWith(t, t.TempDir(), gearkit.Config{})
+	svg := base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>`))
+	code, _, body := post(t, s.URL+"/convert", map[string]any{"images": []any{svg}, "output": map[string]any{"format": "png"}})
+	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["unsupported"]`) {
+		t.Errorf("svg without resvg.wasm: %d %s", code, body)
+	}
+}
+
 func num(v any) float64 {
 	f, _ := v.(float64)
 	return f

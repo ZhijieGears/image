@@ -22,7 +22,8 @@ config:
       items: {type: string}
       description: >-
         Units loaded on first use instead of at start-up, as path.Match patterns: font (the default watermark font)
-        and lcms2 (the colour engine, lcms2.wasm compiled, with its built-in profiles).
+        lcms2 (the colour engine, lcms2.wasm compiled, with its built-in profiles) and resvg (the SVG rasteriser,
+        resvg.wasm compiled).
     limits:
       type: object
       additionalProperties: false
@@ -43,6 +44,14 @@ data:
     sha256: 89fa0ac0ecd8087347ee62b4654f276a2ab231f7a630e1b1b5989fd5b3b42f76
     license: MIT
     attribution: "Little CMS 2.20 (https://github.com/mm2/Little-CMS, MIT), built for WebAssembly with wasi-sdk 34 by data/lcms2/build.sh"
+  - name: resvg
+    file: resvg.wasm
+    version: "0.50.0"
+    release: https://github.com/ZhijieGears/image/releases/download/data/resvg/0.50.0/resvg.wasm
+    size: 2723301
+    sha256: d2f8ac4ecadbd2accf98846aa42bf7bd60ec516e85a4c4266ad881331090e116
+    license: Apache-2.0 OR MIT
+    attribution: "resvg 0.50.0 (https://github.com/linebender/resvg, Apache-2.0 OR MIT) and the crates of data/resvg/Cargo.lock, built for WebAssembly with Rust 1.99.1 by data/resvg/build.sh"
 provided: []
 services: []
 needs: []

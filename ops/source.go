@@ -20,6 +20,7 @@ import (
 	"golang.org/x/image/webp"
 
 	"github.com/ZhijieGears/image/gen"
+	"github.com/ZhijieGears/image/resvg"
 )
 
 type Source struct {
@@ -31,10 +32,13 @@ type Source struct {
 	Meta      Meta
 	tiffPages []uint32
 	preview   []byte
-	limits    Limits
+	limits    Env
+	svg       *resvg.Renderer
+	svgW      float64
+	svgH      float64
 }
 
-func Open(b []byte, l Limits) (*Source, *Problem) {
+func Open(b []byte, l Env) (*Source, *Problem) {
 	if len(b) > l.FileBytes {
 		return nil, problem(ProblemBytes, fmt.Sprintf("%d bytes is over the limit %d", len(b), l.FileBytes))
 	}
@@ -81,6 +85,8 @@ func (s *Source) open() *Problem {
 		return s.openTIFF()
 	case InRaw:
 		return s.openRaw()
+	case InSVG:
+		return s.openSVG()
 	}
 	if err != nil {
 		return corrupt(err)
@@ -267,7 +273,7 @@ func (s *Source) Exif() *Exif {
 // transforms themselves, and ISO/IEC 23008-12 section 6.5.10 says the Exif orientation must then be ignored.
 func (s *Source) Orientation() int {
 	switch s.Format {
-	case InHEIC, InAVIF:
+	case InHEIC, InAVIF, InSVG:
 		return 1
 	}
 	return s.Exif().Orientation()
@@ -280,6 +286,9 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 	r := bytes.NewReader(s.Data)
 	var img image.Image
 	var err error
+	if s.Format == InSVG {
+		return s.rasterSVG()
+	}
 	switch s.Format {
 	case InJPEG:
 		img, err = decodeJPEG(s.Data)

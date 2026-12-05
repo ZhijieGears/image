@@ -3,6 +3,8 @@ package ops
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/ZhijieGears/image/resvg"
 )
 
 type Limits struct {
@@ -43,3 +45,8 @@ func (l Limits) Size(w, h int) *Problem {
 // u32 converts a length or offset within one file or request; the contract's maxLength (70000000 characters of
 // base64) and limits.file_bytes keep them far under 4 GiB.
 func u32(n int) uint32 { return uint32(n) } //nolint:gosec // see the comment above
+
+type Env struct {
+	Limits
+	SVG func() (*resvg.Renderer, error)
+}

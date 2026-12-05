@@ -25,7 +25,7 @@ type Handler interface {
 	// one output per page asked for (pages, default all), except that tiff output writes all of them as
 	// the pages of one file. EXIF orientation is applied to the pixels unless auto_orient is false. Raw
 	// camera files give the largest JPEG preview the camera embedded (the full-size rendering for current
-	// cameras), decoded.
+	// cameras), decoded; svg is rasterised at its own size in CSS pixels times scale.
 	//
 	// POST /convert
 	Convert(ctx context.Context, req *ConvertRequest) (*ConvertOK, error)
@@ -67,8 +67,8 @@ type Handler interface {
 	// Everything else that is not pixels goes: EXIF (with GPS position, camera serial numbers and
 	// thumbnails), XMP, IPTC and Photoshop resources, comments, text chunks, and for jpeg every
 	// application segment. Other formats are decoded and written again in the same format (the EXIF
-	// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw
-	// inputs become png.
+	// orientation applied to the pixels), which keeps nothing but the pixels and the ICC profile; raw and
+	// svg inputs become png.
 	//
 	// POST /metadata/strip
 	StripMetadata(ctx context.Context, req *StripMetadataRequest) (*StripMetadataOK, error)
