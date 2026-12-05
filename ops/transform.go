@@ -16,7 +16,7 @@ func FilterOf(f gen.OptResizeFilter) *Filter {
 		k = Linear()
 	case gen.ResizeFilterCatmullRom:
 		k = CatmullRom()
-	default:
+	case gen.ResizeFilterLanczos3:
 		k = Lanczos3()
 	}
 	return &k
@@ -30,12 +30,14 @@ func cutBox(iw, ih, w, h int, pos gen.ResizePosition) image.Rectangle {
 		x = 0
 	case gen.ResizePositionRight, gen.ResizePositionTopRight, gen.ResizePositionBottomRight:
 		x = iw - w
+	case gen.ResizePositionCenter, gen.ResizePositionTop, gen.ResizePositionBottom:
 	}
 	switch pos {
 	case gen.ResizePositionTop, gen.ResizePositionTopLeft, gen.ResizePositionTopRight:
 		y = 0
 	case gen.ResizePositionBottom, gen.ResizePositionBottomLeft, gen.ResizePositionBottomRight:
 		y = ih - h
+	case gen.ResizePositionCenter, gen.ResizePositionLeft, gen.ResizePositionRight:
 	}
 	return image.Rect(x, y, x+w, y+h)
 }

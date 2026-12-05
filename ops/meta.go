@@ -273,7 +273,7 @@ func jpegStructure(s Segment) bool {
 	if m == mAPPE && bytes.HasPrefix(s.Body, adobeID) {
 		return true
 	}
-	return !((m >= mAPP0 && m <= 0xEF) || m == mCOM)
+	return (m < mAPP0 || m > 0xEF) && m != mCOM
 }
 
 // jpegMetaSegment reports the segments an Embed replaces: Exif, XMP (with its extension) and ICC.
@@ -340,7 +340,7 @@ func jpegMetaSegments(e Embed) ([]byte, *Problem) {
 		}
 		for i := range n {
 			part := e.ICC[i*iccChunk : min(len(e.ICC), (i+1)*iccChunk)]
-			body := append(append(slices.Clone(iccID), byte(i+1), byte(n)), part...) //nolint:gosec // n is at most 255, checked above
+			body := append(append(slices.Clone(iccID), byte(i+1), byte(n)), part...)
 			out = append(out, jpegSegment(mAPP2, body)...)
 		}
 	}
@@ -473,8 +473,8 @@ func rewriteWebP(chunks []Segment, keepOther bool, e Embed) ([]byte, bool) {
 	}
 	x := make([]byte, 10)
 	x[0] = flags
-	x[4], x[5], x[6] = byte(w-1), byte((w-1)>>8), byte((w-1)>>16)
-	x[7], x[8], x[9] = byte(h-1), byte((h-1)>>8), byte((h-1)>>16)
+	x[4], x[5], x[6] = byte(w-1), byte((w-1)>>8), byte((w-1)>>16) //nolint:gosec // the low three bytes of a 24-bit field
+	x[7], x[8], x[9] = byte(h-1), byte((h-1)>>8), byte((h-1)>>16) //nolint:gosec // the low three bytes of a 24-bit field
 	parts = append(parts, riffChunk("VP8X", x))
 	if e.ICC != nil {
 		parts = append(parts, riffChunk("ICCP", e.ICC))

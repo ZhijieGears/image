@@ -130,6 +130,7 @@ func ExifEdits(sets []gen.ExifSet) ([]ExifEdit, error) {
 			ifd = ifdExif
 		case gen.ExifSetIfdGps:
 			ifd = ifdGPS
+		case gen.ExifSetIfdIfd0:
 		}
 		t, ok := tagByName(ifd, s.Tag)
 		if !ok {
@@ -254,7 +255,7 @@ func StripMetadata(req *gen.StripMetadataRequest, b64 string, l Limits) (gen.Str
 	case InJPEG, InPNG, InWebP:
 		if o := x.Orientation(); keepOrient && o != 1 {
 			c := &Exif{Order: x.Order}
-			c.Set(ifd0, tagOrient, tShort, 1, x.Order.AppendUint16(nil, uint16(o)))
+			c.Set(ifd0, tagOrient, tShort, 1, x.Order.AppendUint16(nil, uint16(o))) //nolint:gosec // an orientation is 1 to 8
 			e.Exif = c.Encode()
 		}
 		keep := func(g Segment) bool { return jpegStructure(g) }

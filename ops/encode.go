@@ -2,6 +2,7 @@ package ops
 
 import (
 	"bytes"
+	"cmp"
 	"compress/zlib"
 	"encoding/binary"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"math"
+	"slices"
 
 	"github.com/gen2brain/gav1d/avif"
 	"github.com/gen2brain/h265/heic"
@@ -34,6 +37,7 @@ func DefaultQuality(f gen.OutputFormat) int {
 		return 85
 	case gen.OutputFormatWEBP:
 		return 80
+	case gen.OutputFormatPNG, gen.OutputFormatAvif, gen.OutputFormatHeic, gen.OutputFormatTiff, gen.OutputFormatBmp:
 	}
 	return 60
 }
@@ -47,6 +51,7 @@ func maxSide(f gen.OutputFormat) int {
 		return 16383
 	case gen.OutputFormatPNG, gen.OutputFormatAvif, gen.OutputFormatHeic:
 		return 1<<31 - 1
+	case gen.OutputFormatJpeg, gen.OutputFormatTiff, gen.OutputFormatBmp:
 	}
 	return 65535
 }
@@ -113,7 +118,8 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		}
 		return buf.Bytes(), nil, nil
 	case gen.OutputFormatTiff:
-		return encodeTIFF(pages, o.Embed), nil, nil
+		b, p := encodeTIFF(pages, o.Embed)
+		return b, p, nil
 	case gen.OutputFormatBmp:
 		if !Opaque(m) {
 			Flatten(m, o.Background)
@@ -143,10 +149,10 @@ func forEncoder(m *image.RGBA) image.Image {
 			case 0xFF:
 				copy(dp[x:x+4], sp[x:x+4])
 			default:
-				dp[x] = uint8((uint32(sp[x])*255 + a/2) / a)
-				dp[x+1] = uint8((uint32(sp[x+1])*255 + a/2) / a)
-				dp[x+2] = uint8((uint32(sp[x+2])*255 + a/2) / a)
-				dp[x+3] = uint8(a)
+				dp[x] = uint8((uint32(sp[x])*255 + a/2) / a)     //nolint:gosec // premultiplied: a colour is at most its alpha, so the result is at most 255
+				dp[x+1] = uint8((uint32(sp[x+1])*255 + a/2) / a) //nolint:gosec // premultiplied: a colour is at most its alpha, so the result is at most 255
+				dp[x+2] = uint8((uint32(sp[x+2])*255 + a/2) / a) //nolint:gosec // premultiplied: a colour is at most its alpha, so the result is at most 255
+				dp[x+3] = sp[x+3]
 			}
 		}
 	}
@@ -155,9 +161,11 @@ func forEncoder(m *image.RGBA) image.Image {
 
 // encodeTIFF writes pages as a baseline TIFF 6.0 file: one strip per page, Deflate (Adobe, compression 8) with the
 // horizontal differencing predictor (section 14), RGB or RGB with unassociated alpha (ExtraSamples 2), little
-// endian; the ICC profile (tag 34675) and the XMP packet (tag 700) go on every page.
-func encodeTIFF(pages []*image.RGBA, e Embed) []byte {
+// endian; the ICC profile (tag 34675) and the XMP packet (tag 700) go on every page. Offsets are 32-bit (section 2),
+// so a file past 4 GiB is an output problem.
+func encodeTIFF(pages []*image.RGBA, e Embed) ([]byte, *Problem) {
 	le := binary.LittleEndian
+	u32 := func(n int) uint32 { return uint32(n) } //nolint:gosec // sides are within maxSide and the file is checked below to stay within 4 GiB
 	out := []byte("II*\x00\x00\x00\x00\x00")
 	prevNext := 4
 	for _, m := range pages {
@@ -214,15 +222,15 @@ func encodeTIFF(pages []*image.RGBA, e Embed) []byte {
 			bps = short(8, 8, 8, 8)
 		}
 		fields := []field{
-			{0x0100, tLong, 1, long(uint32(w))},
-			{0x0101, tLong, 1, long(uint32(h))},
-			{0x0102, tShort, uint32(spp), bps},
+			{0x0100, tLong, 1, long(u32(w))},
+			{0x0101, tLong, 1, long(u32(h))},
+			{0x0102, tShort, u32(spp), bps},
 			{0x0103, tShort, 1, short(8)},
 			{0x0106, tShort, 1, short(2)},
-			{0x0111, tLong, 1, long(uint32(stripAt))},
+			{0x0111, tLong, 1, long(u32(stripAt))},
 			{0x0115, tShort, 1, short(uint16(spp))},
-			{0x0116, tLong, 1, long(uint32(h))},
-			{0x0117, tLong, 1, long(uint32(len(strip)))},
+			{0x0116, tLong, 1, long(u32(h))},
+			{0x0117, tLong, 1, long(u32(len(strip)))},
 			{0x011C, tShort, 1, short(1)},
 			{0x013D, tShort, 1, short(2)},
 		}
@@ -233,26 +241,19 @@ func encodeTIFF(pages []*image.RGBA, e Embed) []byte {
 			fields = append(fields, field{0x0152, tShort, 1, short(2)})
 		}
 		if e.XMP != nil {
-			fields = append(fields, field{0x02BC, tByte, uint32(len(e.XMP)), e.XMP})
+			fields = append(fields, field{0x02BC, tByte, u32(len(e.XMP)), e.XMP})
 		}
 		if e.ICC != nil {
-			fields = append(fields, field{0x8773, tUndefined, uint32(len(e.ICC)), e.ICC})
+			fields = append(fields, field{0x8773, tUndefined, u32(len(e.ICC)), e.ICC})
 		}
-		sortFields := func() {
-			for i := 1; i < len(fields); i++ {
-				for j := i; j > 0 && fields[j].tag < fields[j-1].tag; j-- {
-					fields[j], fields[j-1] = fields[j-1], fields[j]
-				}
-			}
-		}
-		sortFields()
+		slices.SortFunc(fields, func(a, b field) int { return cmp.Compare(a.tag, b.tag) })
 		if len(out)&1 == 1 {
 			out = append(out, 0)
 		}
 		ifdAt := len(out)
-		le.PutUint32(out[prevNext:], uint32(ifdAt))
+		le.PutUint32(out[prevNext:], u32(ifdAt))
 		data := ifdAt + 2 + 12*len(fields) + 4
-		out = le.AppendUint16(out, uint16(len(fields)))
+		out = le.AppendUint16(out, uint16(len(fields))) //nolint:gosec // at most 14 fields
 		var extra []byte
 		for _, f := range fields {
 			out = le.AppendUint16(out, f.tag)
@@ -264,7 +265,7 @@ func encodeTIFF(pages []*image.RGBA, e Embed) []byte {
 				out = append(out, v...)
 				continue
 			}
-			out = le.AppendUint32(out, uint32(data+len(extra)))
+			out = le.AppendUint32(out, u32(data+len(extra)))
 			extra = append(extra, f.value...)
 			if len(extra)&1 == 1 {
 				extra = append(extra, 0)
@@ -274,5 +275,8 @@ func encodeTIFF(pages []*image.RGBA, e Embed) []byte {
 		out = le.AppendUint32(out, 0)
 		out = append(out, extra...)
 	}
-	return out
+	if len(out) > math.MaxUint32 {
+		return nil, problem(ProblemOutput, "the tiff file is over the 4 GiB its 32-bit offsets address")
+	}
+	return out, nil
 }

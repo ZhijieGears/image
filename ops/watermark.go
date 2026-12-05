@@ -241,7 +241,7 @@ func fade(m *image.RGBA, opacity float64) {
 	}
 	k := uint32(math.Round(opacity * 256))
 	for i := range m.Pix {
-		m.Pix[i] = uint8(uint32(m.Pix[i]) * k >> 8)
+		m.Pix[i] = uint8(uint32(m.Pix[i]) * k >> 8) //nolint:gosec // k is at most 256 for an opacity below 1
 	}
 }
 
@@ -334,12 +334,14 @@ func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Limits) (gen
 				x = margin
 			case gen.WatermarkRequestPositionRight, gen.WatermarkRequestPositionTopRight, gen.WatermarkRequestPositionBottomRight:
 				x = W - sw - margin
+			case gen.WatermarkRequestPositionCenter, gen.WatermarkRequestPositionTop, gen.WatermarkRequestPositionBottom, gen.WatermarkRequestPositionTile:
 			}
 			switch pos {
 			case gen.WatermarkRequestPositionTop, gen.WatermarkRequestPositionTopLeft, gen.WatermarkRequestPositionTopRight:
 				y = margin
 			case gen.WatermarkRequestPositionBottom, gen.WatermarkRequestPositionBottomLeft, gen.WatermarkRequestPositionBottomRight:
 				y = H - sh - margin
+			case gen.WatermarkRequestPositionCenter, gen.WatermarkRequestPositionLeft, gen.WatermarkRequestPositionRight, gen.WatermarkRequestPositionTile:
 			}
 			at(x, y)
 		}

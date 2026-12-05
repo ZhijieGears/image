@@ -107,7 +107,7 @@ func PNGChunks(b []byte) ([]Segment, error) {
 
 func pngChunk(kind string, body []byte) []byte {
 	out := make([]byte, 12+len(body))
-	binary.BigEndian.PutUint32(out, uint32(len(body)))
+	binary.BigEndian.PutUint32(out, u32(len(body)))
 	copy(out[4:], kind)
 	copy(out[8:], body)
 	binary.BigEndian.PutUint32(out[8+len(body):], crc32.ChecksumIEEE(out[4:8+len(body)]))
@@ -148,7 +148,7 @@ func riffChunk(kind string, body []byte) []byte {
 	n := len(body)
 	out := make([]byte, 8+n+n&1)
 	copy(out, kind)
-	binary.LittleEndian.PutUint32(out[4:], uint32(n))
+	binary.LittleEndian.PutUint32(out[4:], u32(n))
 	copy(out[8:], body)
 	return out
 }
@@ -160,7 +160,7 @@ func riffFile(chunks [][]byte) []byte {
 	}
 	out := make([]byte, 8, 8+n)
 	copy(out, "RIFF")
-	binary.LittleEndian.PutUint32(out[4:], uint32(n))
+	binary.LittleEndian.PutUint32(out[4:], u32(n))
 	out = append(out, "WEBP"...)
 	for _, c := range chunks {
 		out = append(out, c...)

@@ -28,10 +28,10 @@ func RGBA(src image.Image) *image.RGBA {
 				case 0:
 					dp[x], dp[x+1], dp[x+2], dp[x+3] = 0, 0, 0, 0
 				default:
-					dp[x] = uint8((uint32(sp[x])*a + 127) / 255)
-					dp[x+1] = uint8((uint32(sp[x+1])*a + 127) / 255)
-					dp[x+2] = uint8((uint32(sp[x+2])*a + 127) / 255)
-					dp[x+3] = uint8(a)
+					dp[x] = uint8((uint32(sp[x])*a + 127) / 255)     //nolint:gosec // a channel times an alpha over 255 is at most 255
+					dp[x+1] = uint8((uint32(sp[x+1])*a + 127) / 255) //nolint:gosec // a channel times an alpha over 255 is at most 255
+					dp[x+2] = uint8((uint32(sp[x+2])*a + 127) / 255) //nolint:gosec // a channel times an alpha over 255 is at most 255
+					dp[x+3] = sp[x+3]
 				}
 			}
 		}
@@ -50,7 +50,7 @@ func RGBA(src image.Image) *image.RGBA {
 		for y := range b.Dy() {
 			dp := dst.Pix[y*dst.Stride:]
 			for x := range b.Dx() {
-				c := color.RGBAModel.Convert(src.At(b.Min.X+x, b.Min.Y+y)).(color.RGBA)
+				c, _ := color.RGBAModel.Convert(src.At(b.Min.X+x, b.Min.Y+y)).(color.RGBA)
 				dp[4*x], dp[4*x+1], dp[4*x+2], dp[4*x+3] = c.R, c.G, c.B, c.A
 			}
 		}
@@ -80,9 +80,9 @@ func Flatten(m *image.RGBA, bg color.RGBA) {
 			if ia == 0 {
 				continue
 			}
-			row[x] = uint8(uint32(row[x]) + (uint32(bg.R)*ia+127)/255)
-			row[x+1] = uint8(uint32(row[x+1]) + (uint32(bg.G)*ia+127)/255)
-			row[x+2] = uint8(uint32(row[x+2]) + (uint32(bg.B)*ia+127)/255)
+			row[x] = uint8(uint32(row[x]) + (uint32(bg.R)*ia+127)/255)     //nolint:gosec // premultiplied: the colour is at most the alpha, plus the background over 255 − alpha
+			row[x+1] = uint8(uint32(row[x+1]) + (uint32(bg.G)*ia+127)/255) //nolint:gosec // premultiplied: the colour is at most the alpha, plus the background over 255 − alpha
+			row[x+2] = uint8(uint32(row[x+2]) + (uint32(bg.B)*ia+127)/255) //nolint:gosec // premultiplied: the colour is at most the alpha, plus the background over 255 − alpha
 			row[x+3] = 0xFF
 		}
 	}

@@ -26,17 +26,18 @@ func compareImage(got any, want map[string]any, input string) []string {
 			msgs = append(msgs, fmt.Sprintf("%s %v, want %v", k, g[k], w))
 		}
 	}
-	data, err := base64.StdEncoding.DecodeString(g["data"].(string))
+	gd, _ := g["data"].(string)
+	data, err := base64.StdEncoding.DecodeString(gd)
 	if err != nil {
 		return append(msgs, "data is not base64")
 	}
-	if float64(len(data)) != g["bytes"].(float64) {
+	if float64(len(data)) != num(g["bytes"]) {
 		msgs = append(msgs, fmt.Sprintf("bytes %v, the data has %d", g["bytes"], len(data)))
 	}
 	if mb, ok := want["max_bytes"].(float64); ok && float64(len(data)) > mb {
 		msgs = append(msgs, fmt.Sprintf("%d bytes, over %v", len(data), mb))
 	}
-	if st, ok := want["smaller_than"].([]any); ok && (g["width"].(float64) >= st[0].(float64) || g["height"].(float64) >= st[1].(float64)) {
+	if st, ok := want["smaller_than"].([]any); ok && (num(g["width"]) >= num(st[0]) || num(g["height"]) >= num(st[1])) {
 		msgs = append(msgs, fmt.Sprintf("%vx%v is not smaller than %v", g["width"], g["height"], st))
 	}
 	if want["same_scans"] == true {
@@ -70,7 +71,7 @@ func compareImage(got any, want map[string]any, input string) []string {
 		return append(msgs, fmt.Sprintf("decoded size %v, ref %v", gotPix.Rect, refPix.Rect))
 	}
 	if ch, ok := want["changed"].([]any); ok {
-		r := goimage.Rect(int(ch[0].(float64)), int(ch[1].(float64)), int(ch[2].(float64)), int(ch[3].(float64)))
+		r := goimage.Rect(int(num(ch[0])), int(num(ch[1])), int(num(ch[2])), int(num(ch[3])))
 		inside := false
 		for y := range gotPix.Rect.Dy() {
 			for x := range gotPix.Rect.Dx() {
@@ -112,3 +113,9 @@ func compareImage(got any, want map[string]any, input string) []string {
 // visible gives premultiplied 8-bit RGBA: what a pixel looks like over black. Comparing it rather than the
 // non-premultiplied values keeps the rounding of nearly transparent pixels, which the eye cannot see, from counting.
 func visible(img goimage.Image) *goimage.RGBA { return ops.RGBA(img) }
+
+// num reads a JSON number; anything else is 0, which no expectation holds.
+func num(v any) float64 {
+	f, _ := v.(float64)
+	return f
+}

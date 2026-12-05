@@ -112,7 +112,7 @@ func (t *TIFF) allIFDs(limit int) []*IFD {
 				continue
 			}
 			for _, off := range t.Uints(e) {
-				if d, err := t.IFD(uint32(off)); err == nil && len(out) < limit {
+				if d, err := t.IFD(uint32(off)); err == nil && len(out) < limit { //nolint:gosec // a LONG or IFD value, 32 bits at most
 					out = append(out, d)
 				}
 			}

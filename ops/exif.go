@@ -54,7 +54,7 @@ func ParseExif(b []byte) (*Exif, error) {
 		for _, e := range d {
 			if e.Tag == tag {
 				if v := t.Uints(e); len(v) > 0 {
-					if s, err := t.IFD(uint32(v[0])); err == nil {
+					if s, err := t.IFD(uint32(v[0])); err == nil { //nolint:gosec // a SHORT, LONG or IFD value, 32 bits at most
 						x.IFDs[into] = s.Entries
 					}
 				}
@@ -98,7 +98,7 @@ func (x *Exif) Orientation() int {
 }
 
 func lookupTag(ifd int, tag uint16) (tagName, bool) {
-	tab := uint8(ifd)
+	tab := uint8(ifd) //nolint:gosec // one of the five IFD indexes
 	if ifd == ifd1 {
 		tab = 0
 	}
@@ -176,15 +176,15 @@ func (x *Exif) Value(e Entry) string {
 		case tShort:
 			parts = append(parts, strconv.FormatUint(uint64(o.Uint16(v)), 10))
 		case tSShort:
-			parts = append(parts, strconv.FormatInt(int64(int16(o.Uint16(v))), 10))
+			parts = append(parts, strconv.FormatInt(int64(int16(o.Uint16(v))), 10)) //nolint:gosec // reinterprets the bits as the signed type (TIFF 6.0 section 2)
 		case tLong, tIFD:
 			parts = append(parts, strconv.FormatUint(uint64(o.Uint32(v)), 10))
 		case tSLong:
-			parts = append(parts, strconv.FormatInt(int64(int32(o.Uint32(v))), 10))
+			parts = append(parts, strconv.FormatInt(int64(int32(o.Uint32(v))), 10)) //nolint:gosec // reinterprets the bits as the signed type (TIFF 6.0 section 2)
 		case tRational:
 			parts = append(parts, fmt.Sprintf("%d/%d", o.Uint32(v), o.Uint32(v[4:])))
 		case tSRational:
-			parts = append(parts, fmt.Sprintf("%d/%d", int32(o.Uint32(v)), int32(o.Uint32(v[4:]))))
+			parts = append(parts, fmt.Sprintf("%d/%d", int32(o.Uint32(v)), int32(o.Uint32(v[4:])))) //nolint:gosec // reinterprets the bits as the signed type (TIFF 6.0 section 2)
 		case tFloat:
 			parts = append(parts, strconv.FormatFloat(float64(math.Float32frombits(o.Uint32(v))), 'g', -1, 32))
 		case tDouble:
@@ -294,7 +294,7 @@ func (x *Exif) Encode() []byte {
 	}
 	if hasThumb {
 		ptr(ifd1, tagThumbOff)
-		ifds[ifd1] = append(ifds[ifd1], Entry{Tag: tagThumbLen, Type: tLong, Count: 1, Value: o.AppendUint32(nil, uint32(len(x.Thumb)))})
+		ifds[ifd1] = append(ifds[ifd1], Entry{Tag: tagThumbLen, Type: tLong, Count: 1, Value: o.AppendUint32(nil, u32(len(x.Thumb)))})
 	} else {
 		ifds[ifd1] = nil
 	}
@@ -329,7 +329,7 @@ func (x *Exif) Encode() []byte {
 	setPtr := func(i int, tag uint16, v int) {
 		for j := range ifds[i] {
 			if ifds[i][j].Tag == tag {
-				ifds[i][j].Value = o.AppendUint32(nil, uint32(v))
+				ifds[i][j].Value = o.AppendUint32(nil, u32(v))
 			}
 		}
 	}
@@ -342,7 +342,7 @@ func (x *Exif) Encode() []byte {
 			continue
 		}
 		es := ifds[i]
-		out = o.AppendUint16(out, uint16(len(es)))
+		out = o.AppendUint16(out, uint16(len(es))) //nolint:gosec // entries come from a file's 16-bit counts and the edits of one request
 		data := at[i] + 2 + 12*len(es) + 4
 		var extra []byte
 		for _, e := range es {
@@ -355,7 +355,7 @@ func (x *Exif) Encode() []byte {
 				out = append(out, v...)
 				continue
 			}
-			out = o.AppendUint32(out, uint32(data+len(extra)))
+			out = o.AppendUint32(out, u32(data+len(extra)))
 			extra = append(extra, e.Value...)
 			if len(e.Value)&1 == 1 {
 				extra = append(extra, 0)
@@ -417,13 +417,13 @@ func EncodeValue(typ uint16, s string, o byteOrder) ([]byte, uint32, error) {
 			}
 		}
 		b := append([]byte(s), 0)
-		return b, uint32(len(b)), nil
+		return b, u32(len(b)), nil
 	case tByte, tSByte, tUndefined:
 		b, err := hex.DecodeString(s)
 		if err != nil {
 			return nil, 0, fmt.Errorf("%q is not hex", s)
 		}
-		return b, uint32(len(b)), nil
+		return b, u32(len(b)), nil
 	}
 	fields := strings.Fields(s)
 	if len(fields) == 0 {
@@ -437,13 +437,13 @@ func EncodeValue(typ uint16, s string, o byteOrder) ([]byte, uint32, error) {
 			if err != nil || (typ == tShort && (v < 0 || v > math.MaxUint16)) || (typ == tSShort && (v < math.MinInt16 || v > math.MaxInt16)) {
 				return nil, 0, fmt.Errorf("%q is not a %s", f, typeName(typ))
 			}
-			out = o.AppendUint16(out, uint16(v))
+			out = o.AppendUint16(out, uint16(v)) //nolint:gosec // range checked above
 		case tLong, tSLong:
 			v, err := strconv.ParseInt(f, 10, 64)
 			if err != nil || (typ == tLong && (v < 0 || v > math.MaxUint32)) || (typ == tSLong && (v < math.MinInt32 || v > math.MaxInt32)) {
 				return nil, 0, fmt.Errorf("%q is not a %s", f, typeName(typ))
 			}
-			out = o.AppendUint32(out, uint32(v))
+			out = o.AppendUint32(out, uint32(v)) //nolint:gosec // range checked above
 		case tRational, tSRational:
 			n, d, ok := strings.Cut(f, "/")
 			if !ok {
@@ -458,8 +458,8 @@ func EncodeValue(typ uint16, s string, o byteOrder) ([]byte, uint32, error) {
 			if err1 != nil || err2 != nil || nv < lo || nv > hi || dv < lo || dv > hi {
 				return nil, 0, fmt.Errorf("%q is not a %s (n/d)", f, typeName(typ))
 			}
-			out = o.AppendUint32(out, uint32(nv))
-			out = o.AppendUint32(out, uint32(dv))
+			out = o.AppendUint32(out, uint32(nv)) //nolint:gosec // range checked above
+			out = o.AppendUint32(out, uint32(dv)) //nolint:gosec // range checked above
 		case tFloat:
 			v, err := strconv.ParseFloat(f, 32)
 			if err != nil {
@@ -476,5 +476,5 @@ func EncodeValue(typ uint16, s string, o byteOrder) ([]byte, uint32, error) {
 			return nil, 0, fmt.Errorf("type %d cannot be written", typ)
 		}
 	}
-	return out, uint32(len(fields)), nil
+	return out, u32(len(fields)), nil
 }

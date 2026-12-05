@@ -159,7 +159,7 @@ func ConvertColor(ctx context.Context, req *gen.ConvertColorRequest, c *Color, t
 		if layout == lcms.CMYK {
 			a = 0xFF
 		}
-		c := color.RGBAModel.Convert(color.NRGBA{r, g, b, a}).(color.RGBA)
+		c, _ := color.RGBAModel.Convert(color.NRGBA{r, g, b, a}).(color.RGBA)
 		m.Pix[4*i], m.Pix[4*i+1], m.Pix[4*i+2], m.Pix[4*i+3] = c.R, c.G, c.B, c.A
 	}
 	m = Orient(m, s.Orientation())

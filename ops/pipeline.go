@@ -58,7 +58,7 @@ func ParseColor(c gen.OptColor, def color.RGBA) color.RGBA {
 		return color.RGBA{b[0], b[1], b[2], 0xFF}
 	}
 	a := uint32(b[3])
-	return color.RGBA{uint8(uint32(b[0]) * a / 255), uint8(uint32(b[1]) * a / 255), uint8(uint32(b[2]) * a / 255), b[3]}
+	return color.RGBA{uint8(uint32(b[0]) * a / 255), uint8(uint32(b[1]) * a / 255), uint8(uint32(b[2]) * a / 255), b[3]} //nolint:gosec // a channel times an alpha over 255 is at most 255
 }
 
 var white = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}

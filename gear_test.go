@@ -226,7 +226,8 @@ func maxItems(t *testing.T, path, field string) int {
 				if ref, ok := r["$ref"].(string); ok {
 					v = doc
 					for _, part := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {
-						v = v.(map[string]any)[part]
+						m, _ := v.(map[string]any)
+						v = m[part]
 					}
 				}
 			}
@@ -265,7 +266,8 @@ func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, go
 			msgs = append(msgs, fmt.Sprintf("%d images, want %d", len(g), len(w)))
 		} else {
 			for i := range w {
-				msgs = append(msgs, compareImage(g[i], w[i].(map[string]any), input)...)
+				wi, _ := w[i].(map[string]any)
+				msgs = append(msgs, compareImage(g[i], wi, input)...)
 			}
 		}
 		delete(want, "images")
@@ -273,7 +275,7 @@ func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, go
 	}
 	if q, ok := want["quality"].(map[string]any); ok {
 		v, _ := got["quality"].(float64)
-		if v < q["min"].(float64) || v > q["max"].(float64) {
+		if v < num(q["min"]) || v > num(q["max"]) {
 			msgs = append(msgs, fmt.Sprintf("quality %v outside %v", got["quality"], q))
 		}
 		delete(want, "quality")

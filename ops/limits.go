@@ -42,3 +42,7 @@ func (l Limits) Size(w, h int) *Problem {
 	}
 	return nil
 }
+
+// u32 converts a length or offset within one file or request; the contract's maxLength (70000000 characters of
+// base64) and limits.file_bytes keep them far under 4 GiB.
+func u32(n int) uint32 { return uint32(n) } //nolint:gosec // see the comment above

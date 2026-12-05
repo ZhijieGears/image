@@ -34,6 +34,7 @@ func Stitch(req *gen.StitchRequest, images []string, l Limits) (gen.StitchResult
 		cols = 1
 	case gen.StitchRequestDirectionHorizontal:
 		cols = len(pics)
+	case gen.StitchRequestDirectionGrid:
 	}
 	match := req.Match.Or(true)
 	if match {
@@ -47,7 +48,7 @@ func Stitch(req *gen.StitchRequest, images []string, l Limits) (gen.StitchResult
 				nw, nh = fw, max(1, int(math.Round(float64(h)*float64(fw)/float64(w))))
 			case gen.StitchRequestDirectionHorizontal:
 				nw, nh = max(1, int(math.Round(float64(w)*float64(fh)/float64(h)))), fh
-			default:
+			case gen.StitchRequestDirectionGrid:
 				nw, nh = fw, fh
 			}
 			if p := l.Size(nw, nh); p != nil {
@@ -88,6 +89,7 @@ func Stitch(req *gen.StitchRequest, images []string, l Limits) (gen.StitchResult
 			return 0
 		case gen.StitchRequestAlignEnd:
 			return cell - size
+		case gen.StitchRequestAlignCenter:
 		}
 		return (cell - size) / 2
 	}

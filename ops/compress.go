@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"errors"
 	"image"
 	"math"
 
@@ -67,7 +68,7 @@ func Compress(req *gen.CompressRequest, b64 string, l Limits) (gen.CompressResul
 	for step := 1; ; step++ {
 		b, q, ok, err := fitQuality(m, out, lo, hi, req.MaxBytes)
 		if err != nil {
-			if pr, isP := err.(*Problem); isP {
+			if pr := (*Problem)(nil); errors.As(err, &pr) {
 				res.Problems = ProblemList(pr)
 				return res, nil
 			}

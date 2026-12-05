@@ -154,7 +154,7 @@ func (e *Engine) Builtin(ctx context.Context, kind int) ([]byte, error) {
 			if err != nil {
 				return err
 			}
-			res, err := in.builtin.Call(ctx, uint64(kind), uint64(p), uint64(size))
+			res, err := in.builtin.Call(ctx, arg(kind), arg(p), arg(size))
 			if err != nil {
 				return err
 			}
@@ -195,7 +195,7 @@ func (e *Engine) Space(ctx context.Context, profile []byte) (string, error) {
 			return err
 		}
 		if s := uint32(res[0]); s != 0 { //nolint:gosec // lc_space returns a u32 signature
-			out = string([]byte{byte(s >> 24), byte(s >> 16), byte(s >> 8), byte(s)})
+			out = string([]byte{byte(s >> 24), byte(s >> 16), byte(s >> 8), byte(s)}) //nolint:gosec // the four bytes of the signature
 		}
 		return nil
 	})
@@ -226,8 +226,8 @@ func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLa
 		if err != nil {
 			return err
 		}
-		res, err := m.transform.Call(ctx, uint64(ps), uint64(len(src)), uint64(pd), uint64(len(dst)),
-			uint64(inLayout), uint64(outLayout), uint64(intent), uint64(flags), uint64(pi), uint64(po), uint64(n))
+		res, err := m.transform.Call(ctx, arg(ps), arg(len(src)), arg(pd), arg(len(dst)),
+			arg(inLayout), arg(outLayout), arg(intent), arg(flags), arg(pi), arg(po), arg(n))
 		if err != nil {
 			return err
 		}
@@ -248,3 +248,6 @@ func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLa
 	})
 	return out, err
 }
+
+// arg passes a size, pointer, layout or flag set, never negative, as a WebAssembly argument.
+func arg[T ~int | ~uint32](n T) uint64 { return uint64(n) }
