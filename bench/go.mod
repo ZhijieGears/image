@@ -6,11 +6,12 @@ replace github.com/ZhijieGears/image => ../
 
 require (
 	github.com/HugoSmits86/nativewebp v1.3.0
-	github.com/ZhijieGears/devkit/go v0.12.2
+	github.com/ZhijieGears/devkit/go v0.12.5
 	github.com/ZhijieGears/gearkit/go v0.4.2
 	github.com/ZhijieGears/image v0.0.0
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/disintegration/imaging v1.6.2
+	github.com/gen2brain/avif v0.6.0
 	github.com/gen2brain/gav1d v0.4.1
 	github.com/gen2brain/h265 v0.3.2
 	github.com/gen2brain/jpegli v0.4.2
@@ -37,7 +38,6 @@ require (
 	github.com/dlclark/regexp2/v2 v2.13.3 // indirect
 	github.com/ebitengine/purego v0.10.1 // indirect
 	github.com/fatih/color v1.19.0 // indirect
-	github.com/gen2brain/avif v0.6.0 // indirect
 	github.com/go-faster/errors v0.8.0 // indirect
 	github.com/go-faster/jx v1.2.0 // indirect
 	github.com/go-faster/yaml v0.4.6 // indirect

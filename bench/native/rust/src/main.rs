@@ -75,8 +75,6 @@ unsafe extern "C" {
     fn clock_gettime(clk: i32, ts: *mut libc_timespec) -> i32;
 }
 
-// Exif tags as the Gear's ExifTag lists them: "ifd tag type value" lines, the value in its notation (bytes in hex,
-// numbers in decimal, rationals as n/d, several values joined by spaces), the IFD pointers left out.
 fn type_name(t: u16) -> &'static str {
     ["", "byte", "ascii", "short", "long", "rational", "sbyte", "undefined", "sshort", "slong", "srational", "float", "double"].get(t as usize).copied().unwrap_or("")
 }
@@ -481,6 +479,8 @@ fn main() {
         let p = text.split_whitespace().filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect();
         cases.push(Case { p, input: std::fs::read(format!("{dir}/{n}.in")).unwrap() });
     }
+    let mem = std::env::var("GEARBENCH_MEM").as_deref() == Ok("1");
+    let before = LIVE.load(Ordering::Relaxed);
     let font = cases.iter().find_map(|c| c.p.get("font")).map(|path| {
         let mut db = resvg::usvg::fontdb::Database::new();
         db.load_font_data(std::fs::read(path).unwrap());
@@ -492,8 +492,6 @@ fn main() {
         db.set_fantasy_family(f);
         std::sync::Arc::new(db)
     });
-    let mem = std::env::var("GEARBENCH_MEM").as_deref() == Ok("1");
-    let before = LIVE.load(Ordering::Relaxed);
     if mem {
         for _ in 0..100 {
             for c in &cases {

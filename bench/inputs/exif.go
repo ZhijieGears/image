@@ -34,7 +34,6 @@ var ExifTags = []ExifTag{
 	{"gps", "GPSAltitude", 6, "rational", "25/2"},
 }
 
-// ExifWritten is ExifTags after the edit of the write case: Artist set to "Ada", Make removed.
 func ExifWritten() []ExifTag {
 	out := []ExifTag{}
 	for _, t := range ExifTags {
@@ -45,7 +44,6 @@ func ExifWritten() []ExifTag {
 	return append(out, ExifTag{"ifd0", "Artist", 315, "ascii", "Ada"})
 }
 
-// ExifJPEG is JPEG() with ExifTags written by the Gear.
 func ExifJPEG() []byte {
 	var sets []gen.ExifSet
 	for _, t := range ExifTags {

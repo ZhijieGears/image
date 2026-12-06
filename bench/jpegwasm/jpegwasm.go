@@ -48,7 +48,7 @@ func Encode(m *image.RGBA, quality int) ([]byte, error) {
 			return err
 		}
 		defer in.Release(context.Background(), src, res)
-		if _, err := in.Func("lj_encode").Call(context.Background(), uint64(src.P), uint64(w), uint64(h), uint64(quality), uint64(res.P)); err != nil { //nolint:gosec // image sizes and a quality of 1–100
+		if _, err := in.Func("lj_encode").Call(context.Background(), uint64(src.P), uint64(w), uint64(h), uint64(quality), uint64(res.P)); err != nil {
 			return err
 		}
 		ptr, err := in.Read(res, 8)
