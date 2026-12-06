@@ -16,6 +16,7 @@ import (
 	"github.com/ZhijieGears/image/bench/adapt/lcms"
 	"github.com/ZhijieGears/image/bench/adapt/libavif"
 	"github.com/ZhijieGears/image/bench/adapt/libjpegturbo"
+	"github.com/ZhijieGears/image/bench/adapt/littleexif"
 	"github.com/ZhijieGears/image/bench/adapt/moxcms"
 	"github.com/ZhijieGears/image/bench/adapt/nativewebp"
 	"github.com/ZhijieGears/image/bench/adapt/oksvg"
@@ -94,6 +95,7 @@ var Parts = []Part{
 	}},
 	{Name: "EXIF 读写", Input: input, Check: exifSame, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-exif", Prepare: own.PrepareExif, Run: own.Exif},
+		{Name: "little_exif@wasm", Footprint: "little-exif-wasm", Prepare: littleexif.Prepare, Run: littleexif.Run},
 	}},
 	{Name: "文字与图片水印", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-watermark", Prepare: own.PrepareWatermark, Run: own.Watermark},
