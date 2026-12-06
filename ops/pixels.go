@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"encoding/binary"
 	"image"
 	"image/color"
 	"image/draw"
@@ -97,27 +98,46 @@ func Orient(m *image.RGBA, o int) *image.RGBA {
 		dw, dh = h, w
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-	for y := range h {
-		sp := m.Pix[y*m.Stride:]
-		for x := range w {
-			var dx, dy int
-			switch o {
-			case 2:
-				dx, dy = w-1-x, y
-			case 3:
-				dx, dy = w-1-x, h-1-y
-			case 4:
-				dx, dy = x, h-1-y
-			case 5:
-				dx, dy = y, x
-			case 6:
-				dx, dy = h-1-y, x
-			case 7:
-				dx, dy = h-1-y, w-1-x
-			case 8:
-				dx, dy = y, w-1-x
+	sw := m.Stride / 4
+	var base, bx, by int
+	switch o {
+	case 2:
+		base, bx, by = w-1, -1, sw
+	case 3:
+		base, bx, by = (h-1)*sw+w-1, -1, -sw
+	case 4:
+		base, bx, by = (h-1)*sw, 1, -sw
+	case 5:
+		base, bx, by = 0, sw, 1
+	case 6:
+		base, bx, by = (h-1)*sw, -sw, 1
+	case 7:
+		base, bx, by = (h-1)*sw+w-1, -sw, -1
+	case 8:
+		base, bx, by = w-1, sw, -1
+	}
+	base += m.PixOffset(m.Rect.Min.X, m.Rect.Min.Y) / 4
+	sp, dp := m.Pix, dst.Pix
+	if bx == 1 {
+		for dy := range dh {
+			s := 4 * (base + dy*by)
+			copy(dp[dy*dst.Stride:(dy+1)*dst.Stride], sp[s:s+4*dw])
+		}
+		return dst
+	}
+	const tile = 128
+	for ty := 0; ty < dh; ty += tile {
+		ey := min(ty+tile, dh)
+		for tx := 0; tx < dw; tx += tile {
+			ex := min(tx+tile, dw)
+			for dy := ty; dy < ey; dy++ {
+				s := base + tx*bx + dy*by
+				row := dp[dy*dst.Stride+4*tx : dy*dst.Stride+4*ex]
+				for d := 0; d+4 <= len(row); d += 4 {
+					binary.LittleEndian.PutUint32(row[d:], binary.LittleEndian.Uint32(sp[4*s:]))
+					s += bx
+				}
 			}
-			copy(dst.Pix[dy*dst.Stride+4*dx:dy*dst.Stride+4*dx+4], sp[4*x:4*x+4])
 		}
 	}
 	return dst
