@@ -15,6 +15,7 @@ import (
 
 	"github.com/ZhijieGears/image/bench/datadir"
 	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/moxwasm"
 	"github.com/ZhijieGears/image/gen"
 	"github.com/ZhijieGears/image/lcms"
 	"github.com/ZhijieGears/image/ops"
@@ -278,8 +279,11 @@ var iccConvert = Part{
 		}
 		return out
 	},
-	Check:      pixels,
-	Candidates: []Candidate{{Name: "Little CMS@wasm", Footprint: "lcms-wasm", Run: LCMS}},
+	Check: pixels,
+	Candidates: []Candidate{
+		{Name: "Little CMS@wasm", Footprint: "lcms-wasm", Run: LCMS},
+		{Name: "moxcms@wasm", Footprint: "moxcms-wasm", Run: MoxcmsWasm},
+	},
 }
 
 func toOf(k map[string]any) string {
@@ -312,6 +316,32 @@ func LCMS(k map[string]any) any {
 	}
 	m := image.NewRGBA(src.Rect)
 	for i := range n {
+		if gray {
+			m.Pix[4*i], m.Pix[4*i+1], m.Pix[4*i+2], m.Pix[4*i+3] = px[2*i], px[2*i], px[2*i], px[2*i+1]
+		} else {
+			copy(m.Pix[4*i:4*i+4], px[4*i:4*i+4])
+		}
+	}
+	return m
+}
+
+func MoxcmsWasm(k map[string]any) any {
+	c, err := colorEngine()
+	if err != nil {
+		return nil
+	}
+	src := source(k)
+	if src == nil {
+		return nil
+	}
+	to := toOf(k)
+	gray := to == "gray"
+	px, err := moxwasm.Transform(c.Builtins[lcms.SRGB], c.Builtins[targets[to]], src.Pix, gray)
+	if err != nil {
+		return nil
+	}
+	m := image.NewRGBA(src.Rect)
+	for i := range src.Rect.Dx() * src.Rect.Dy() {
 		if gray {
 			m.Pix[4*i], m.Pix[4*i+1], m.Pix[4*i+2], m.Pix[4*i+3] = px[2*i], px[2*i], px[2*i], px[2*i+1]
 		} else {
