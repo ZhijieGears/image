@@ -487,7 +487,7 @@ class ICC(Part):
 
     def cases(self, g):
         self.g = g
-        cs = [c for c in cases_of("convertColor.json") if c.get("valid") and c.get("input") == "png" and c["params"].get("to") in self.TARGETS]
+        cs = [c for c in cases_of("convertColor.json") if c.get("valid") and c.get("input") == "png" and (c["params"].get("to") in self.TARGETS or c["params"].get("to") == "profile")]
         for t in self.TARGETS:
             cs.append({"bytes": g["source.png"], "params": {"to": t}, "image": {"ref": b64(g[t + ".png"]), "max_diff": 4 if t == "gray" else 2}})
         for c in cs:
@@ -499,19 +499,25 @@ class ICC(Part):
     def profile(self, name):
         return ImageCms.ImageCmsProfile(io.BytesIO(self.g[name + ".icc"]))
 
+    def target(self, c):
+        """The destination profile: a built-in one, or the one the case gives."""
+        t = c["params"]["to"]
+        return base64.b64decode(c["params"]["profile"]) if t == "profile" else self.g[t + ".icc"]
+
     def pillow(self, c):
         t = c["params"]["to"]
-        return ImageCms.profileToProfile(c["source"], self.profile("srgb"), self.profile(t), renderingIntent=1, outputMode="L" if t == "gray" else "RGB",
+        dst = ImageCms.ImageCmsProfile(io.BytesIO(self.target(c)))
+        return ImageCms.profileToProfile(c["source"], self.profile("srgb"), dst, renderingIntent=1, outputMode="L" if t == "gray" else "RGB",
                                          flags=ImageCms.Flags.BLACKPOINTCOMPENSATION)
 
     def rust(self, c):
         t = c["params"]["to"]
         d = workdir()
         paths = {}
-        for name in ("srgb", t):
+        for name, b in (("srgb", self.g["srgb.icc"]), (t, self.target(c))):
             paths[name] = os.path.join(d, name + ".icc")
             with open(paths[name], "wb") as f:
-                f.write(self.g[name + ".icc"])
+                f.write(b)
         im = c["source"].convert("RGBA")
         return {"op": "icc", "w": im.width, "h": im.height, "src": paths["srgb"], "dst": paths[t], "gray": int(t == "gray")}, im.tobytes()
 

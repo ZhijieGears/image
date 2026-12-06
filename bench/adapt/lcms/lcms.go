@@ -4,6 +4,7 @@ package lcms
 
 import (
 	"context"
+	"encoding/base64"
 	"image"
 	"runtime"
 	"sync"
@@ -29,7 +30,7 @@ func To(k map[string]any) (string, bool) {
 		to, _ = kit.Params(k)["to"].(string)
 	}
 	_, known := targets[to]
-	return to, known
+	return to, known || to == "profile"
 }
 
 type Job struct {
@@ -46,7 +47,14 @@ func PrepareJob(k map[string]any) (Job, bool) {
 	if err != nil || !known || m == nil {
 		return Job{}, false
 	}
-	return Job{c, c.Builtins[lcms.SRGB], c.Builtins[targets[to]], to == "gray", m}, true
+	dst := c.Builtins[targets[to]]
+	if to == "profile" {
+		p, _ := kit.Params(k)["profile"].(string)
+		if dst, err = base64.StdEncoding.DecodeString(p); err != nil {
+			return Job{}, false
+		}
+	}
+	return Job{c, c.Builtins[lcms.SRGB], dst, to == "gray", m}, true
 }
 
 func Unpack(px []byte, j Job) *image.RGBA {

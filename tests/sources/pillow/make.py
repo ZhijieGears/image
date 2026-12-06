@@ -389,6 +389,10 @@ def convert_cases():
     cases.append(bad(t, "page 4 of three", "page", {"output": {"format": "png"}, "pages": [4]}, input="tiff", images=[]))
     cases += svg_cases()
     cases.append(bad("@@@@", "not base64", "corrupt", {"output": {"format": "png"}}, images=[]))
+    pw = photo(96, 64, seed=3)
+    ref = psnr(decode(save(pw, "WEBP", quality=80)).convert("RGB"), pw)
+    cases.append(ok(save(pw, "PNG"), "png to webp at quality 80: at least libwebp 1.5.0's fidelity at quality 80, less 1 dB",
+                    {"output": {"format": "webp", "quality": 80}}, input="png", images=[expect("webp", pw, min_psnr=float(np.floor((ref - 1) * 10) / 10))]))
     write("convert", "convert",
           "Inputs made by tests/sources/pillow/make.py with Pillow 12.1.1 and pillow-heif 1.8.1; expected images are Pillow's decoding (or the source pixels), "
           "compared exactly (max_diff 0) for lossless steps and by PSNR in dB (min_psnr) where a lossy codec or another decoder is involved.", cases)
@@ -608,6 +612,28 @@ P3_M = rgb_matrix([(0.680, 0.320), (0.265, 0.690), (0.150, 0.060)])
 ADOBE_M = rgb_matrix([(0.64, 0.33), (0.21, 0.71), (0.15, 0.06)])
 
 
+def raised_black_profile(t0):
+    """Pillow's sRGB profile with its three TRC tags replaced by one 'curv' of 1024 entries, t0 + (1 - t0)·x^2.2, and its
+    description by "Raised black" (ICC.1:2022 sections 7.3 tag table, 10.6 curveType, 10.15 multiLocalizedUnicodeType)."""
+    n = struct.unpack(">I", SRGB[128:132])[0]
+    tags = [struct.unpack(">4sII", SRGB[132 + 12 * i : 144 + 12 * i]) for i in range(n)]
+    x = np.linspace(0, 1, 1024)
+    curv = b"curv" + bytes(4) + struct.pack(">I", 1024) + struct.pack(">1024H", *np.round(65535 * (t0 + (1 - t0) * x**2.2)).astype(int))
+    name = "Raised black".encode("utf-16-be")
+    desc = b"mluc" + bytes(4) + struct.pack(">II2s2sII", 1, 12, b"en", b"US", len(name), 28) + name
+    data = {}
+    for sig, off, size in tags:
+        data[sig] = {b"rTRC": curv, b"gTRC": curv, b"bTRC": curv, b"desc": desc}.get(sig, SRGB[off : off + size])
+    body, table, at = b"", b"", 128 + 4 + 12 * n
+    for sig, _, _ in tags:
+        d = data[sig] + bytes(-len(data[sig]) % 4)
+        table += struct.pack(">4sII", sig, at + len(body), len(data[sig]))
+        body += d
+    out = bytearray(SRGB[:128] + struct.pack(">I", n) + table + body)
+    out[0:4] = struct.pack(">I", len(out))
+    return bytes(out)
+
+
 def color_cases():
     rgb = pattern(24, 16)
     lin = srgb_to_linear(np.asarray(rgb, np.float64))
@@ -637,6 +663,15 @@ def color_cases():
     cases.append(ok(cj, "CMYK jpeg without a profile: plain ink amounts, then sRGB", {"to": "srgb", "output": {"format": "png"}}, input="jpeg",
                     image=expect("png", naive, max_diff=2), metadata={"icc": None}))
     del p3src
+    # A destination whose black is not zero: sRGB's colorants with the curve t0 + (1 - t0)·x^2.2 on every channel.
+    # Relative colorimetric with black point compensation (the contract's intent) scales XYZ by (1 - t0) and adds
+    # t0·white (Little CMS 2 cmscnvrt.c, ComputeBlackPointCompensation), which this curve undoes: the result is the
+    # linear sRGB value to the power 1/2.2. Without the compensation shadows under t0 are clipped to 0.
+    t0 = 0.05
+    raised = raised_black_profile(t0)
+    bpc = Image.fromarray(np.round(255 * np.clip(srgb_to_linear(np.asarray(rgb, np.float64)), 0, 1) ** (1 / 2.2)).astype(np.uint8), "RGB")
+    cases.append(ok(src, "to a given profile whose black is not zero: black point compensation", {"to": "profile", "profile": b64(raised), "output": {"format": "png"}},
+                    input="png", image=expect("png", bpc, max_diff=3), metadata={"icc": "Raised black"}))
     write("convertColor", "convertColor", "Expected colours are computed with numpy from the standards' primaries and curves, not by Little CMS.", cases)
 
 
