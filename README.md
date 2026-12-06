@@ -1,10 +1,11 @@
 # image
 
 - 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。
-- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
-- Go：`github.com/ZhijieGears/image`；`image.New(数据目录, 配置)` 实现生成的 `gen.Handler`，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
+- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。用例里的数读成 `json.Number`，与结果按数值精确比；读与比只在 `internal/casejson`，`gear_test.go` 与 `bench/` 都用它。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
+- Go：`github.com/ZhijieGears/image`；`image.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-image serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
-- 加载单位：水印的默认字体 `font`（Go Regular，随 `golang.org/x/image` 带来），颜色引擎 `lcms2`（编译 `lcms2.wasm` 并写出内置的 ICC）。默认启动时全部加载；配置 `lazy`（例如 `{"lazy":["lcms2"]}`）列出的单位第一次用到时才加载，测试在两种方式下各跑一遍。没有 `lcms2.wasm` 时 `convertColor` 返回 `gear.data_missing`，别的操作照常。
+- 加载单位：水印的默认字体 `font`（Go Regular，随 `golang.org/x/image` 带来），颜色引擎 `lcms2`（编译 `lcms2.wasm` 并写出内置的 ICC），SVG 栅格化 `resvg`（编译 `resvg.wasm`）。默认启动时全部加载；配置 `lazy`（例如 `{"lazy":["lcms2"]}`）列出的单位第一次用到时才加载（只由项目选）。测试在启动时加载的方式下跑全部用例；`gear_test.go` 的 `unitCase` 给每个单位指定一条用到它的用例，`TestLazyUnitsLoadOnFirstUse` 在全懒的 Gear 上跑它，再让 8 个请求同时第一次用到它；CI 带 `-race`。没有 `lcms2.wasm` 时 `convertColor` 返回 `gear.data_missing`，别的操作照常。
+- HEIC 默认不编进来：HEIC 里的 HEVC 要经专利池（[Access Advance](https://accessadvance.com/licensing-programs/hevc-advance/)、[Via LA](https://www.via-la.com/licensing-programs/hevc-vvc/)）取得许可，用不用由项目定。项目要 HEIC 时用构建标签 `heic` 编（`go build -tags heic`，`gear-image` 与引用这个模块的程序都一样），带进 gen2brain/h265；不带标签时读写 HEIC 都报 `unsupported`（`HEIC is not built into this Gear: build it with -tags heic`），别的格式照常。用例里要 HEIC 的那些带 `without_heic`：不带标签时期望的结果；`go test` 按不带标签的结果跑，`TestCasesWithHEIC` 再带 `-tags heic` 跑一遍全部用例。
 
 功能目录分给这个 Gear 的功能：
 
@@ -27,7 +28,7 @@
 ## 解码、处理与编码
 
 - 处理一律在 8 位预乘的 RGBA 上做，16 位与 10 位的输入读进来按 8 位处理。
-- 解码：JPEG 用 gen2brain/jpegn（Catmull-Rom 色度上采样；Go 的 image/jpeg 只做最近邻，在测试图上比 libjpeg-turbo 低约 4 dB），WebP 用 gen2brain/vpx（x/image/webp 低约 8 dB），AVIF 用 gen2brain/gav1d，HEIC 用 gen2brain/h265，PNG 用 gen2brain/pngn，TIFF 与 BMP 用 x/image；多页 TIFF 跳过缩小的子图。RAW 只取相机内嵌的最大 JPEG 预览（现在的相机是全尺寸的），不做去马赛克。
+- 解码：JPEG 用 gen2brain/jpegn（Catmull-Rom 色度上采样；Go 的 image/jpeg 只做最近邻，在测试图上比 libjpeg-turbo 低约 4 dB），WebP 用 gen2brain/vpx（x/image/webp 低约 8 dB），AVIF 用 gen2brain/gav1d，HEIC 用 gen2brain/h265（只在带构建标签 `heic` 时），PNG 用 gen2brain/pngn，TIFF 与 BMP 用 x/image；多页 TIFF 跳过缩小的子图。RAW 只取相机内嵌的最大 JPEG 预览（现在的相机是全尺寸的），不做去马赛克。
 - 编码：JPEG、PNG、WebP、AVIF、HEIC 用上面同一组库（JPEG 的 jpegn 比标准库快约 5 倍、文件一样大），TIFF 是自己写的 Deflate 加水平差分的多页文件，BMP 用 x/image。各格式能容下的最大边长不够时报 `output`。`lossless` 只给 WebP；AVIF 与 HEIC 要 `lossless` 报 `unsupported`：gav1d 与 h265 只能按 YCbCr 存（不能写 RGB 的 identity 矩阵），最细的量化下 1920×1280 的照片也只有约 53–54 dB，要最好的结果用质量 100。
 - 缩放照 Pillow 12.1.1 的 `ImagingResample` 移植（22 位定点，先横后竖，缩放后颜色不超过透明度），结果与 Pillow 逐像素一致；EXIF 方向 1–8 与 Pillow 的 `exif_transpose` 一致，裁剪在转正后的画面上。
 - 压缩到目标大小：在质量区间里二分；最低质量仍超时从原图按 1/√2 逐步缩小。
@@ -46,11 +47,37 @@
 
 ## 用例
 
-`tests/cases/` 由 `tests/gen/make_cases.py` 生成（Pillow 12.1.1、pillow-heif 1.8.1、numpy；`python -I tests/gen/make_cases.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；无损的逐字节比；缩放与方向与 Pillow 的结果比。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较的代码在 `imagecheck/`，测试与 bench 共用。
+- `tests/cases/` 由 `tests/make`（Go 的 `main` 包，`go run ./tests/make tests`）从 `tests/sources/pillow/` 的向量写出，每个用例的 `source` 都是 `reference`，要 HEIC 的再加上 `without_heic`；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件。
+- 向量是另一个运行时里的参照（launchpad `docs/platform/gears.md` 2.4 节）：`tests/sources/pillow/make.py` 用 Pillow 12.1.1、pillow-heif 1.8.1 与 numpy 写出（`uv run --no-project --python 3.14 --with pillow==12.1.1 --with pillow-heif==1.8.1 --with numpy python -I tests/sources/pillow/make.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；WebP 写出另有“质量 80 不比 libwebp 1.5.0 的保真度低 1 dB 以上”；无损的逐字节比；缩放与方向与 Pillow 的结果比；颜色转换与 Pillow 的 ImageCms（Little CMS）比，含转到黑点不是 0 的 profile 时的黑点补偿。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较像素的代码在 `imagecheck/`，测试与 bench 共用。
+
+## 跟随的上游
+
+选中的库与多久对照一次（看新发布与 OSV 的漏洞；有新版本时升级、跑全部用例，影响到的部分再量）：
+
+| 部分 | 上游 | 多久对照 |
+| --- | --- | --- |
+| JPEG 解码与编码 | [gen2brain/jpegn](https://github.com/gen2brain/jpegn) | 每月一次 |
+| PNG 编解码 | [gen2brain/pngn](https://github.com/gen2brain/pngn) | 每月一次 |
+| WebP 解码与编码 | [gen2brain/vpx](https://github.com/gen2brain/vpx) | 每月一次 |
+| AVIF 编解码 | [gen2brain/gav1d](https://github.com/gen2brain/gav1d) | 每月一次 |
+| HEIC/HEIF 编解码（构建标签 `heic`） | [gen2brain/h265](https://github.com/gen2brain/h265) | 每月一次 |
+| TIFF 的读、BMP、缩放用的核 | [golang.org/x/image](https://pkg.go.dev/golang.org/x/image) | 随 Go 的发布，每季度一次 |
+| ICC 转换 | [Little CMS](https://github.com/mm2/Little-CMS)（`data/lcms2`，经 wasi-sdk 编成 WASM） | 每季度一次 |
+| SVG 栅格化 | [resvg](https://github.com/linebender/resvg)（`data/resvg`，经 Rust 编成 WASM） | 每季度一次 |
+| 水印的排版 | [go-text/typesetting](https://github.com/go-text/typesetting) | 每季度一次 |
+| 用例的参照 | [Pillow](https://github.com/python-pillow/Pillow)、[pillow-heif](https://github.com/bigcat88/pillow_heif) | 改用例时 |
+
+gen2brain 的几个库更新快、都是纯 Go 的移植，所以每月；Little CMS 与 resvg 改版本要重编数据包、发新的数据标签。
 
 ## 候选与选择
 
-用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。`bench/compare/parts.go` 列出每个部分的用例与 Go 的对比程序跑的候选（还在竞争、有的用例不过的写 `Same: true`），别的语言按原生方式量的候选列在 `bench/native.yaml`。图片比不了逐字节，部分的 `Check` 按用例的容差判；用例里的图很小，`Generate` 另加在 bench 里生成的照片大小的输入（`bench/inputs`）。
+用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`；报“可以测了”之前跑 `gearbench -check <部分名>…`。`bench/` 的分工：
+
+- `bench/cases`：每个部分的用例（`Sources`），从 `tests/cases/` 选，另加在 bench 里生成的照片大小的输入（`bench/inputs`；用例里的图很小）。
+- `bench/adapt/<候选>`：每个候选的 `Prepare`（解输入、建选项、加载 WASM 模块，在计时之外）与 `Run`（计时）；`bench/kit` 是它们共用的解码、编码与读用例的小函数。WASM 形态的候选（libjpeg-turbo、libavif、Little CMS、moxcms、little_exif、resvg）各自带着 `.wasm` 与它的构建脚本。
+- `bench/compare/image.go`：每个部分的候选与 `Check`（图片比不了逐字节，按用例的容差判）。
+- `bench/footprint/<程序>`：一行 `measure.Run`，量资源占用。
+- 别的语言按原生方式量的候选列在 `bench/native.yaml`（`bench/native/image_parts.py` 与 `bench/native/rust`）。
 
 ## 版本
 
