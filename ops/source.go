@@ -239,7 +239,7 @@ func (s *Source) openRaw() *Problem {
 				}
 			}
 		}
-		if e, ok := d.Find(0x002E); ok && e.Type == tUndefined {
+		if e, ok := d.Find(0x002E); ok {
 			consider(e.Value)
 		}
 	}

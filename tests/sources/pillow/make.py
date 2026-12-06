@@ -164,11 +164,26 @@ def tiff_pages(n, w=4, h=4):
     return bytes(out)
 
 
-def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, preview_len=None):
+def tiff_chain(next_of_last, first=None):
+    """One 4×4 grey page whose IFD links to next_of_last (its own offset makes a loop, a number past the end a broken
+    chain); first, when given, is the offset of the first IFD in the header instead."""
+    b = bytearray(tiff_pages(1))
+    ifd = struct.unpack_from("<I", b, 4)[0]
+    n = struct.unpack_from("<H", b, ifd)[0]
+    struct.pack_into("<I", b, ifd + 2 + 12 * n, ifd if next_of_last == "self" else next_of_last)
+    if first is not None:
+        struct.pack_into("<I", b, 4, first)
+    return bytes(b)
+
+
+def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, preview_len=None, preview_compression=7,
+        raw_jpeg=None, raw_photometric=32803, jpg_from_raw_type=7):
     """A minimal DNG 1.4 file: IFD0 is a reduced-resolution 8×8 RGB thumbnail with a SubIFD holding a 16×16 CFA image
     (PhotometricInterpretation 32803), and the preview JPEG as a second SubIFD (NewSubfileType 1, Compression 7).
     jpg_from_raw adds a second JPEG in IFD0's JpgFromRaw tag 0x002E (https://exiftool.org/TagNames/PanasonicRaw.html);
-    tail puts the preview's bytes at the very end of the file; preview_len overrides its StripByteCounts."""
+    tail puts the preview's bytes at the very end of the file; preview_len overrides its StripByteCounts;
+    preview_compression 6 marks the preview old-style JPEG (TIFF 6.0 section 22); raw_jpeg makes the raw image a
+    JPEG-compressed strip (Compression 7) with raw_photometric, CFA 32803 or LinearRaw 34892 (DNG 1.4 section 4)."""
     le = "<"
     thumb = bytes([90] * (8 * 8 * 3))
     cfa = bytes(range(256)) * 2  # 16×16 at 16 bits
@@ -183,7 +198,7 @@ def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, prev
             blobs += b"\x00"
         return off
 
-    thumb_at, cfa_at = put(thumb), put(cfa)
+    thumb_at, cfa_at = put(thumb), put(raw_jpeg if raw_jpeg else cfa)
     jpg_at = None if tail else put(preview_jpeg)
 
     def build(entries, at):
@@ -209,13 +224,13 @@ def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, prev
         return bytes(head + extra)
 
     start = base + len(blobs)
-    raw_entries = [(254, 4, [0]), (256, 4, [16]), (257, 4, [16]), (258, 3, [16]), (259, 3, [1]), (262, 3, [32803]),
-                   (273, 4, [cfa_at]), (277, 3, [1]), (278, 4, [16]), (279, 4, [len(cfa)]), (33421, 3, [2, 2]),
-                   (33422, 1, [0, 1, 1, 2])]
+    raw_entries = [(254, 4, [0]), (256, 4, [16]), (257, 4, [16]), (258, 3, [16]), (259, 3, [7 if raw_jpeg else 1]),
+                   (262, 3, [raw_photometric]), (273, 4, [cfa_at]), (277, 3, [1]), (278, 4, [16]),
+                   (279, 4, [len(raw_jpeg) if raw_jpeg else len(cfa)]), (33421, 3, [2, 2]), (33422, 1, [0, 1, 1, 2])]
 
     def layout(jpg_at):
-        prev_entries = [(254, 4, [1]), (256, 4, [pw]), (257, 4, [ph]), (258, 3, [8, 8, 8]), (259, 3, [7]), (262, 3, [6]),
-                        (273, 4, [jpg_at]), (277, 3, [3]), (278, 4, [ph]), (279, 4, [preview_len or len(preview_jpeg)])]
+        prev_entries = [(254, 4, [1]), (256, 4, [pw]), (257, 4, [ph]), (258, 3, [8, 8, 8]), (259, 3, [preview_compression]),
+                        (262, 3, [6]), (273, 4, [jpg_at]), (277, 3, [3]), (278, 4, [ph]), (279, 4, [preview_len or len(preview_jpeg)])]
         raw_ifd = build(raw_entries, start)
         prev_at = start + len(raw_ifd)
         prev_ifd = build(prev_entries, prev_at)
@@ -224,7 +239,7 @@ def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, prev
                         (271, 2, list(b"Gear\x00")), (273, 4, [thumb_at]), (274, 3, [orientation]), (277, 3, [3]),
                         (278, 4, [8]), (279, 4, [len(thumb)]), (330, 4, [start, prev_at]), (50706, 1, [1, 4, 0, 0])]
         if jpg_from_raw:
-            ifd0_entries.append((0x002E, 7, list(jpg_from_raw)))
+            ifd0_entries.append((0x002E, jpg_from_raw_type, list(jpg_from_raw)))
         ifd0 = build(ifd0_entries, ifd0_at)
         return b"II*\x00" + struct.pack(le + "I", ifd0_at) + bytes(blobs) + raw_ifd + prev_ifd + ifd0
 
@@ -391,6 +406,14 @@ def convert_cases():
                     {"output": {"format": "png"}}, input="raw", images=[like_reference("png", prev, prevsrc)]))
     cases.append(ok(dng(prev, 32, 24, tail=True), "a DNG whose preview ends the file", {"output": {"format": "png"}},
                     input="raw", images=[like_reference("png", prev, prevsrc)]))
+    cases.append(ok(dng(prev, 32, 24, preview_compression=6), "a DNG whose preview is old-style JPEG (Compression 6)",
+                    {"output": {"format": "png"}}, input="raw", images=[like_reference("png", prev, prevsrc)]))
+    big = save(photo(64, 48, seed=7), "JPEG", quality=92)
+    for ph_, name in ((32803, "CFA"), (34892, "LinearRaw")):
+        cases.append(ok(dng(prev, 32, 24, raw_jpeg=big, raw_photometric=ph_), f"a DNG whose {name} raw image is a larger JPEG strip: raw data, not a preview",
+                        {"output": {"format": "png"}}, input="raw", images=[like_reference("png", prev, prevsrc)]))
+    cases.append(ok(dng(prev, 32, 24, jpg_from_raw=big, jpg_from_raw_type=1), "a DNG with a larger JPEG in JpgFromRaw stored as BYTE: used like UNDEFINED",
+                    {"output": {"format": "png"}}, input="raw", images=[like_reference("png", big, photo(64, 48, seed=7))]))
     cases.append(bad(dng(prev, 32, 24, preview_len=len(prev) + 4096), "a DNG whose preview runs past the end of the file: no preview",
                      "unsupported", {"output": {"format": "png"}}, images=[]))
     o6 = save(ph, "JPEG", quality=95, exif=exif_bytes(orientation=6))
@@ -405,6 +428,14 @@ def convert_cases():
     cases.append(bad(webp_bomb(), "webp declaring 16383×16383", "pixels", {"output": {"format": "png"}}, images=[]))
     cases.append(bad(tiff_pages(101), "tiff with 101 pages, over the 100", "pages", {"output": {"format": "png"}}, images=[]))
     cases.append(bad(t, "page 4 of three", "page", {"output": {"format": "png"}, "pages": [4]}, input="tiff", images=[]))
+    grey = Image.new("L", (4, 4), 128)
+    cases.append(ok(tiff_pages(100), "tiff with 100 pages, the limit: page 100", {"output": {"format": "png"}, "pages": [100]},
+                    input="tiff", images=[expect("png", grey)]))
+    cases.append(ok(tiff_chain("self"), "tiff whose IFD links to itself: the loop ends the chain, one page", {"output": {"format": "png"}},
+                    input="tiff", images=[expect("png", grey)]))
+    cases.append(ok(tiff_chain(1 << 20), "tiff whose second IFD lies past the end: the first page only", {"output": {"format": "png"}},
+                    input="tiff", images=[expect("png", grey)]))
+    cases.append(bad(tiff_chain(0, first=1 << 20), "tiff whose first IFD lies past the end", "corrupt", {"output": {"format": "png"}}, images=[]))
     cases += svg_cases()
     cases.append(bad("@@@@", "not base64", "corrupt", {"output": {"format": "png"}}, images=[]))
     pw = photo(96, 64, seed=3)
@@ -463,6 +494,14 @@ def transform_cases():
     cases.append(ok(save(tw, "PNG", pnginfo=info, icc_profile=SRGB), "translucent png with an ICC profile and XMP to tiff, keeping metadata: exact, both carried",
                     {"output": {"format": "tiff", "keep_metadata": True}}, input="png", image=expect("tiff", tw),
                     metadata={"icc": "sRGB built-in", "xmp": XMP.decode()}))
+    jsrc = photo(40, 30, seed=5)
+    jm = save(jsrc, "PNG", pnginfo=info, icc_profile=SRGB)
+    cases.append(ok(jm, "png with an ICC profile and XMP to jpeg, keeping metadata: both carried", {"output": {"format": "jpeg", "quality": 95, "keep_metadata": True}},
+                    input="png", image=expect("jpeg", jsrc, min_psnr=30), metadata={"icc": "sRGB built-in", "xmp": XMP.decode()}))
+    rsrc = photo(32, 24, seed=4)
+    rprev = save(rsrc, "JPEG", quality=92, icc_profile=SRGB)
+    cases.append(ok(dng(rprev, 32, 24), "a DNG whose preview carries an ICC profile: the profile goes with the image", {"output": {"format": "png"}},
+                    input="raw", image=like_reference("png", rprev, rsrc), metadata={"icc": "sRGB built-in"}))
     j = save(photo(48, 32), "JPEG", quality=95)
     cases.append(ok(j, "jpeg resized stays jpeg", {"resize": {"width": 24}, "output": {"quality": 95}},
                     input="jpeg", image=expect("jpeg", resize(decode(j), 24, 16), min_psnr=30)))
