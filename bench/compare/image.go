@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -184,6 +185,12 @@ func exifSame(got any, k map[string]any) bool {
 	switch g := got.(type) {
 	case []gen.ExifTag:
 		tags = g
+	case string:
+		b, err := base64.StdEncoding.DecodeString(g)
+		if err != nil {
+			return false
+		}
+		return exifSame(b, k)
 	case []byte:
 		s, p := kit.Open(g)
 		if p != nil || s.Exif() == nil {

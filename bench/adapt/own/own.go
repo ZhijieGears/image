@@ -112,11 +112,7 @@ func Exif(in any) any {
 		if !ok {
 			return nil
 		}
-		b, err := base64.StdEncoding.DecodeString(img.Data)
-		if err != nil {
-			return nil
-		}
-		return b
+		return img.Data
 	}
 	return nil
 }

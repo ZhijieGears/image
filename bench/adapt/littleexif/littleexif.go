@@ -5,6 +5,7 @@ package littleexif
 import (
 	"context"
 	_ "embed"
+	"encoding/base64"
 	"encoding/binary"
 	"errors"
 	"runtime"
@@ -32,6 +33,7 @@ var errRefused = errors.New("little_exif refused the file")
 type job struct {
 	p    *wasmpool.Pool
 	b    []byte
+	b64  string
 	fmt  uint64
 	edit bool
 }
@@ -42,7 +44,10 @@ func Prepare(k map[string]any) any {
 		return nil
 	}
 	f := map[any]uint64{"png": 1, "webp": 2}[k["input"]]
-	return job{p, kit.Data(k), f, k["edits"] == true}
+	if k["edits"] == true {
+		return job{p: p, b64: base64.StdEncoding.EncodeToString(kit.Data(k)), fmt: f, edit: true}
+	}
+	return job{p: p, b: kit.Data(k), fmt: f}
 }
 
 func Run(in any) any {
@@ -50,12 +55,19 @@ func Run(in any) any {
 	if !ok {
 		return nil
 	}
+	if j.edit {
+		b, err := base64.StdEncoding.DecodeString(j.b64)
+		if err != nil {
+			return nil
+		}
+		j.b = b
+	}
 	out, err := run(j)
 	if err != nil {
 		return nil
 	}
 	if j.edit {
-		return out
+		return base64.StdEncoding.EncodeToString(out)
 	}
 	return tags(string(out))
 }
