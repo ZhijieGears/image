@@ -62,8 +62,7 @@ func encode(p *wasmpool.Pool, m *image.RGBA, quality int) ([]byte, error) {
 		}
 	}
 	var out []byte
-	var err error
-	err = p.With(context.Background(), nil, func(in *wasmpool.Instance) error {
+	err := p.With(context.Background(), nil, func(in *wasmpool.Instance) error {
 		src, err := in.Put(context.Background(), pix, 0)
 		if err != nil {
 			return err

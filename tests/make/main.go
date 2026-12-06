@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -33,9 +34,16 @@ func main() {
 }
 
 func run(dir string) error {
-	files, err := filepath.Glob(filepath.Join("tests", "sources", "pillow", "*.json"))
-	if err != nil || len(files) == 0 {
-		return fmt.Errorf("no vectors in tests/sources/pillow: %v", err)
+	src, err := os.OpenRoot(filepath.Join("tests", "sources", "pillow"))
+	if err != nil {
+		return err
+	}
+	files, err := fs.Glob(src.FS(), "*.json")
+	if err != nil {
+		return err
+	}
+	if len(files) == 0 {
+		return fmt.Errorf("no vectors in tests/sources/pillow")
 	}
 	root, err := os.OpenRoot(dir)
 	if err == nil {
@@ -45,7 +53,7 @@ func run(dir string) error {
 		return err
 	}
 	for _, path := range files {
-		b, err := os.ReadFile(path)
+		b, err := src.ReadFile(path)
 		if err != nil {
 			return err
 		}

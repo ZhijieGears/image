@@ -22,7 +22,10 @@ type encodeJob struct {
 
 func Opaque(k map[string]any) image.Image {
 	m := Source(k)
-	if m == nil || ops.Opaque(m) {
+	if m == nil {
+		return nil
+	}
+	if ops.Opaque(m) {
 		return m
 	}
 	bg, set := Params(k)["background"].(string)
