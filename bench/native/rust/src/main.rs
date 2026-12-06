@@ -498,13 +498,13 @@ fn main() {
                 run(cand, c, &font);
             }
         }
-        println!("mem {}", LIVE.load(Ordering::Relaxed).saturating_sub(before));
+        println!("mem {}", LIVE.load(Ordering::Relaxed) as i64 - before as i64);
     }
-    let mut allocated = 0;
+    let mut allocated: i64 = 0;
     for (n, c) in cases.iter().enumerate() {
         let a = ALLOCATED.load(Ordering::Relaxed);
         let out = run(cand, c, &font).unwrap_or_default();
-        allocated += ALLOCATED.load(Ordering::Relaxed) - a - out.len();
+        allocated += ALLOCATED.load(Ordering::Relaxed) as i64 - a as i64 - out.len() as i64;
         std::fs::write(format!("{dir}/{n}.out"), out).unwrap();
     }
     let count: usize = std::env::var("GEARBENCH_COUNT").ok().and_then(|v| v.parse().ok()).unwrap_or(5);
@@ -517,6 +517,6 @@ fn main() {
             n += cases.len();
         }
         let (wall, cpu) = (wall0.elapsed().as_nanos(), cpu_ns() - cpu0);
-        println!("value {} {} {}", wall / n as u128, cpu / n as u128, allocated / cases.len());
+        println!("value {} {} {}", wall / n as u128, cpu / n as u128, allocated / cases.len() as i64);
     }
 }

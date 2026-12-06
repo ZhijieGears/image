@@ -3,11 +3,13 @@ package imagecheck
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	goimage "image"
 	"image/png"
 	"math"
 
+	"github.com/ZhijieGears/image/internal/casejson"
 	"github.com/ZhijieGears/image/ops"
 )
 
@@ -18,7 +20,7 @@ func Image(got any, want map[string]any, input string) []string {
 	}
 	var msgs []string
 	for _, k := range []string{"format", "width", "height", "pages"} {
-		if w, ok := want[k]; ok && g[k] != w {
+		if w, ok := want[k]; ok && !casejson.Equal(g[k], w) {
 			msgs = append(msgs, fmt.Sprintf("%s %v, want %v", k, g[k], w))
 		}
 	}
@@ -27,13 +29,13 @@ func Image(got any, want map[string]any, input string) []string {
 	if err != nil {
 		return append(msgs, "data is not base64")
 	}
-	if float64(len(data)) != num(g["bytes"]) {
+	if float64(len(data)) != Num(g["bytes"]) {
 		msgs = append(msgs, fmt.Sprintf("bytes %v, the data has %d", g["bytes"], len(data)))
 	}
-	if mb, ok := want["max_bytes"].(float64); ok && float64(len(data)) > mb {
+	if mb, ok := Number(want["max_bytes"]); ok && float64(len(data)) > mb {
 		msgs = append(msgs, fmt.Sprintf("%d bytes, over %v", len(data), mb))
 	}
-	if st, ok := want["smaller_than"].([]any); ok && (num(g["width"]) >= num(st[0]) || num(g["height"]) >= num(st[1])) {
+	if st, ok := want["smaller_than"].([]any); ok && (Num(g["width"]) >= Num(st[0]) || Num(g["height"]) >= Num(st[1])) {
 		msgs = append(msgs, fmt.Sprintf("%vx%v is not smaller than %v", g["width"], g["height"], st))
 	}
 	if want["same_scans"] == true {
@@ -72,7 +74,7 @@ func Pixels(img goimage.Image, want map[string]any) []string {
 		return []string{fmt.Sprintf("decoded size %v, ref %v", gotPix.Rect, refPix.Rect)}
 	}
 	if ch, ok := want["changed"].([]any); ok {
-		r := goimage.Rect(int(num(ch[0])), int(num(ch[1])), int(num(ch[2])), int(num(ch[3])))
+		r := goimage.Rect(int(Num(ch[0])), int(Num(ch[1])), int(Num(ch[2])), int(Num(ch[3])))
 		inside := false
 		for y := range gotPix.Rect.Dy() {
 			for x := range gotPix.Rect.Dx() {
@@ -99,10 +101,10 @@ func Pixels(img goimage.Image, want map[string]any) []string {
 			sum += float64(d * d)
 		}
 	}
-	if md, ok := want["max_diff"].(float64); ok && float64(maxDiff) > md {
+	if md, ok := Number(want["max_diff"]); ok && float64(maxDiff) > md {
 		msgs = append(msgs, fmt.Sprintf("a channel differs by %d, more than %v", maxDiff, md))
 	}
-	if mp, ok := want["min_psnr"].(float64); ok {
+	if mp, ok := Number(want["min_psnr"]); ok {
 		mse := sum / float64(len(gotPix.Pix)/4*3)
 		if psnr := 10 * math.Log10(255*255/mse); mse > 0 && psnr < mp {
 			msgs = append(msgs, fmt.Sprintf("PSNR %.1f dB, under %v", psnr, mp))
@@ -115,7 +117,20 @@ func Pixels(img goimage.Image, want map[string]any) []string {
 // (Porter and Duff, Compositing Digital Images (1984)), from counting.
 func visible(img goimage.Image) *goimage.RGBA { return ops.RGBA(img) }
 
-func num(v any) float64 {
-	f, _ := v.(float64)
+func Number(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case int:
+		return float64(n), true
+	case json.Number:
+		f, err := n.Float64()
+		return f, err == nil
+	}
+	return 0, false
+}
+
+func Num(v any) float64 {
+	f, _ := Number(v)
 	return f
 }

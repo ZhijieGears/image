@@ -5,7 +5,7 @@ go 1.27.4
 tool github.com/ogen-go/ogen/cmd/ogen
 
 require (
-	github.com/ZhijieGears/gearkit/go v0.4.2
+	github.com/ZhijieGears/gearkit/go v0.4.4
 	github.com/gen2brain/gav1d v0.4.1
 	github.com/gen2brain/h265 v0.3.2
 	github.com/gen2brain/jpegn v0.7.2

@@ -13,7 +13,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -22,6 +21,7 @@ import (
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
 	"github.com/ZhijieGears/image/imagecheck"
+	"github.com/ZhijieGears/image/internal/casejson"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -151,7 +151,7 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 			Operation string           `json:"operation"`
 			Cases     []map[string]any `json:"cases"`
 		}
-		if err := json.Unmarshal(raw, &f); err != nil {
+		if err := casejson.Decode(raw, &f); err != nil {
 			t.Fatal(err)
 		}
 		in, ok := batch[f.Operation]
@@ -192,7 +192,7 @@ func postBatch(t *testing.T, s *httptest.Server, paths map[string]string, op, ke
 		t.Fatalf("%s: status %d %s", op, code, body)
 	}
 	var got struct{ Results []map[string]any }
-	if err := json.Unmarshal(body, &got); err != nil {
+	if err := casejson.Decode(body, &got); err != nil {
 		t.Fatal(err)
 	}
 	if len(got.Results) != len(cases) {
@@ -269,14 +269,14 @@ func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, go
 		delete(got, "images")
 	}
 	if q, ok := want["quality"].(map[string]any); ok {
-		v, _ := got["quality"].(float64)
-		if v < num(q["min"]) || v > num(q["max"]) {
+		v := imagecheck.Num(got["quality"])
+		if v < imagecheck.Num(q["min"]) || v > imagecheck.Num(q["max"]) {
 			msgs = append(msgs, fmt.Sprintf("quality %v outside %v", got["quality"], q))
 		}
 		delete(want, "quality")
 		delete(got, "quality")
 	}
-	if !reflect.DeepEqual(got, want) {
+	if !casejson.Same(got, want) {
 		msgs = append(msgs, fmt.Sprintf("\n got  %v\n want %v", got, want))
 	}
 	return msgs
@@ -289,7 +289,7 @@ func compareMetadata(t *testing.T, s *httptest.Server, paths map[string]string, 
 	}
 	code, _, body := post(t, s.URL+paths["readMetadata"], map[string]any{"images": []any{m["data"]}})
 	var res struct{ Results []map[string]any }
-	if code != http.StatusOK || json.Unmarshal(body, &res) != nil || len(res.Results) != 1 {
+	if code != http.StatusOK || casejson.Decode(body, &res) != nil || len(res.Results) != 1 {
 		return []string{fmt.Sprintf("readMetadata: %d %s", code, body)}
 	}
 	got := res.Results[0]
@@ -320,7 +320,7 @@ func compareMetadata(t *testing.T, s *httptest.Server, paths map[string]string, 
 			if wl, ok := w.([]any); ok && len(wl) == 0 && !has {
 				continue
 			}
-			if !reflect.DeepEqual(g, w) {
+			if !casejson.Same(g, w) {
 				msgs = append(msgs, fmt.Sprintf("metadata %s:\n got  %v\n want %v", k, g, w))
 			}
 		}
@@ -409,9 +409,4 @@ func TestSVGWithoutResvg(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["unsupported"]`) {
 		t.Errorf("svg without resvg.wasm: %d %s", code, body)
 	}
-}
-
-func num(v any) float64 {
-	f, _ := v.(float64)
-	return f
 }

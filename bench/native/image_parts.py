@@ -1,4 +1,4 @@
-# Native benchmark for devkit v0.12.5 gearbench (bench/native.yaml) on the cases of one part: image_parts.py CANDIDATE
+# Native benchmark for devkit v0.12.9 gearbench (bench/native.yaml) on the cases of one part: image_parts.py CANDIDATE
 # PART prints "value <ns> <cpu-ns> <B>" per sample, "mem <bytes>" when GEARBENCH_MEM=1, and "cases <passed>/<total>".
 # CANDIDATE is pillow (Pillow 13.0.0, HEIC through pillow-heif 1.9.0), pyvips (pyvips 3.2.0, libvips 8.18.8 from
 # pyvips-binary), cairosvg, or rust:<name>, which bench/native/rust times. Allocations come from tracemalloc, which
