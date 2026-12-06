@@ -1,0 +1,33 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit cc75072; 2026-12-06T11:51:56Z
+# parts: EXIF 读写; load: false; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/image/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/EXIF_读写/c0-12          	    1388	    446330 B/value	        61.58 allocs/value	    212682 cpu-ns/value	    162012 ns/value
+BenchmarkParts/EXIF_读写/c0-12          	    1407	    446334 B/value	        61.59 allocs/value	    224492 cpu-ns/value	    170914 ns/value
+BenchmarkParts/EXIF_读写/c0-12          	    1312	    446333 B/value	        61.59 allocs/value	    226031 cpu-ns/value	    169171 ns/value
+BenchmarkParts/EXIF_读写/c0-12          	    1358	    446346 B/value	        61.62 allocs/value	    230930 cpu-ns/value	    170147 ns/value
+BenchmarkParts/EXIF_读写/c0-12          	    1299	    446337 B/value	        61.61 allocs/value	    231097 cpu-ns/value	    175730 ns/value
+BenchmarkParts/EXIF_读写/c1-12          	     658	    426278 B/value	        30.81 allocs/value	    400580 cpu-ns/value	    348596 ns/value
+BenchmarkParts/EXIF_读写/c1-12          	     627	    426278 B/value	        30.81 allocs/value	    399180 cpu-ns/value	    347760 ns/value
+BenchmarkParts/EXIF_读写/c1-12          	     652	    426277 B/value	        30.81 allocs/value	    410002 cpu-ns/value	    355424 ns/value
+BenchmarkParts/EXIF_读写/c1-12          	     687	    426278 B/value	        30.81 allocs/value	    398436 cpu-ns/value	    346441 ns/value
+BenchmarkParts/EXIF_读写/c1-12          	     696	    426277 B/value	        30.80 allocs/value	    404938 cpu-ns/value	    350930 ns/value
+PASS
+ok  	github.com/ZhijieGears/image/bench/compare	11.924s
+native	EXIF 读写	little_exif	cases 6/6
+native	EXIF 读写	little_exif	value 84684 84659 157869
+native	EXIF 读写	little_exif	value 82922 82908 157869
+native	EXIF 读写	little_exif	value 82446 82440 157869
+native	EXIF 读写	little_exif	value 83991 83936 157869
+native	EXIF 读写	little_exif	value 83442 83369 157869
+native	EXIF 读写	kamadak-exif	cases 5/6
+native	EXIF 读写	kamadak-exif	value 4007 4007 10544
+native	EXIF 读写	kamadak-exif	value 3908 3908 10544
+native	EXIF 读写	kamadak-exif	value 3822 3821 10544
+native	EXIF 读写	kamadak-exif	value 3893 3892 10544
+native	EXIF 读写	kamadak-exif	value 3855 3854 10544
+# other programs used 1.38 cores during the round (limit 1.50)
