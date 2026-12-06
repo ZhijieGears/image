@@ -164,9 +164,11 @@ def tiff_pages(n, w=4, h=4):
     return bytes(out)
 
 
-def dng(preview_jpeg, pw, ph, orientation=1):
+def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, preview_len=None):
     """A minimal DNG 1.4 file: IFD0 is a reduced-resolution 8×8 RGB thumbnail with a SubIFD holding a 16×16 CFA image
-    (PhotometricInterpretation 32803), and the preview JPEG as a second SubIFD (NewSubfileType 1, Compression 7)."""
+    (PhotometricInterpretation 32803), and the preview JPEG as a second SubIFD (NewSubfileType 1, Compression 7).
+    jpg_from_raw adds a second JPEG in IFD0's JpgFromRaw tag 0x002E (https://exiftool.org/TagNames/PanasonicRaw.html);
+    tail puts the preview's bytes at the very end of the file; preview_len overrides its StripByteCounts."""
     le = "<"
     thumb = bytes([90] * (8 * 8 * 3))
     cfa = bytes(range(256)) * 2  # 16×16 at 16 bits
@@ -181,7 +183,8 @@ def dng(preview_jpeg, pw, ph, orientation=1):
             blobs += b"\x00"
         return off
 
-    thumb_at, cfa_at, jpg_at = put(thumb), put(cfa), put(preview_jpeg)
+    thumb_at, cfa_at = put(thumb), put(cfa)
+    jpg_at = None if tail else put(preview_jpeg)
 
     def build(entries, at):
         entries = sorted(entries)
@@ -189,7 +192,7 @@ def dng(preview_jpeg, pw, ph, orientation=1):
         extra = bytearray()
         data_at = at + 2 + 12 * len(entries) + 4
         for tag, typ, vals in entries:
-            fmt = {1: "B", 2: "B", 3: "H", 4: "I", 5: "II"}[typ]
+            fmt = {1: "B", 2: "B", 3: "H", 4: "I", 5: "II", 7: "B"}[typ]
             if typ == 5:
                 raw = b"".join(struct.pack(le + "II", *v) for v in vals)
             else:
@@ -209,17 +212,25 @@ def dng(preview_jpeg, pw, ph, orientation=1):
     raw_entries = [(254, 4, [0]), (256, 4, [16]), (257, 4, [16]), (258, 3, [16]), (259, 3, [1]), (262, 3, [32803]),
                    (273, 4, [cfa_at]), (277, 3, [1]), (278, 4, [16]), (279, 4, [len(cfa)]), (33421, 3, [2, 2]),
                    (33422, 1, [0, 1, 1, 2])]
-    prev_entries = [(254, 4, [1]), (256, 4, [pw]), (257, 4, [ph]), (258, 3, [8, 8, 8]), (259, 3, [7]), (262, 3, [6]),
-                    (273, 4, [jpg_at]), (277, 3, [3]), (278, 4, [ph]), (279, 4, [len(preview_jpeg)])]
-    raw_ifd = build(raw_entries, start)
-    prev_at = start + len(raw_ifd)
-    prev_ifd = build(prev_entries, prev_at)
-    ifd0_at = prev_at + len(prev_ifd)
-    ifd0_entries = [(254, 4, [1]), (256, 4, [8]), (257, 4, [8]), (258, 3, [8, 8, 8]), (259, 3, [1]), (262, 3, [2]),
-                    (271, 2, list(b"Gear\x00")), (273, 4, [thumb_at]), (274, 3, [orientation]), (277, 3, [3]),
-                    (278, 4, [8]), (279, 4, [len(thumb)]), (330, 4, [start, prev_at]), (50706, 1, [1, 4, 0, 0])]
-    ifd0 = build(ifd0_entries, ifd0_at)
-    return b"II*\x00" + struct.pack(le + "I", ifd0_at) + bytes(blobs) + raw_ifd + prev_ifd + ifd0
+
+    def layout(jpg_at):
+        prev_entries = [(254, 4, [1]), (256, 4, [pw]), (257, 4, [ph]), (258, 3, [8, 8, 8]), (259, 3, [7]), (262, 3, [6]),
+                        (273, 4, [jpg_at]), (277, 3, [3]), (278, 4, [ph]), (279, 4, [preview_len or len(preview_jpeg)])]
+        raw_ifd = build(raw_entries, start)
+        prev_at = start + len(raw_ifd)
+        prev_ifd = build(prev_entries, prev_at)
+        ifd0_at = prev_at + len(prev_ifd)
+        ifd0_entries = [(254, 4, [1]), (256, 4, [8]), (257, 4, [8]), (258, 3, [8, 8, 8]), (259, 3, [1]), (262, 3, [2]),
+                        (271, 2, list(b"Gear\x00")), (273, 4, [thumb_at]), (274, 3, [orientation]), (277, 3, [3]),
+                        (278, 4, [8]), (279, 4, [len(thumb)]), (330, 4, [start, prev_at]), (50706, 1, [1, 4, 0, 0])]
+        if jpg_from_raw:
+            ifd0_entries.append((0x002E, 7, list(jpg_from_raw)))
+        ifd0 = build(ifd0_entries, ifd0_at)
+        return b"II*\x00" + struct.pack(le + "I", ifd0_at) + bytes(blobs) + raw_ifd + prev_ifd + ifd0
+
+    if not tail:
+        return layout(jpg_at)
+    return layout(len(layout(0))) + preview_jpeg
 
 
 def exif_bytes(orientation=None, gps=False, extra=True):
@@ -375,6 +386,13 @@ def convert_cases():
                     input="raw", images=[like_reference("png", prev, prevsrc)]))
     cases.append(ok(dng(prev, 32, 24, orientation=6), "a DNG with orientation 6: the preview turned 90° clockwise", {"output": {"format": "png"}},
                     input="raw", images=[like_reference("png", prev, prevsrc, lambda im: im.transpose(Image.ROTATE_270))]))
+    wide = save(photo(90, 4, seed=6), "JPEG", quality=92)
+    cases.append(ok(dng(prev, 32, 24, jpg_from_raw=wide), "a DNG with a second JPEG of 90×4 in JpgFromRaw: the preview with the most pixels",
+                    {"output": {"format": "png"}}, input="raw", images=[like_reference("png", prev, prevsrc)]))
+    cases.append(ok(dng(prev, 32, 24, tail=True), "a DNG whose preview ends the file", {"output": {"format": "png"}},
+                    input="raw", images=[like_reference("png", prev, prevsrc)]))
+    cases.append(bad(dng(prev, 32, 24, preview_len=len(prev) + 4096), "a DNG whose preview runs past the end of the file: no preview",
+                     "unsupported", {"output": {"format": "png"}}, images=[]))
     o6 = save(ph, "JPEG", quality=95, exif=exif_bytes(orientation=6))
     cases.append(ok(o6, "jpeg with EXIF orientation 6: turned 90° clockwise", {"output": {"format": "png"}},
                     input="jpeg", images=[like_reference("png", o6, ph, lambda im: im.transpose(Image.ROTATE_270))]))
@@ -435,6 +453,16 @@ def transform_cases():
     b6 = save(rgb, "PNG", exif=exif_bytes(orientation=6, extra=False))
     cases.append(ok(b6, "orientation 6, then crop and resize in the oriented frame", {"crop": {"left": 0, "top": 0, "width": 32, "height": 24}, "resize": {"width": 16}, "output": {"format": "png"}},
                     input="png", image=expect("png", resize(ImageOps.exif_transpose(decode(b6)).crop((0, 0, 32, 24)), 16, 12))))
+    t = np.asarray(pattern(40, 30, alpha=True, seed=5)).copy()
+    t[..., 3] = 128 + t[..., 3] // 2
+    t[0, 0, :3] = [200, 100, 50]
+    tw = Image.fromarray(t, "RGBA")
+    from PIL import PngImagePlugin
+    info = PngImagePlugin.PngInfo()
+    info.add_itxt("XML:com.adobe.xmp", XMP.decode())
+    cases.append(ok(save(tw, "PNG", pnginfo=info, icc_profile=SRGB), "translucent png with an ICC profile and XMP to tiff, keeping metadata: exact, both carried",
+                    {"output": {"format": "tiff", "keep_metadata": True}}, input="png", image=expect("tiff", tw),
+                    metadata={"icc": "sRGB built-in", "xmp": XMP.decode()}))
     j = save(photo(48, 32), "JPEG", quality=95)
     cases.append(ok(j, "jpeg resized stays jpeg", {"resize": {"width": 24}, "output": {"quality": 95}},
                     input="jpeg", image=expect("jpeg", resize(decode(j), 24, 16), min_psnr=30)))
