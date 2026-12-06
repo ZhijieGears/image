@@ -1,18 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image"
-
-	"golang.org/x/image/tiff"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/xtiff"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []*image.RGBA { return []*image.RGBA{inputs.Source()} }, func(m *image.RGBA) {
-		_, _ = tiff.Decode(bytes.NewReader(inputs.TIFF(m)))
-	})
-}
+func main() { measure.Run("TIFF 编解码", xtiff.Prepare, xtiff.Run) }

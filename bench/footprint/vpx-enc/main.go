@@ -1,19 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image"
-
-	vpxwebp "github.com/gen2brain/vpx/webp"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/vpx"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []image.Image { return []image.Image{inputs.Source()} }, func(m image.Image) {
-		var b bytes.Buffer
-		_ = vpxwebp.Encode(&b, m, vpxwebp.EncodeOptions{Quality: 80, Method: -1})
-	})
-}
+func main() { measure.Run("WebP 编码", vpx.PrepareEncode, vpx.Encode) }

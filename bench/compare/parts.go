@@ -1,13 +1,13 @@
 package compare
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"reflect"
 	"slices"
-	"strings"
+
+	"github.com/ZhijieGears/devkit/go/bench"
+
+	"github.com/ZhijieGears/image/bench/cases"
+	"github.com/ZhijieGears/image/internal/casejson"
 )
 
 const Own = "自己写"
@@ -15,21 +15,24 @@ const Own = "自己写"
 type Candidate struct {
 	Name      string
 	Footprint string
-	Run       func(c map[string]any) any
+	Prepare   func(c map[string]any) any
+	Run       func(in any) any
 	Same      bool
+}
+
+func (c Candidate) Input(k map[string]any) any {
+	if c.Prepare == nil {
+		return k
+	}
+	return c.Prepare(k)
 }
 
 type Part struct {
 	Name       string
-	File       string
-	Select     func(c map[string]any) bool
 	Input      []string
 	Candidates []Candidate
-	Generate   func() []map[string]any
 	Check      func(got any, k map[string]any) bool
 }
-
-var Parts []Part
 
 func Find(names []string) ([]Part, error) {
 	if len(names) == 0 {
@@ -50,54 +53,35 @@ func (p Part) OwnIndex() int {
 	return slices.IndexFunc(p.Candidates, func(c Candidate) bool { return c.Name == Own })
 }
 
-func (p Part) Cases(root string) ([]map[string]any, error) {
-	b, err := os.ReadFile(filepath.Join(root, "tests", "cases", p.File))
+func (p Part) Cases(root string) ([]map[string]any, []string, error) {
+	src, err := cases.Of(p.Name)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var f struct {
-		Cases []map[string]any `json:"cases"`
-	}
-	if err := json.Unmarshal(b, &f); err != nil {
-		return nil, fmt.Errorf("%s: %w", p.File, err)
-	}
-	var out []map[string]any
-	for _, c := range f.Cases {
-		if p.Select == nil || p.Select(c) {
-			out = append(out, c)
-		}
-	}
-	if len(out) == 0 {
-		return nil, fmt.Errorf("%s: no cases in %s", p.Name, p.File)
-	}
-	if p.Generate != nil {
-		out = append(out, p.Generate()...)
-	}
-	return out, nil
+	return src.Read(p.Name, root)
 }
 
-func (p Part) Passes(c Candidate, k map[string]any) (pass bool) {
+func (p Part) BenchCandidates(cs []map[string]any, echo []string) []bench.Candidate {
+	out := make([]bench.Candidate, len(p.Candidates))
+	for i, c := range p.Candidates {
+		out[i] = bench.Candidate{Calls: make([]func(), len(cs)), Pass: make([]bool, len(cs)), Same: c.Same}
+		for j, k := range cs {
+			in := c.Input(k)
+			out[i].Calls[j] = func() { c.Run(in) }
+			out[i].Pass[j] = p.Passes(c, in, k, echo)
+		}
+	}
+	return out
+}
+
+func (p Part) Passes(c Candidate, in any, k map[string]any, echo []string) (pass bool) {
 	defer func() {
 		if recover() != nil {
 			pass = false
 		}
 	}()
 	if p.Check != nil {
-		return p.Check(c.Run(k), k)
+		return p.Check(c.Run(in), k)
 	}
-	b, err := json.Marshal(c.Run(k))
-	if err != nil {
-		return false
-	}
-	var got any
-	if err := json.Unmarshal(b, &got); err != nil {
-		return false
-	}
-	want := map[string]any{}
-	for f, v := range k {
-		if f != "params" && f != "note" && !slices.ContainsFunc(p.Input, func(in string) bool { return strings.Split(in, ":")[0] == f }) {
-			want[f] = v
-		}
-	}
-	return reflect.DeepEqual(got, want)
+	return casejson.Matches(c.Run(in), k, p.Input, echo)
 }

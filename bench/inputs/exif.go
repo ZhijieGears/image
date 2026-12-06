@@ -2,6 +2,7 @@ package inputs
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 
 	"github.com/ZhijieGears/image/gen"
@@ -63,4 +64,16 @@ func ExifJPEG() []byte {
 		panic(err)
 	}
 	return b
+}
+
+func TagList(ts []ExifTag) []any {
+	b, err := json.Marshal(ts)
+	if err != nil {
+		panic(err)
+	}
+	var out []any
+	if err := json.Unmarshal(b, &out); err != nil {
+		panic(err)
+	}
+	return out
 }

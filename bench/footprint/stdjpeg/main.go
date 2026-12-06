@@ -1,14 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image/jpeg"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/stdjpeg"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() [][]byte { return [][]byte{inputs.JPEG()} }, func(b []byte) { _, _ = jpeg.Decode(bytes.NewReader(b)) })
-}
+func main() { measure.Run("JPEG 解码", stdjpeg.PrepareDecode, stdjpeg.Decode) }

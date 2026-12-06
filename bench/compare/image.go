@@ -1,46 +1,111 @@
 package compare
 
 import (
-	"bytes"
-	"encoding/base64"
+	"encoding/json"
+	"fmt"
 	"image"
-	"image/jpeg"
-	"math"
-	"strings"
+	"slices"
 
-	"github.com/anthonynsimon/bild/transform"
-	"github.com/disintegration/imaging"
-	"github.com/gen2brain/jpegn"
-	vpxwebp "github.com/gen2brain/vpx/webp"
-	xdraw "golang.org/x/image/draw"
-	xwebp "golang.org/x/image/webp"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/bild"
+	"github.com/ZhijieGears/image/bench/adapt/canvas"
+	"github.com/ZhijieGears/image/bench/adapt/gav1d"
+	"github.com/ZhijieGears/image/bench/adapt/h265"
+	"github.com/ZhijieGears/image/bench/adapt/imaging"
+	"github.com/ZhijieGears/image/bench/adapt/jpegli"
+	"github.com/ZhijieGears/image/bench/adapt/jpegn"
+	"github.com/ZhijieGears/image/bench/adapt/lcms"
+	"github.com/ZhijieGears/image/bench/adapt/libavif"
+	"github.com/ZhijieGears/image/bench/adapt/libjpegturbo"
+	"github.com/ZhijieGears/image/bench/adapt/moxcms"
+	"github.com/ZhijieGears/image/bench/adapt/nativewebp"
+	"github.com/ZhijieGears/image/bench/adapt/oksvg"
+	"github.com/ZhijieGears/image/bench/adapt/own"
+	"github.com/ZhijieGears/image/bench/adapt/pngn"
+	"github.com/ZhijieGears/image/bench/adapt/resvg"
+	"github.com/ZhijieGears/image/bench/adapt/stdjpeg"
+	"github.com/ZhijieGears/image/bench/adapt/stdpng"
+	"github.com/ZhijieGears/image/bench/adapt/vpx"
+	"github.com/ZhijieGears/image/bench/adapt/xbmp"
+	"github.com/ZhijieGears/image/bench/adapt/xdraw"
+	"github.com/ZhijieGears/image/bench/adapt/xtiff"
+	"github.com/ZhijieGears/image/bench/adapt/xwebp"
+	"github.com/ZhijieGears/image/bench/kit"
 	"github.com/ZhijieGears/image/gen"
 	"github.com/ZhijieGears/image/imagecheck"
 	"github.com/ZhijieGears/image/ops"
 )
 
-func init() {
-	Parts = append(Parts, jpegDecode, webpDecode, resize)
-}
+var input = []string{"value"}
 
-func data(k map[string]any) []byte {
-	if b, ok := k["bytes"].([]byte); ok {
-		return b
-	}
-	s, _ := k["value"].(string)
-	b, _ := base64.StdEncoding.DecodeString(s)
-	return b
+var Parts = []Part{
+	{Name: "JPEG 解码", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: "gen2brain/jpegn", Footprint: "jpegn", Prepare: jpegn.PrepareDecode, Run: jpegn.Decode},
+		{Name: "image/jpeg", Footprint: "stdjpeg", Prepare: stdjpeg.PrepareDecode, Run: stdjpeg.Decode},
+	}},
+	{Name: "JPEG 编码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
+		{Name: "image/jpeg", Footprint: "stdjpeg-enc", Prepare: stdjpeg.PrepareEncode, Run: stdjpeg.Encode},
+		{Name: "gen2brain/jpegn", Footprint: "jpegn-enc", Prepare: jpegn.PrepareEncode, Run: jpegn.Encode},
+		{Name: "gen2brain/jpegli", Footprint: "jpegli", Prepare: jpegli.PrepareEncode, Run: jpegli.Encode},
+		{Name: "libjpeg-turbo@wasm", Footprint: "libjpeg-turbo-wasm", Prepare: libjpegturbo.PrepareEncode, Run: libjpegturbo.Encode},
+	}},
+	{Name: "PNG 编解码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
+		{Name: "image/png", Footprint: "stdpng", Prepare: stdpng.Prepare, Run: stdpng.Run},
+		{Name: "gen2brain/pngn", Footprint: "pngn", Prepare: pngn.Prepare, Run: pngn.Run},
+	}},
+	{Name: "WebP 解码", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: "gen2brain/vpx", Footprint: "vpx", Prepare: vpx.PrepareDecode, Run: vpx.Decode},
+		{Name: "golang.org/x/image/webp", Footprint: "xwebp", Prepare: xwebp.PrepareDecode, Run: xwebp.Decode},
+	}},
+	{Name: "WebP 编码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
+		{Name: "gen2brain/vpx", Footprint: "vpx-enc", Prepare: vpx.PrepareEncode, Run: vpx.Encode},
+		{Name: "HugoSmits86/nativewebp", Footprint: "nativewebp", Prepare: nativewebp.PrepareEncode, Run: nativewebp.Encode},
+	}},
+	{Name: "AVIF 编解码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
+		{Name: "gen2brain/gav1d", Footprint: "gav1d", Prepare: gav1d.Prepare, Run: gav1d.Run},
+		{Name: "libavif@wasm", Footprint: "libavif-wasm", Prepare: libavif.Prepare, Run: libavif.Run},
+	}},
+	{Name: "HEIC/HEIF 编解码", Input: input, Check: heicCheck, Candidates: []Candidate{
+		{Name: "gen2brain/h265", Footprint: "h265", Prepare: h265.Prepare, Run: h265.Run},
+	}},
+	{Name: "TIFF 编解码", Input: input, Check: pageCheck, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-tiff", Prepare: own.PrepareTIFF, Run: own.TIFF},
+		{Name: "golang.org/x/image/tiff", Footprint: "xtiff", Prepare: xtiff.Prepare, Run: xtiff.Run, Same: true},
+	}},
+	{Name: "BMP 编解码", Input: input, Check: pageCheck, Candidates: []Candidate{
+		{Name: "golang.org/x/image/bmp", Footprint: "xbmp", Prepare: xbmp.Prepare, Run: xbmp.Run},
+	}},
+	{Name: "SVG 栅格化", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: "resvg@wasm", Footprint: "resvg-wasm", Prepare: resvg.Prepare, Run: resvg.Run},
+		{Name: "srwiley/oksvg", Footprint: "oksvg", Prepare: oksvg.Prepare, Run: oksvg.Run},
+		{Name: "tdewolff/canvas", Footprint: "canvas", Prepare: canvas.Prepare, Run: canvas.Run},
+	}},
+	{Name: "缩放", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-resize", Prepare: own.PrepareResize, Run: own.Resize},
+		{Name: "golang.org/x/image/draw", Footprint: "xdraw", Prepare: xdraw.Prepare, Run: xdraw.Run, Same: true},
+		{Name: "disintegration/imaging", Footprint: "imaging", Prepare: imaging.Prepare, Run: imaging.Run, Same: true},
+		{Name: "anthonynsimon/bild", Footprint: "bild", Prepare: bild.Prepare, Run: bild.Run, Same: true},
+	}},
+	{Name: "裁剪与方向", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-orient", Prepare: own.PrepareOrient, Run: own.Orient},
+	}},
+	{Name: "ICC 转换", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: "Little CMS@wasm", Footprint: "lcms-wasm", Prepare: lcms.Prepare, Run: lcms.Run},
+		{Name: "moxcms@wasm", Footprint: "moxcms-wasm", Prepare: moxcms.Prepare, Run: moxcms.Run},
+	}},
+	{Name: "EXIF 读写", Input: input, Check: exifSame, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-exif", Prepare: own.PrepareExif, Run: own.Exif},
+	}},
+	{Name: "文字与图片水印", Input: input, Check: pixels, Candidates: []Candidate{
+		{Name: Own, Footprint: "own-watermark", Prepare: own.PrepareWatermark, Run: own.Watermark},
+	}},
 }
 
 func want(k map[string]any) map[string]any {
-	if w, ok := k["image"].(map[string]any); ok {
+	if w := kit.Map(k["image"]); w != nil {
 		return w
 	}
 	if ws, ok := k["images"].([]any); ok && len(ws) > 0 {
-		w, _ := ws[0].(map[string]any)
-		return w
+		return kit.Map(ws[0])
 	}
 	return nil
 }
@@ -50,198 +115,89 @@ func pixels(got any, k map[string]any) bool {
 	return ok && img != nil && len(imagecheck.Pixels(img, want(k))) == 0
 }
 
-func note(prefix string) func(map[string]any) bool {
-	return func(c map[string]any) bool {
-		n, _ := c["note"].(string)
-		return strings.HasPrefix(n, prefix)
-	}
-}
-
-func decodeWith(f func([]byte) (image.Image, error)) func(map[string]any) any {
-	return func(k map[string]any) any {
-		img, err := f(data(k))
-		if err != nil {
-			return nil
-		}
-		return img
-	}
-}
-
-func large(b []byte) []map[string]any {
-	return []map[string]any{{"bytes": b, "image": map[string]any{"ref": inputs.PNG(inputs.Source()), "min_psnr": 30.0}}}
-}
-
-func JPEGn(b []byte) (image.Image, error) {
-	return jpegn.Decode(bytes.NewReader(b), &jpegn.Options{ToRGBA: true, UpsampleMethod: jpegn.CatmullRom})
-}
-
-func StdJPEG(b []byte) (image.Image, error) { return jpeg.Decode(bytes.NewReader(b)) }
-
-func VPX(b []byte) (image.Image, error) {
-	lossy := !bytes.Contains(b[:min(len(b), 64)], []byte("VP8L"))
-	return vpxwebp.Decode(bytes.NewReader(b), vpxwebp.Options{ToRGBA: lossy})
-}
-
-func XWebP(b []byte) (image.Image, error) { return xwebp.Decode(bytes.NewReader(b)) }
-
-var jpegDecode = Part{
-	Name:     "JPEG 解码",
-	File:     "convert.json",
-	Select:   note("jpeg to png"),
-	Input:    []string{"value"},
-	Generate: func() []map[string]any { return large(inputs.JPEG()) },
-	Check:    pixels,
-	Candidates: []Candidate{
-		{Name: "gen2brain/jpegn", Footprint: "jpegn", Run: decodeWith(JPEGn)},
-		{Name: "image/jpeg", Footprint: "stdjpeg", Run: decodeWith(StdJPEG)},
-	},
-}
-
-var webpDecode = Part{
-	Name: "WebP 解码",
-	File: "convert.json",
-	Select: func(c map[string]any) bool {
-		return note("lossy webp")(c) || note("lossless webp to png")(c)
-	},
-	Input:    []string{"value"},
-	Generate: func() []map[string]any { return large(inputs.WebP()) },
-	Check:    pixels,
-	Candidates: []Candidate{
-		{Name: "gen2brain/vpx", Footprint: "vpx", Run: decodeWith(VPX)},
-		{Name: "golang.org/x/image/webp", Footprint: "xwebp", Run: decodeWith(XWebP)},
-	},
-}
-
-var resize = Part{
-	Name: "缩放",
-	File: "transform.json",
-	Select: func(c map[string]any) bool {
-		p, _ := c["params"].(map[string]any)
-		r, ok := p["resize"].(map[string]any)
-		_, crop := p["crop"]
-		return ok && !crop && r["fit"] != "cover" && c["input"] == "png"
-	},
-	Input: []string{"value"},
-	Generate: func() []map[string]any {
-		return []map[string]any{{
-			"rgba":   inputs.Photo(2400, 1600),
-			"params": map[string]any{"resize": map[string]any{"width": 600.0, "height": 400.0, "fit": "fill"}},
-			"image":  map[string]any{"ref": inputs.PNG(inputs.Photo(600, 400)), "min_psnr": 30.0},
-		}}
-	},
-	Check: pixels,
-	Candidates: []Candidate{
-		{Name: Own, Footprint: "own-resize", Run: resizeWith(OwnResize)},
-		{Name: "golang.org/x/image/draw", Footprint: "xdraw", Run: resizeWith(XDraw), Same: true},
-		{Name: "disintegration/imaging", Footprint: "imaging", Run: resizeWith(Imaging), Same: true},
-		{Name: "anthonynsimon/bild", Footprint: "bild", Run: resizeWith(Bild), Same: true},
-	},
-}
-
-type resizeJob struct {
-	src    *image.RGBA
-	w, h   int
-	filter string
-}
-
-func job(k map[string]any) (resizeJob, bool) {
-	src, ok := k["rgba"].(*image.RGBA)
-	if !ok {
-		s, err := ops.Open(data(k), ops.Env{Limits: ops.DefaultLimits()})
-		if err != nil {
-			return resizeJob{}, false
+func decodedOrFile(got any, k map[string]any) bool {
+	if b, ok := got.([]byte); ok {
+		s, p := kit.Open(b)
+		if p != nil {
+			return false
 		}
 		m, p := s.Page(0)
 		if p != nil {
-			return resizeJob{}, false
+			return false
 		}
-		src = ops.RGBA(m)
+		return pixels(m, k)
 	}
-	p, _ := k["params"].(map[string]any)
-	r, _ := p["resize"].(map[string]any)
-	num := func(key string) int { f, _ := r[key].(float64); return int(f) }
-	fit, _ := r["fit"].(string)
-	if fit == "" {
-		fit = "contain"
-	}
-	enlarge, _ := r["enlarge"].(bool)
-	w, h, _, _ := ops.Fit(src.Rect.Dx(), src.Rect.Dy(), num("width"), num("height"), fit, enlarge)
-	filter, _ := r["filter"].(string)
-	if filter == "" {
-		filter = "lanczos3"
-	}
-	return resizeJob{src, w, h, filter}, true
+	return pixels(got, k)
 }
 
-func resizeWith(f func(resizeJob) image.Image) func(map[string]any) any {
-	return func(k map[string]any) any {
-		j, ok := job(k)
-		if !ok {
-			return nil
+func heicCheck(got any, k map[string]any) bool {
+	if b, ok := got.([]byte); ok {
+		got = h265.Run(h265.Prepare(map[string]any{"bytes": b}))
+	}
+	return pixels(got, k)
+}
+
+func pageCheck(got any, k map[string]any) bool {
+	ws, _ := k["images"].([]any)
+	if w, ok := k["image"]; ok {
+		ws = []any{w}
+	}
+	switch g := got.(type) {
+	case []image.Image:
+		if len(g) != len(ws) {
+			return false
 		}
-		if j.w == j.src.Rect.Dx() && j.h == j.src.Rect.Dy() {
-			return j.src
+		for i, m := range g {
+			if !pixels(m, map[string]any{"image": ws[i]}) {
+				return false
+			}
 		}
-		return f(j)
+		return true
+	case []byte:
+		s, p := kit.Open(g)
+		if p != nil || len(ws) == 0 {
+			return false
+		}
+		w := kit.Map(ws[0])
+		if n, ok := w["pages"]; ok && int(kit.Num(n)) != s.Pages {
+			return false
+		}
+		m, p := s.Page(0)
+		return p == nil && pixels(m, map[string]any{"image": w})
 	}
+	return false
 }
 
-func OwnResize(j resizeJob) image.Image {
-	return ops.Resize(j.src, j.w, j.h, ops.FilterOf(gen.NewOptResizeFilter(gen.ResizeFilter(j.filter))))
+func exifKeys(tags []gen.ExifTag) []string {
+	out := make([]string, len(tags))
+	for i, t := range tags {
+		out[i] = fmt.Sprintf("%s %d %s %s", t.Ifd, t.Tag, t.Type, t.Value)
+	}
+	slices.Sort(out)
+	return out
 }
 
-// Lanczos with a = 3: sinc(t)·sinc(t/3) for |t| < 3 (Duchon, Lanczos filtering in one and two dimensions (1979)).
-func lanczos3(t float64) float64 {
-	t = math.Abs(t)
-	if t == 0 {
-		return 1
-	}
-	if t >= 3 {
-		return 0
-	}
-	pt := math.Pi * t
-	return 3 * math.Sin(pt) * math.Sin(pt/3) / (pt * pt)
-}
-
-func XDraw(j resizeJob) image.Image {
-	var k xdraw.Interpolator
-	switch j.filter {
-	case "nearest":
-		k = xdraw.NearestNeighbor
-	case "linear":
-		k = xdraw.BiLinear
-	case "catmull-rom":
-		k = xdraw.CatmullRom
+func exifSame(got any, k map[string]any) bool {
+	var tags []gen.ExifTag
+	switch g := got.(type) {
+	case []gen.ExifTag:
+		tags = g
+	case []byte:
+		s, p := kit.Open(g)
+		if p != nil || s.Exif() == nil {
+			return false
+		}
+		tags = ops.ExifTags(s.Exif())
 	default:
-		k = &xdraw.Kernel{Support: 3, At: lanczos3}
+		return false
 	}
-	dst := image.NewRGBA(image.Rect(0, 0, j.w, j.h))
-	k.Scale(dst, dst.Rect, j.src, j.src.Rect, xdraw.Src, nil)
-	return dst
-}
-
-func Imaging(j resizeJob) image.Image {
-	f := imaging.Lanczos
-	switch j.filter {
-	case "nearest":
-		f = imaging.NearestNeighbor
-	case "linear":
-		f = imaging.Linear
-	case "catmull-rom":
-		f = imaging.CatmullRom
+	b, err := json.Marshal(k["exif"])
+	if err != nil {
+		return false
 	}
-	return imaging.Resize(j.src, j.w, j.h, f)
-}
-
-func Bild(j resizeJob) image.Image {
-	f := transform.Lanczos
-	switch j.filter {
-	case "nearest":
-		f = transform.NearestNeighbor
-	case "linear":
-		f = transform.Linear
-	case "catmull-rom":
-		f = transform.CatmullRom
+	var want []gen.ExifTag
+	if err := json.Unmarshal(b, &want); err != nil {
+		return false
 	}
-	return transform.Resize(j.src, j.w, j.h, f)
+	return slices.Equal(exifKeys(tags), exifKeys(want))
 }

@@ -1,19 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image"
-
-	"github.com/gen2brain/jpegli"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/jpegli"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []image.Image { return []image.Image{inputs.Source()} }, func(m image.Image) {
-		var b bytes.Buffer
-		_ = jpegli.Encode(&b, m, &jpegli.EncodingOptions{Quality: 85, OptimizeCoding: true, AdaptiveQuantization: true})
-	})
-}
+func main() { measure.Run("JPEG 编码", jpegli.PrepareEncode, jpegli.Encode) }

@@ -1,6 +1,6 @@
-// Package moxwasm runs moxcms.wasm, moxcms 0.9.2 built for WebAssembly by wasm/build.sh, through the Gear's wasmpool:
+// Package moxcms runs moxcms.wasm, moxcms 0.9.2 built for WebAssembly by wasm/build.sh, through the Gear's wasmpool:
 // the candidate moxcms@wasm of the part ICC 转换.
-package moxwasm
+package moxcms
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/ZhijieGears/image/bench/adapt/lcms"
 	"github.com/ZhijieGears/image/wasmpool"
 )
 
@@ -24,18 +25,40 @@ var pool = sync.OnceValues(func() (*wasmpool.Pool, error) {
 
 var errRefused = errors.New("moxcms refused the profiles")
 
-func Transform(src, dst, rgba []byte, gray bool) ([]byte, error) {
+type job struct {
+	p *wasmpool.Pool
+	lcms.Job
+}
+
+func Prepare(k map[string]any) any {
 	p, err := pool()
-	if err != nil {
-		return nil, err
+	j, ok := lcms.PrepareJob(k)
+	if err != nil || !ok {
+		return nil
 	}
+	return job{p, j}
+}
+
+func Run(in any) any {
+	j, ok := in.(job)
+	if !ok {
+		return nil
+	}
+	px, err := transform(j.p, j.Src, j.Dst, j.M.Pix, j.Gray)
+	if err != nil {
+		return nil
+	}
+	return lcms.Unpack(px, j.Job)
+}
+
+func transform(p *wasmpool.Pool, src, dst, rgba []byte, gray bool) ([]byte, error) {
 	n := len(rgba) / 4
 	channels, g := 4, uint64(0)
 	if gray {
 		channels, g = 2, 1
 	}
 	var out []byte
-	err = p.With(context.Background(), nil, func(in *wasmpool.Instance) error {
+	err := p.With(context.Background(), nil, func(in *wasmpool.Instance) error {
 		ctx := context.Background()
 		var bufs []wasmpool.Buf
 		defer func() { in.Release(ctx, bufs...) }()

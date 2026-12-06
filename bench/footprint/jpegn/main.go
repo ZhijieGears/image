@@ -1,17 +1,8 @@
 package main
 
 import (
-	"bytes"
-
-	"github.com/gen2brain/jpegn"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/jpegn"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() [][]byte { return [][]byte{inputs.JPEG()} }, func(b []byte) {
-		_, _ = jpegn.Decode(bytes.NewReader(b), &jpegn.Options{ToRGBA: true, UpsampleMethod: jpegn.CatmullRom})
-	})
-}
+func main() { measure.Run("JPEG 解码", jpegn.PrepareDecode, jpegn.Decode) }

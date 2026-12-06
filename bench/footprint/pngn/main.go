@@ -1,21 +1,8 @@
 package main
 
 import (
-	"bytes"
-
-	"github.com/gen2brain/pngn"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/pngn"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []struct{} { return []struct{}{{}} }, func(struct{}) {
-		var b bytes.Buffer
-		if pngn.Encode(&b, inputs.Source()) != nil {
-			return
-		}
-		_, _ = pngn.Decode(bytes.NewReader(b.Bytes()))
-	})
-}
+func main() { measure.Run("PNG 编解码", pngn.Prepare, pngn.Run) }

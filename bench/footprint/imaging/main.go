@@ -1,17 +1,8 @@
 package main
 
 import (
-	"image"
-
-	"github.com/disintegration/imaging"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/imaging"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []*image.RGBA { return []*image.RGBA{inputs.Photo(2400, 1600)} }, func(m *image.RGBA) {
-		_ = imaging.Resize(m, 600, 400, imaging.Lanczos)
-	})
-}
+func main() { measure.Run("缩放", imaging.Prepare, imaging.Run) }

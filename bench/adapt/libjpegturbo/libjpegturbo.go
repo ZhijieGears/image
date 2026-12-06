@@ -1,6 +1,6 @@
-// Package jpegwasm runs jpeg.wasm, libjpeg-turbo 3.2.1 built for WebAssembly by wasm/build.sh, through the Gear's wasmpool:
+// Package libjpegturbo runs jpeg.wasm, libjpeg-turbo 3.2.1 built for WebAssembly by wasm/build.sh, through the Gear's wasmpool:
 // the candidate libjpeg-turbo@wasm of the part JPEG 编码.
-package jpegwasm
+package libjpegturbo
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/ZhijieGears/image/bench/kit"
+	"github.com/ZhijieGears/image/ops"
 	"github.com/ZhijieGears/image/wasmpool"
 )
 
@@ -23,11 +25,34 @@ var pool = sync.OnceValues(func() (*wasmpool.Pool, error) {
 	})
 })
 
-func Encode(m *image.RGBA, quality int) ([]byte, error) {
+type job struct {
+	p       *wasmpool.Pool
+	m       *image.RGBA
+	quality int
+}
+
+func PrepareEncode(k map[string]any) any {
 	p, err := pool()
-	if err != nil {
-		return nil, err
+	m := kit.Opaque(k)
+	if err != nil || m == nil {
+		return nil
 	}
+	_, q, _ := kit.Output(k)
+	return job{p, ops.RGBA(m), q}
+}
+
+func Encode(in any) any {
+	j, ok := in.(job)
+	if !ok {
+		return nil
+	}
+	if b, err := encode(j.p, j.m, j.quality); err == nil {
+		return b
+	}
+	return nil
+}
+
+func encode(p *wasmpool.Pool, m *image.RGBA, quality int) ([]byte, error) {
 	w, h := m.Rect.Dx(), m.Rect.Dy()
 	pix := m.Pix
 	if m.Stride != 4*w {
@@ -37,6 +62,7 @@ func Encode(m *image.RGBA, quality int) ([]byte, error) {
 		}
 	}
 	var out []byte
+	var err error
 	err = p.With(context.Background(), nil, func(in *wasmpool.Instance) error {
 		src, err := in.Put(context.Background(), pix, 0)
 		if err != nil {

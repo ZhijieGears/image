@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ZhijieGears/image/bench/compare"
-	"github.com/ZhijieGears/image/bench/datadir"
+	lcmsadapt "github.com/ZhijieGears/image/bench/adapt/lcms"
+	"github.com/ZhijieGears/image/bench/cases"
 	"github.com/ZhijieGears/image/bench/inputs"
 	"github.com/ZhijieGears/image/lcms"
 	"github.com/ZhijieGears/image/ops"
@@ -52,7 +52,7 @@ func main() {
 	}
 	files["exif.json"] = tags
 	var marks []map[string]any
-	for _, c := range compare.WatermarkCases() {
+	for _, c := range cases.WatermarkCases() {
 		delete(c, "rgba")
 		marks = append(marks, c)
 	}
@@ -76,15 +76,7 @@ func main() {
 }
 
 func profiles(files map[string][]byte) error {
-	dir, err := datadir.Install()
-	if err != nil {
-		return err
-	}
-	wasm, err := os.ReadFile(filepath.Join(dir, "lcms2.wasm"))
-	if err != nil {
-		return err
-	}
-	c, err := ops.NewColor(wasm, 1)
+	c, err := lcmsadapt.Engine()
 	if err != nil {
 		return err
 	}

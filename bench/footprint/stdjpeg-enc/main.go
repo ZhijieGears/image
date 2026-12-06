@@ -1,18 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image"
-	"image/jpeg"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/stdjpeg"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []image.Image { return []image.Image{inputs.Source()} }, func(m image.Image) {
-		var b bytes.Buffer
-		_ = jpeg.Encode(&b, m, &jpeg.Options{Quality: 85})
-	})
-}
+func main() { measure.Run("JPEG 编码", stdjpeg.PrepareEncode, stdjpeg.Encode) }

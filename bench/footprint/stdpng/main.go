@@ -1,20 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image/png"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/stdpng"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []struct{} { return []struct{}{{}} }, func(struct{}) {
-		var b bytes.Buffer
-		if png.Encode(&b, inputs.Source()) != nil {
-			return
-		}
-		_, _ = png.Decode(bytes.NewReader(b.Bytes()))
-	})
-}
+func main() { measure.Run("PNG 编解码", stdpng.Prepare, stdpng.Run) }

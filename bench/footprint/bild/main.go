@@ -1,17 +1,8 @@
 package main
 
 import (
-	"image"
-
-	"github.com/anthonynsimon/bild/transform"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/bild"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []*image.RGBA { return []*image.RGBA{inputs.Photo(2400, 1600)} }, func(m *image.RGBA) {
-		_ = transform.Resize(m, 600, 400, transform.Lanczos)
-	})
-}
+func main() { measure.Run("缩放", bild.Prepare, bild.Run) }

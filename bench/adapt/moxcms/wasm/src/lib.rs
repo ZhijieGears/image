@@ -1,4 +1,4 @@
-// The C ABI moxcms.wasm exports to bench/moxwasm (wasm32-wasip1 reactor, moxcms 0.9.2): mx_alloc and mx_free
+// The C ABI moxcms.wasm exports to bench/adapt/moxcms (wasm32-wasip1 reactor, moxcms 0.9.2): mx_alloc and mx_free
 // manage buffers in linear memory, mx_transform converts 8-bit RGBA from one ICC profile to another.
 use moxcms::{ColorProfile, Layout, RenderingIntent, TransformOptions};
 

@@ -1,16 +1,8 @@
 package main
 
 import (
-	"image"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
-	"github.com/ZhijieGears/image/bench/jpegwasm"
+	"github.com/ZhijieGears/image/bench/adapt/libjpegturbo"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []*image.RGBA { return []*image.RGBA{inputs.Source()} }, func(m *image.RGBA) {
-		_, _ = jpegwasm.Encode(m, 85)
-	})
-}
+func main() { measure.Run("JPEG 编码", libjpegturbo.PrepareEncode, libjpegturbo.Encode) }

@@ -1,15 +1,8 @@
 package main
 
 import (
-	"bytes"
-
-	vpxwebp "github.com/gen2brain/vpx/webp"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/vpx"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() [][]byte { return [][]byte{inputs.WebP()} }, func(b []byte) { _, _ = vpxwebp.Decode(bytes.NewReader(b), vpxwebp.Options{ToRGBA: true}) })
-}
+func main() { measure.Run("WebP 解码", vpx.PrepareDecode, vpx.Decode) }

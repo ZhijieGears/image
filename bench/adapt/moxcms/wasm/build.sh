@@ -2,7 +2,7 @@
 # build.sh builds ../moxcms.wasm: moxcms 0.9.2 with src/lib.rs and Cargo.lock, compiled for wasm32-wasip1 by the
 # Rust toolchain on PATH (Rust 1.99.1 with the wasm32-wasip1 target, from https://static.rust-lang.org/dist/), crates
 # from crates.io as Cargo.lock pins them by checksum. moxcms has SIMD paths for x86 and Arm only; on
-# wasm32 its scalar code runs, compiled with simd128 as bench/jpegwasm is.
+# wasm32 its scalar code runs, compiled with simd128 as bench/adapt/libjpegturbo is.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/moxwasm.XXXXXX")"

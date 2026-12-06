@@ -1,18 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image"
-
-	"golang.org/x/image/bmp"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/xbmp"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []*image.RGBA { return []*image.RGBA{inputs.Source()} }, func(m *image.RGBA) {
-		_, _ = bmp.Decode(bytes.NewReader(inputs.BMP(m)))
-	})
-}
+func main() { measure.Run("BMP 编解码", xbmp.Prepare, xbmp.Run) }

@@ -1,19 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"image"
-
-	"github.com/gen2brain/jpegn"
-
-	"github.com/ZhijieGears/devkit/go/bench"
-
-	"github.com/ZhijieGears/image/bench/inputs"
+	"github.com/ZhijieGears/image/bench/adapt/jpegn"
+	"github.com/ZhijieGears/image/bench/footprint/measure"
 )
 
-func main() {
-	bench.Footprint(func() []image.Image { return []image.Image{inputs.Source()} }, func(m image.Image) {
-		var b bytes.Buffer
-		_ = jpegn.Encode(&b, m, &jpegn.EncodeOptions{Quality: 85, Subsampling: jpegn.Subsample420})
-	})
-}
+func main() { measure.Run("JPEG 编码", jpegn.PrepareEncode, jpegn.Encode) }
