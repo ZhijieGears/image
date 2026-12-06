@@ -1,6 +1,8 @@
 // The C ABI little_exif.wasm exports to bench/adapt/littleexif (wasm32-wasip1 reactor, little_exif 0.6.23): lx_alloc
-// and lx_free manage buffers in linear memory; lx_run reads a file's Exif as sorted "ifd\ttag\ttype\tvalue" lines
-// (the notation of bench/native/rust), or with edit sets Artist to "Ada", removes Make and returns the written file.
+// and lx_free manage buffers in linear memory. lx_run takes fmt 0 JPEG, 1 PNG or 2 WebP; it reads the Exif as sorted
+// "ifd\ttag\ttype\tvalue" lines (the notation of bench/native/rust), or with edit sets Artist to "Ada", removes Make
+// and returns the written file; the result's length goes to out_len and the caller frees it with lx_free; null when
+// little_exif refuses the file.
 use little_exif::{endian::Endian, exif_tag::ExifTag, filetype::FileExtension, ifd::ExifTagGroup, metadata::Metadata};
 
 #[unsafe(no_mangle)]
@@ -16,8 +18,6 @@ pub extern "C" fn lx_free(p: *mut u8, len: u32) {
     drop(unsafe { Vec::from_raw_parts(p, 0, len as usize) });
 }
 
-/// fmt: 0 JPEG, 1 PNG, 2 WebP. Returns the result (freed by the caller with lx_free and the length written to
-/// out_len), or null when little_exif refuses the file.
 #[unsafe(no_mangle)]
 pub extern "C" fn lx_run(input: *const u8, len: u32, fmt: u32, edit: u32, out_len: *mut u32) -> *mut u8 {
     let input = unsafe { std::slice::from_raw_parts(input, len as usize) };

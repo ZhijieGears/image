@@ -89,7 +89,7 @@ func run(j job) ([]byte, error) {
 		if err != nil {
 			return err
 		}
-		buf := wasmpool.Buf{P: uint32(res[0]), N: binary.LittleEndian.Uint32(size)} //nolint:gosec // a wasm32 pointer
+		buf := wasmpool.Buf{P: uint32(res[0]), N: binary.LittleEndian.Uint32(size)}
 		defer in.Release(ctx, buf)
 		out, err = in.Read(buf, buf.N)
 		return err

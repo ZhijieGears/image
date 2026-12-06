@@ -665,7 +665,7 @@ def color_cases():
     del p3src
     # A destination whose black is not zero: sRGB's colorants with the curve t0 + (1 - t0)·x^2.2 on every channel.
     # Relative colorimetric with black point compensation (the contract's intent) scales XYZ by (1 - t0) and adds
-    # t0·white (Little CMS 2 cmscnvrt.c, ComputeBlackPointCompensation), which this curve undoes: the result is the
+    # t0·white (Little CMS 2.20 src/cmscnvrt.c, ComputeBlackPointCompensation), which this curve undoes: the result is the
     # linear sRGB value to the power 1/2.2. Without the compensation shadows under t0 are clipped to 0.
     t0 = 0.05
     raised = raised_black_profile(t0)
