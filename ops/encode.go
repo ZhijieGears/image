@@ -12,7 +12,6 @@ import (
 	"slices"
 
 	"github.com/gen2brain/gav1d/avif"
-	"github.com/gen2brain/h265/heic"
 	"github.com/gen2brain/jpegn"
 	"github.com/gen2brain/pngn"
 	"github.com/gen2brain/vpx/webp"
@@ -118,10 +117,10 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		}
 		return buf.Bytes(), nil, nil
 	case gen.OutputFormatHeic:
-		if err := heic.Encode(&buf, Unpremultiply(m), heic.EncodeOptions{
-			Quality: o.Quality, Lossless: o.Lossless,
-			ICC: o.Embed.ICC, Exif: o.Embed.Exif, XMP: o.Embed.XMP,
-		}); err != nil {
+		if heicCodec == nil {
+			return nil, heicMissing(), nil
+		}
+		if err := heicCodec.encode(&buf, Unpremultiply(m), o.Quality, o.Embed); err != nil {
 			return nil, nil, err
 		}
 		return buf.Bytes(), nil, nil

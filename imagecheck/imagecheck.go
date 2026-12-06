@@ -20,7 +20,7 @@ func Image(got any, want map[string]any, input string) []string {
 	}
 	var msgs []string
 	for _, k := range []string{"format", "width", "height", "pages"} {
-		if w, ok := want[k]; ok && !casejson.Equal(g[k], w) {
+		if w, ok := want[k]; ok && !casejson.Same(g[k], w) {
 			msgs = append(msgs, fmt.Sprintf("%s %v, want %v", k, g[k], w))
 		}
 	}

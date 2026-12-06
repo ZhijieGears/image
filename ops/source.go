@@ -12,7 +12,6 @@ import (
 	"io"
 
 	"github.com/gen2brain/gav1d/avif"
-	"github.com/gen2brain/h265/heic"
 	"github.com/gen2brain/jpegn"
 	"github.com/gen2brain/pngn"
 	vpxwebp "github.com/gen2brain/vpx/webp"
@@ -81,7 +80,10 @@ func (s *Source) open() *Problem {
 	case InAVIF:
 		cfg, err = avif.DecodeConfig(r)
 	case InHEIC:
-		cfg, err = heic.DecodeConfig(r)
+		if heicCodec == nil {
+			return heicMissing()
+		}
+		cfg, err = heicCodec.decodeConfig(r)
 	case InTIFF:
 		return s.openTIFF()
 	case InRaw:
@@ -100,8 +102,8 @@ func (s *Source) open() *Problem {
 func heifMeta(f gen.InputFormat, b []byte) Meta {
 	var m Meta
 	if f == InHEIC {
-		m.Exif, _ = heic.RawExif(bytes.NewReader(b))
-		m.XMP, _ = heic.RawXMP(bytes.NewReader(b))
+		m.Exif, _ = heicCodec.rawExif(bytes.NewReader(b))
+		m.XMP, _ = heicCodec.rawXMP(bytes.NewReader(b))
 	} else {
 		m.Exif, _ = avif.RawExif(bytes.NewReader(b))
 		m.XMP, _ = avif.RawXMP(bytes.NewReader(b))
@@ -307,7 +309,7 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 	case InAVIF:
 		img, err = avif.Decode(r, avif.Options{AutoRotate: true, FrameSizeLimit: s.limits.Pixels})
 	case InHEIC:
-		img, err = heic.Decode(r, heic.Options{AutoRotate: true, FrameSizeLimit: s.limits.Pixels})
+		img, err = heicCodec.decode(r, s.limits.Pixels)
 	case InTIFF:
 		t, _ := ParseTIFF(s.Data)
 		img, err = tiff.Decode(newPageReader(s.Data, t.Order, s.tiffPages[i]))
@@ -318,7 +320,7 @@ func (s *Source) Page(i int) (image.Image, *Problem) {
 		img, err = decodeJPEG(s.preview)
 	}
 	if err != nil {
-		if errors.Is(err, heic.ErrUnsupported) || errors.Is(err, avif.ErrUnsupported) {
+		if errors.Is(err, avif.ErrUnsupported) || (heicCodec != nil && errors.Is(err, heicCodec.unsupported)) {
 			return nil, problem(ProblemUnsupported, err.Error())
 		}
 		return nil, corrupt(err)

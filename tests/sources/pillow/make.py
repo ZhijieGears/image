@@ -1,7 +1,9 @@
-# make_cases.py writes tests/cases/*.json: every input is made here with Pillow 12.1.1 (its PyPI wheel, with
+# make.py writes the Pillow vectors tests/sources/pillow/*.json, from which go run ./tests/make writes tests/cases
+# (launchpad docs/platform/gears.md section 2.4: a reference in another runtime is kept as its output). Every input is
+# made here with Pillow 12.1.1 (its PyPI wheel, with
 # libjpeg-turbo, libwebp 1.5.0, libavif 1.3.0, libtiff 4.7.0 and Little CMS 2.17) and pillow-heif 1.8.1 (libheif
 # 1.23.6 with x265 and libde265), and every expected image is computed here by Pillow or numpy, never by the Gear.
-# Run from the repository root:  python -I tests/gen/make_cases.py  (in a virtual environment with pillow==12.1.1,
+# Run from the repository root:  python -I tests/sources/pillow/make.py  (in a virtual environment with pillow==12.1.1,
 # pillow-heif==1.8.1 and numpy).
 import base64
 import io
@@ -16,7 +18,7 @@ from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
 from PIL.TiffImagePlugin import IFDRational
 
 pillow_heif.register_heif_opener()
-OUT = "tests/cases"
+OUT = "tests/sources/pillow"
 
 
 def b64(b):
@@ -388,7 +390,7 @@ def convert_cases():
     cases += svg_cases()
     cases.append(bad("@@@@", "not base64", "corrupt", {"output": {"format": "png"}}, images=[]))
     write("convert", "convert",
-          "Inputs made by tests/gen/make_cases.py with Pillow 12.1.1 and pillow-heif 1.8.1; expected images are Pillow's decoding (or the source pixels), "
+          "Inputs made by tests/sources/pillow/make.py with Pillow 12.1.1 and pillow-heif 1.8.1; expected images are Pillow's decoding (or the source pixels), "
           "compared exactly (max_diff 0) for lossless steps and by PSNR in dB (min_psnr) where a lossy codec or another decoder is involved.", cases)
 
 

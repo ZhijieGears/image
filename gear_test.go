@@ -6,13 +6,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -20,9 +23,10 @@ import (
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
+	"go.yaml.in/yaml/v4"
+
 	"github.com/ZhijieGears/image/imagecheck"
 	"github.com/ZhijieGears/image/internal/casejson"
-	"go.yaml.in/yaml/v4"
 )
 
 func dataDir(t *testing.T) string {
@@ -64,16 +68,16 @@ func paths(t *testing.T) map[string]string {
 	return out
 }
 
-type batchField struct {
-	field string
-	item  func(c map[string]any) any
-}
+var value = []string{"value"}
 
-var batch = map[string]batchField{
+var batch = map[string]struct {
+	field string
+	item  []string
+}{
 	"convert":       {"images", value},
 	"transform":     {"images", value},
 	"compress":      {"images", value},
-	"stitch":        {"groups", func(c map[string]any) any { return map[string]any{"images": c["value"]} }},
+	"stitch":        {"groups", []string{"value:images"}},
 	"readMetadata":  {"images", value},
 	"writeMetadata": {"images", value},
 	"stripMetadata": {"images", value},
@@ -81,18 +85,94 @@ var batch = map[string]batchField{
 	"watermark":     {"images", value},
 }
 
-func value(c map[string]any) any { return c["value"] }
+func item(c map[string]any, keys []string) any {
+	if len(keys) == 1 && !strings.Contains(keys[0], ":") {
+		return c[keys[0]]
+	}
+	m := map[string]any{}
+	for _, k := range keys {
+		from, to, ok := strings.Cut(k, ":")
+		if !ok {
+			to = from
+		}
+		m[to] = c[from]
+	}
+	return m
+}
 
-func post(t *testing.T, url string, body any) (int, string, []byte) {
+func TestItemTakesTheBatchFields(t *testing.T) {
+	c := map[string]any{"a": 1.0, "a_text": "x", "b": true, "params": map[string]any{}}
+	for _, k := range []struct {
+		keys []string
+		want any
+	}{
+		{[]string{"a"}, 1.0},
+		{[]string{"a_text:a"}, map[string]any{"a": "x"}},
+		{[]string{"a_text:a", "b"}, map[string]any{"a": "x", "b": true}},
+	} {
+		if got := item(c, k.keys); !reflect.DeepEqual(got, k.want) {
+			t.Errorf("item(%v) = %v, want %v", k.keys, got, k.want)
+		}
+	}
+}
+
+func TestCaseFilesKeepNumberText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "op.json")
+	if err := os.WriteFile(path, []byte(`{"operation": "op", "cases": [{"a": 1.10, "b": "1.10"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := readCases(t, path)
+	if want := []map[string]any{{"a": json.Number("1.10"), "b": "1.10"}}; f.Operation != "op" || !reflect.DeepEqual(f.Cases, want) {
+		t.Errorf("got %#v", f)
+	}
+}
+
+type caseFile struct {
+	Operation string           `json:"operation"`
+	Echo      []string         `json:"echo"`
+	Cases     []map[string]any `json:"cases"`
+}
+
+func readCases(t *testing.T, path string) caseFile {
 	t.Helper()
-	b, _ := json.Marshal(body)
-	resp, err := http.Post(url, "application/json", bytes.NewReader(b))
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
+	var f caseFile
+	if err := casejson.Decode(raw, &f); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	for i, c := range f.Cases {
+		f.Cases[i] = forThisBuild(c)
+	}
+	return f
+}
+
+func forThisBuild(c map[string]any) map[string]any {
+	w, ok := c["without_heic"].(map[string]any)
+	delete(c, "without_heic")
+	if !ok || heicBuilt {
+		return c
+	}
+	k := maps.Clone(w)
+	for _, f := range append([]string{"value"}, casejson.NotCompared...) {
+		if v, ok := c[f]; ok {
+			k[f] = v
+		}
+	}
+	return k
+}
+
+func post(url string, body any) (int, string, []byte, error) {
+	b, _ := json.Marshal(body)
+	resp, err := http.Post(url, "application/json", bytes.NewReader(b))
+	if err != nil {
+		return 0, "", nil, err
+	}
 	defer func() { _ = resp.Body.Close() }()
-	out, _ := io.ReadAll(resp.Body)
-	return resp.StatusCode, resp.Header.Get("Content-Type"), out
+	out, err := io.ReadAll(resp.Body)
+	return resp.StatusCode, resp.Header.Get("Content-Type"), out, err
 }
 
 func TestManifestListsEveryOperation(t *testing.T) {
@@ -123,85 +203,230 @@ func TestServes(t *testing.T) {
 	if b, _ := io.ReadAll(resp.Body); !bytes.Equal(b, Manifest) {
 		t.Errorf("manifest: %s", b)
 	}
-	code, _, body := post(t, s.URL+"/nope", map[string]any{})
-	if code != http.StatusNotFound || !strings.Contains(string(body), gearkit.CodeNotFound) {
-		t.Errorf("unknown path: %d %s", code, body)
+	code, _, body, err := post(s.URL+"/nope", map[string]any{})
+	if err != nil || code != http.StatusNotFound || !strings.Contains(string(body), gearkit.CodeNotFound) {
+		t.Errorf("unknown path: %d %s %v", code, body, err)
 	}
 }
 
-func TestCasesOverHTTP(t *testing.T) {
+func caseFiles(t *testing.T) (map[string]string, []string) {
+	t.Helper()
 	paths := paths(t)
 	files, _ := filepath.Glob(filepath.Join("tests", "cases", "*.json"))
 	if len(files) != len(paths) {
 		t.Fatalf("%d case files for %d operations", len(files), len(paths))
 	}
+	return paths, files
+}
+
+// Every case runs with every unit loaded at start-up, the default (launchpad docs/platform/performance.md section 2).
+func TestCasesOverHTTP(t *testing.T) {
+	paths, files := caseFiles(t)
 	if len(files) == 0 {
 		return
 	}
-	dir := dataDir(t)
-	for mode, c := range gearkit.LoadModes() {
-		t.Run(mode, func(t *testing.T) { casesOverHTTP(t, serverWith(t, dir, c), paths, files) })
-	}
-}
-
-func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, files []string) {
+	s := serverWith(t, dataDir(t), gearkit.Config{})
 	for _, path := range files {
-		raw, _ := os.ReadFile(path)
-		var f struct {
-			Operation string           `json:"operation"`
-			Cases     []map[string]any `json:"cases"`
-		}
-		if err := casejson.Decode(raw, &f); err != nil {
-			t.Fatal(err)
-		}
-		in, ok := batch[f.Operation]
-		if !ok {
-			t.Fatalf("%s: no batch field for %s", path, f.Operation)
-		}
-		batches := map[string][]map[string]any{}
-		var order []string
-		for _, c := range f.Cases {
-			key, _ := json.Marshal(c["params"])
-			if _, ok := batches[string(key)]; !ok {
-				order = append(order, string(key))
-			}
-			batches[string(key)] = append(batches[string(key)], c)
-		}
-		limit := maxItems(t, paths[f.Operation], in.field)
-		for _, key := range order {
-			for cases := range slices.Chunk(batches[key], limit) {
-				postBatch(t, s, paths, f.Operation, key, in, cases)
-			}
+		for _, p := range caseProblems(s, paths, readCases(t, path), limits(t, paths)) {
+			t.Error(p)
 		}
 	}
 }
 
-func postBatch(t *testing.T, s *httptest.Server, paths map[string]string, op, key string, in batchField, cases []map[string]any) {
+// unitCase names, for every load unit New registers, one case that uses it: the file in tests/cases and the case's
+// note (launchpad docs/platform/performance.md section 2: one case per unit).
+var unitCase = map[string]struct{ file, note string }{
+	"font":  {"watermark.json", "text at the centre: only the box of the text may change"},
+	"lcms2": {"convertColor.json", "sRGB to Adobe RGB (1998)"},
+	"resvg": {"convert.json", "svg: pixel-aligned rectangles, exact"},
+}
+
+// In the lazy mode each unit loads on its first use, and several requests using it first at once are safe
+// (launchpad docs/platform/performance.md section 2); gearcheck -race runs this under the race detector in CI.
+func TestLazyUnitsLoadOnFirstUse(t *testing.T) {
+	paths, _ := caseFiles(t)
+	dir := dataDir(t)
+	lazy := gearkit.LoadModes()["lazy"]
+	_, units, err := New(dir, lazy)
+	if len(paths) == 0 {
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range units.Names() {
+		if _, ok := unitCase[u]; !ok {
+			t.Errorf("load unit %s has no case in unitCase", u)
+		}
+	}
+	for u, c := range unitCase {
+		if !slices.Contains(units.Names(), u) {
+			t.Errorf("unitCase names %s, which is not a load unit", u)
+			continue
+		}
+		f := readCases(t, filepath.Join("tests", "cases", c.file))
+		f.Cases = slices.DeleteFunc(f.Cases, func(k map[string]any) bool { return k["note"] != c.note })
+		if len(f.Cases) == 0 {
+			t.Errorf("unit %s: no case noted %q in %s", u, c.note, c.file)
+			continue
+		}
+		lim := limits(t, paths)
+		t.Run(u, func(t *testing.T) {
+			for _, p := range caseProblems(serverWith(t, dir, lazy), paths, f, lim) {
+				t.Error(p)
+			}
+			s := serverWith(t, dir, lazy)
+			var wg sync.WaitGroup
+			problems := make([][]string, 8)
+			for i := range problems {
+				wg.Go(func() { problems[i] = caseProblems(s, paths, f, lim) })
+			}
+			wg.Wait()
+			for _, p := range slices.Concat(problems...) {
+				t.Error("concurrent first use: " + p)
+			}
+		})
+	}
+}
+
+func limits(t *testing.T, paths map[string]string) map[string]int {
 	t.Helper()
+	out := map[string]int{}
+	for op, path := range paths {
+		if in := batch[op]; in.field != "" {
+			out[op] = maxItems(t, path, in.field)
+		}
+	}
+	return out
+}
+
+func caseProblems(s *httptest.Server, paths map[string]string, f caseFile, limits map[string]int) []string {
+	in, ok := batch[f.Operation]
+	if !ok {
+		return []string{fmt.Sprintf("no batch field for %s", f.Operation)}
+	}
+	if in.field == "" {
+		var out []string
+		for _, c := range f.Cases {
+			code, _, body, err := post(s.URL+paths[f.Operation], c["request"])
+			var got map[string]any
+			if err != nil || code != http.StatusOK || casejson.Decode(body, &got) != nil {
+				out = append(out, fmt.Sprintf("%s: status %d %s %v", f.Operation, code, body, err))
+				continue
+			}
+			if !casejson.Matches(got, c, nil, f.Echo) {
+				out = append(out, fmt.Sprintf("%s %v:\n got  %v\n want %v", f.Operation, c["note"], got, casejson.Expected(c, nil, f.Echo)))
+			}
+		}
+		return out
+	}
+	batches := map[string][]map[string]any{}
+	var order []string
+	for _, c := range f.Cases {
+		key, _ := json.Marshal(c["params"])
+		if _, ok := batches[string(key)]; !ok {
+			order = append(order, string(key))
+		}
+		batches[string(key)] = append(batches[string(key)], c)
+	}
+	var out []string
+	for _, key := range order {
+		for cases := range slices.Chunk(batches[key], limits[f.Operation]) {
+			out = append(out, batchProblems(s, paths[f.Operation], f, key, in.field, in.item, cases)...)
+		}
+	}
+	return out
+}
+
+func batchProblems(s *httptest.Server, path string, f caseFile, key, field string, keys []string, cases []map[string]any) []string {
 	req := map[string]any{}
 	if p, ok := cases[0]["params"].(map[string]any); ok {
 		maps.Copy(req, p)
 	}
 	items := []any{}
 	for _, c := range cases {
-		items = append(items, in.item(c))
+		items = append(items, item(c, keys))
 	}
-	req[in.field] = items
-	code, _, body := post(t, s.URL+paths[op], req)
-	if code != http.StatusOK {
-		t.Fatalf("%s: status %d %s", op, code, body)
+	req[field] = items
+	code, _, body, err := post(s.URL+path, req)
+	if err != nil || code != http.StatusOK {
+		return []string{fmt.Sprintf("%s: status %d %s %v", f.Operation, code, body, err)}
 	}
 	var got struct{ Results []map[string]any }
 	if err := casejson.Decode(body, &got); err != nil {
-		t.Fatal(err)
+		return []string{fmt.Sprintf("%s: %v", f.Operation, err)}
 	}
 	if len(got.Results) != len(cases) {
-		t.Fatalf("%s %s: %d results for %d cases", op, key, len(got.Results), len(cases))
+		return []string{fmt.Sprintf("%s %s: %d results for %d cases", f.Operation, key, len(got.Results), len(cases))}
 	}
+	var out []string
 	for i, c := range cases {
-		for _, msg := range compareResult(t, s, paths, got.Results[i], c) {
-			t.Errorf("%s %v %v: %s", op, c["note"], c["params"], msg)
+		for _, msg := range compareResult(s, got.Results[i], c, keys, f.Echo) {
+			out = append(out, fmt.Sprintf("%s %v %v: %s", f.Operation, c["note"], c["params"], msg))
 		}
+	}
+	return out
+}
+
+// Each case says where its expected values come from (launchpad docs/platform/gears.md section 2.4): source is an
+// https URL of the outside source, or reference when the reference implementation in tests/make or the vectors
+// in tests/sources gave them. Fields the implementation echoes are listed in the file's echo and not compared.
+func TestCaseSources(t *testing.T) {
+	_, files := caseFiles(t)
+	_, errMake := os.Stat(filepath.Join("tests", "make"))
+	_, errSources := os.Stat(filepath.Join("tests", "sources"))
+	for _, path := range files {
+		f := readCases(t, path)
+		for i, c := range f.Cases {
+			switch src, _ := c["source"].(string); {
+			case strings.HasPrefix(src, "https://"):
+			case src == "reference" && (errMake == nil || errSources == nil):
+			case src == "reference":
+				t.Errorf("%s case %d (%v): source reference, but there is no tests/make or tests/sources", path, i, c["note"])
+			default:
+				t.Errorf("%s case %d (%v): source %q is neither an https URL nor reference", path, i, c["note"], c["source"])
+			}
+		}
+	}
+}
+
+// A generator in tests/make writes the case files it makes into the directory it is given, under the names they
+// have in tests/; they must equal the committed ones. It never calls the implementation under test (launchpad
+// docs/platform/gears.md section 2.4), which would write the implementation's output back as expected values.
+func TestGeneratedCasesAreCurrent(t *testing.T) {
+	if _, err := os.Stat(filepath.Join("tests", "make")); os.IsNotExist(err) {
+		return
+	}
+	deps, err := exec.Command("go", "list", "-deps", "-test=false", "./tests/make").Output()
+	if err != nil {
+		t.Fatalf("go list ./tests/make: %v", err)
+	}
+	const module = "github.com/ZhijieGears/image"
+	for _, d := range strings.Fields(string(deps)) {
+		if d == module || (strings.HasPrefix(d, module+"/") && !strings.HasPrefix(d, module+"/tests/make") && d != module+"/internal/casejson") {
+			t.Errorf("tests/make imports %s: generators do not call the implementation under test", d)
+		}
+	}
+	out := t.TempDir()
+	if b, err := exec.Command("go", "run", "./tests/make", out).CombinedOutput(); err != nil {
+		t.Fatalf("go run ./tests/make: %v\n%s", err, b)
+	}
+	made := 0
+	err = filepath.WalkDir(out, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(out, path)
+		made++
+		want, err := os.ReadFile(filepath.Join("tests", rel))
+		got, _ := os.ReadFile(path)
+		if err != nil || !bytes.Equal(got, want) {
+			t.Errorf("tests/%s differs from what tests/make writes (%v): run go run ./tests/make tests and commit", rel, err)
+		}
+		return nil
+	})
+	if err != nil || made == 0 {
+		t.Errorf("tests/make wrote no files: %v", err)
 	}
 }
 
@@ -238,18 +463,57 @@ func maxItems(t *testing.T, path, field string) int {
 	return n
 }
 
-func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, got, c map[string]any) []string {
-	want := maps.Clone(c)
-	for _, k := range []string{"value", "note", "params"} {
-		delete(want, k)
+// png1 is a 1×1 PNG, enough for requests rejected before any image is read.
+const png1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+
+var rejected = []struct {
+	name, path string
+	body       any
+}{
+	{"no images", "/convert", map[string]any{"images": []any{}, "output": map[string]any{"format": "png"}}},
+	{"unknown output format", "/convert", map[string]any{"images": []any{png1}, "output": map[string]any{"format": "gif"}}},
+	{"quality 0", "/transform", map[string]any{"images": []any{png1}, "output": map[string]any{"quality": 0}}},
+	{"bad colour", "/transform", map[string]any{"images": []any{png1}, "background": "red"}},
+	{"min above max quality", "/compress", map[string]any{"images": []any{png1}, "max_bytes": 1000, "min_quality": 80, "max_quality": 40}},
+	{"no max_bytes", "/compress", map[string]any{"images": []any{png1}}},
+	{"empty group", "/stitch", map[string]any{"groups": []any{map[string]any{"images": []any{}}}}},
+	{"unknown exif tag", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "NoSuchTag", "value": "x"}}}},
+	{"exif tag without a type", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "0x9999", "value": "x"}}}},
+	{"exif layout tag", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "StripOffsets", "value": "8"}}}},
+	{"exif value of the wrong type", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "Orientation", "value": "six"}}}},
+	{"profile missing", "/color/convert", map[string]any{"images": []any{png1}, "to": "profile"}},
+	{"profile not ICC", "/color/convert", map[string]any{"images": []any{png1}, "to": "profile", "profile": "aGVsbG8="}},
+	{"text and mark", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "a"}, "mark": png1}},
+	{"neither text nor mark", "/watermark", map[string]any{"images": []any{png1}}},
+	{"font not a font", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "a", "font": "aGVsbG8="}}},
+	{"glyph missing from the default font", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "水印"}}},
+	{"mark not an image", "/watermark", map[string]any{"images": []any{png1}, "mark": "aGVsbG8="}},
+}
+
+func TestRejectedRequests(t *testing.T) {
+	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })
+	for _, c := range rejected {
+		code, ct, body, err := post(server().URL+c.path, c.body)
+		var p map[string]any
+		_ = json.Unmarshal(body, &p)
+		if err != nil || code != http.StatusBadRequest || ct != "application/problem+json" || p["code"] != gearkit.CodeInvalidRequest || p["retryable"] != false {
+			t.Errorf("%s: %d %s %s", c.name, code, ct, body)
+		}
 	}
+}
+
+func compareResult(s *httptest.Server, got, c map[string]any, keys, echo []string) []string {
+	want := casejson.Expected(c, keys, echo)
 	got = maps.Clone(got)
+	for _, k := range echo {
+		delete(got, k)
+	}
 	var msgs []string
 	input, _ := c["value"].(string)
 	if w, ok := want["image"].(map[string]any); ok {
 		msgs = append(msgs, imagecheck.Image(got["image"], w, input)...)
 		if m, ok := want["metadata"].(map[string]any); ok {
-			msgs = append(msgs, compareMetadata(t, s, paths, got["image"], m)...)
+			msgs = append(msgs, compareMetadata(s, got["image"], m)...)
 		}
 		delete(want, "image")
 		delete(got, "image")
@@ -282,15 +546,15 @@ func compareResult(t *testing.T, s *httptest.Server, paths map[string]string, go
 	return msgs
 }
 
-func compareMetadata(t *testing.T, s *httptest.Server, paths map[string]string, img any, want map[string]any) []string {
+func compareMetadata(s *httptest.Server, img any, want map[string]any) []string {
 	m, ok := img.(map[string]any)
 	if !ok {
 		return []string{"no image to read the metadata of"}
 	}
-	code, _, body := post(t, s.URL+paths["readMetadata"], map[string]any{"images": []any{m["data"]}})
+	code, _, body, err := post(s.URL+"/metadata/read", map[string]any{"images": []any{m["data"]}})
 	var res struct{ Results []map[string]any }
-	if code != http.StatusOK || casejson.Decode(body, &res) != nil || len(res.Results) != 1 {
-		return []string{fmt.Sprintf("readMetadata: %d %s", code, body)}
+	if err != nil || code != http.StatusOK || casejson.Decode(body, &res) != nil || len(res.Results) != 1 {
+		return []string{fmt.Sprintf("readMetadata: %d %s %v", code, body, err)}
 	}
 	got := res.Results[0]
 	var msgs []string
@@ -328,58 +592,19 @@ func compareMetadata(t *testing.T, s *httptest.Server, paths map[string]string, 
 	return msgs
 }
 
-// png1 is a 1×1 PNG, enough for requests rejected before any image is read.
-const png1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
-
-var rejected = []struct {
-	name, path string
-	body       any
-}{
-	{"no images", "/convert", map[string]any{"images": []any{}, "output": map[string]any{"format": "png"}}},
-	{"unknown output format", "/convert", map[string]any{"images": []any{png1}, "output": map[string]any{"format": "gif"}}},
-	{"quality 0", "/transform", map[string]any{"images": []any{png1}, "output": map[string]any{"quality": 0}}},
-	{"bad colour", "/transform", map[string]any{"images": []any{png1}, "background": "red"}},
-	{"min above max quality", "/compress", map[string]any{"images": []any{png1}, "max_bytes": 1000, "min_quality": 80, "max_quality": 40}},
-	{"no max_bytes", "/compress", map[string]any{"images": []any{png1}}},
-	{"empty group", "/stitch", map[string]any{"groups": []any{map[string]any{"images": []any{}}}}},
-	{"unknown exif tag", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "NoSuchTag", "value": "x"}}}},
-	{"exif tag without a type", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "0x9999", "value": "x"}}}},
-	{"exif layout tag", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "StripOffsets", "value": "8"}}}},
-	{"exif value of the wrong type", "/metadata/write", map[string]any{"images": []any{png1}, "exif": []any{map[string]any{"tag": "Orientation", "value": "six"}}}},
-	{"profile missing", "/color/convert", map[string]any{"images": []any{png1}, "to": "profile"}},
-	{"profile not ICC", "/color/convert", map[string]any{"images": []any{png1}, "to": "profile", "profile": "aGVsbG8="}},
-	{"text and mark", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "a"}, "mark": png1}},
-	{"neither text nor mark", "/watermark", map[string]any{"images": []any{png1}}},
-	{"font not a font", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "a", "font": "aGVsbG8="}}},
-	{"glyph missing from the default font", "/watermark", map[string]any{"images": []any{png1}, "text": map[string]any{"content": "水印"}}},
-	{"mark not an image", "/watermark", map[string]any{"images": []any{png1}, "mark": "aGVsbG8="}},
-}
-
-func TestRejectedRequests(t *testing.T) {
-	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })
-	for _, c := range rejected {
-		code, ct, body := post(t, server().URL+c.path, c.body)
-		var p map[string]any
-		_ = json.Unmarshal(body, &p)
-		if code != http.StatusBadRequest || ct != "application/problem+json" || p["code"] != gearkit.CodeInvalidRequest || p["retryable"] != false {
-			t.Errorf("%s: %d %s %s", c.name, code, ct, body)
-		}
-	}
-}
-
 func TestConfiguredLimits(t *testing.T) {
 	c, err := gearkit.ParseConfig([]byte(`{"limits":{"file_bytes":100,"pixels":10}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := serverWith(t, dataDir(t), c)
-	code, _, body := post(t, s.URL+"/metadata/read", map[string]any{"images": []any{png1, "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAAAAACMmsGiAAAAEElEQVR4nGNsYGBgYGJAIQAJ5ACIUhZOXwAAAABJRU5ErkJggg=="}})
+	code, _, body := postOK(t, s.URL+"/metadata/read", map[string]any{"images": []any{png1, "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAAAAACMmsGiAAAAEElEQVR4nGNsYGBgYGJAIQAJ5ACIUhZOXwAAAABJRU5ErkJggg=="}})
 	if code != http.StatusOK || !strings.Contains(string(body), `"problems":[]`) || !strings.Contains(string(body), `"problems":["pixels"]`) {
 		t.Errorf("1×1 within the limits and 4×4 over 10 pixels: %d %s", code, body)
 	}
 	big := make([]byte, 120)
 	copy(big, "\x89PNG\r\n\x1a\n")
-	code, _, body = post(t, s.URL+"/metadata/read", map[string]any{"images": []any{base64.StdEncoding.EncodeToString(big)}})
+	code, _, body = postOK(t, s.URL+"/metadata/read", map[string]any{"images": []any{base64.StdEncoding.EncodeToString(big)}})
 	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["bytes"]`) {
 		t.Errorf("120 bytes over 100: %d %s", code, body)
 	}
@@ -392,11 +617,11 @@ func TestConfiguredLimits(t *testing.T) {
 
 func TestColorWithoutLcms2(t *testing.T) {
 	s := serverWith(t, t.TempDir(), gearkit.Config{})
-	code, _, body := post(t, s.URL+"/color/convert", map[string]any{"images": []any{png1}, "to": "gray"})
+	code, _, body := postOK(t, s.URL+"/color/convert", map[string]any{"images": []any{png1}, "to": "gray"})
 	if code != http.StatusServiceUnavailable || !strings.Contains(string(body), gearkit.CodeDataMissing) {
 		t.Errorf("without lcms2.wasm: %d %s", code, body)
 	}
-	code, _, _ = post(t, s.URL+"/transform", map[string]any{"images": []any{png1}})
+	code, _, _ = postOK(t, s.URL+"/transform", map[string]any{"images": []any{png1}})
 	if code != http.StatusOK {
 		t.Errorf("transform without lcms2.wasm: %d", code)
 	}
@@ -405,8 +630,17 @@ func TestColorWithoutLcms2(t *testing.T) {
 func TestSVGWithoutResvg(t *testing.T) {
 	s := serverWith(t, t.TempDir(), gearkit.Config{})
 	svg := base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>`))
-	code, _, body := post(t, s.URL+"/convert", map[string]any{"images": []any{svg}, "output": map[string]any{"format": "png"}})
+	code, _, body := postOK(t, s.URL+"/convert", map[string]any{"images": []any{svg}, "output": map[string]any{"format": "png"}})
 	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["unsupported"]`) {
 		t.Errorf("svg without resvg.wasm: %d %s", code, body)
 	}
+}
+
+func postOK(t *testing.T, url string, body any) (int, string, []byte) {
+	t.Helper()
+	code, ct, b, err := post(url, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return code, ct, b
 }
