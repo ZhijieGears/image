@@ -5,7 +5,7 @@
 - Go：`github.com/ZhijieGears/image`；`image.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-image serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
 - 加载单位：水印的默认字体 `font`（Go Regular，随 `golang.org/x/image` 带来），颜色引擎 `lcms2`（编译 `lcms2.wasm` 并写出内置的 ICC），SVG 栅格化 `resvg`（编译 `resvg.wasm`）。默认启动时全部加载，实测 font 0.5 ms、lcms2 88 ms、resvg 0.96 s，一共约 1.03 s、常驻约 4.5 MB（`candidates.yaml` 的 `load`）；配置 `lazy`（例如 `{"lazy":["lcms2"]}`）列出的单位第一次用到时才加载（只由项目选）。测试在启动时加载的方式下跑全部用例；`gear_test.go` 的 `unitCase` 给每个单位指定一条用到它的用例，`TestLazyUnitsLoadOnFirstUse` 在全懒的 Gear 上跑它，再让 8 个请求同时第一次用到它；CI 带 `-race`。没有 `lcms2.wasm` 时 `convertColor` 返回 `gear.data_missing`，别的操作照常。
-- HEIC 默认不编进来：HEIC 里的 HEVC 要经专利池（[Access Advance](https://accessadvance.com/licensing-programs/hevc-advance/)、[Via LA](https://www.via-la.com/licensing-programs/hevc-vvc/)）取得许可，用不用由项目定。项目要 HEIC 时用构建标签 `heic` 编（`go build -tags heic`，`gear-image` 与引用这个模块的程序都一样），带进 gen2brain/h265；不带标签时读写 HEIC 都报 `unsupported`（`HEIC is not built into this Gear: build it with -tags heic`），别的格式照常。用例里要 HEIC 的那些带 `without: {heic: {…}}`：不带标签时期望的结果（值为 `null` 的字段那时不出现），带标签的测试文件 `heic_test.go` 设 `casejson.Built["heic"]`；`go test` 按不带标签的结果跑，`TestCasesWithHEIC` 再带 `-tags heic` 跑一遍全部用例；`bench/` 的 HEIC 候选自己带着 gen2brain/h265，按带 HEIC 的结果比。
+- HEIC 默认不编进来：HEIC 里的 HEVC 要经专利池（[Access Advance](https://accessadvance.com/licensing-programs/hevc-advance/)、[Via LA](https://www.via-la.com/licensing-programs/hevc-vvc/)）取得许可，用不用由项目定。项目要 HEIC 时用构建标签 `heic` 编（`go build -tags heic`，`gear-image` 与引用这个模块的程序都一样），带进 gen2brain/h265；不带标签时读写 HEIC 都报 `unsupported`（`HEIC is not built into this Gear: build it with -tags heic`），别的格式照常。用例里要 HEIC 的那些带 `without: {heic: {…}}`：不带标签时期望的结果（值为 `null` 的字段那时不出现），带标签的测试文件 `heic_test.go` 设 `casejson.Built["heic"]`；`go test` 按不带标签的结果跑；`gear.yaml` 声明了 `build_tags: [heic]`，gearcheck（devkit go/v0.15.0 起）再带 `-tags heic` 跑一遍 lint 与全部测试；h265 是纯 Go，CI 不用另装 C 库；`bench/` 的 HEIC 候选自己带着 gen2brain/h265，按带 HEIC 的结果比。
 
 功能目录分给这个 Gear 的功能：
 
@@ -48,7 +48,13 @@
 ## 用例
 
 - `tests/cases/` 由 `tests/make`（Go 的 `main` 包，`go run ./tests/make tests`）从 `tests/sources/pillow/` 的向量写出，每个用例的 `source` 都是 `reference`，要 HEIC 的再加上 `without: {heic: …}`；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件。
-- 向量是另一个运行时里的参照（launchpad `docs/platform/gears.md` 2.4 节）：`tests/sources/pillow/make.py` 用 Pillow 12.1.1、pillow-heif 1.8.1 与 numpy 写出（`uv run --no-project --python 3.14 --with pillow==12.1.1 --with pillow-heif==1.8.1 --with numpy python -I tests/sources/pillow/make.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；WebP 写出另有“质量 80 不比 libwebp 1.6.0 的保真度低 1 dB 以上”；无损的逐字节比；缩放与方向与 Pillow 的结果比；颜色转换与 Pillow 的 ImageCms（Little CMS）比，含转到黑点不是 0 的 profile 时的黑点补偿。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较像素的代码在 `imagecheck/`，测试与 bench 共用。
+- 向量是另一个运行时里的参照（launchpad `docs/platform/gears.md` 2.4 节），只存输出；导出的脚本不提交，见提交 b5eae78 的 `tests/sources/pillow/make.py` 与 `tests/sources/export.py`（运行方式写在各自开头，同一环境下逐字节重现）。每个文件顶层的 `reference` 写明参照、版本、运行时与调用方式。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；WebP 写出另有“质量 80 不比 libwebp 1.6.0 的保真度低 1 dB 以上”；无损的逐字节比；缩放与方向与 Pillow 的结果比；颜色转换的期望由 numpy 照标准的原色与曲线算出，含转到黑点不是 0 的 profile 时的黑点补偿。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较像素的代码在 `imagecheck/`，测试与 bench 共用。
+- `tests/sources/pillow/*.json`：Pillow 12.1.1（CPython 3.14.4、numpy 2.5.5、pillow-heif 1.8.1）写出的输入与期望，`tests/make` 把每一条写成用例。
+- 别的参照存在 `tests/sources/` 顶层，`TestReferenceOutputs` 逐条与用例比（参照的输出要满足用例自己的像素比较；已知不同的写明理由；漏的、重复的、没有理由的跳过与已经一致的“不同”都报错）：
+  - `libjpeg-turbo-convert.json`：libjpeg-turbo 3.1.3（Pillow 12.1.1）解 `convert.json` 每个 JPEG 输入；一条不同：EXIF 方向 6，解码器给存储的像素，转正在解码之后。
+  - `libwebp-convert.json`：libwebp 1.6.0（Pillow 12.1.1）解每个 WebP 输入，全部一致。
+  - `libheif-convert.json`：libheif 1.23.6（pillow-heif 1.8.1）解 HEIC 输入、按用例的质量写 HEIC 再解回；一条不同：它的无损模式实际存成 YCbCr 4:2:0，契约拒绝无损 HEIC。
+  - `little-cms-convertColor.json`：Little CMS 2.17（Pillow 12.1.1 的 ImageCms，相对比色加黑点补偿，目标是 Gear 内置的 profile）在 `convertColor.json` 上的结果，全部一致；无 profile 的 CMYK 用例跳过（契约按墨量公式换算，没有可转换的 profile）。
 
 ## 跟随的上游
 

@@ -130,7 +130,7 @@ func BMP(m image.Image) []byte {
 }
 
 // The primaries and curves of IEC 61966-2-1 (sRGB), SMPTE EG 432-1 (Display P3, sRGB curve) and Adobe RGB (1998)
-// (gamma 563/256), all with the D65 white, as tests/sources/pillow/make.py computes them.
+// (gamma 563/256), all with the D65 white, as the expected colours of tests/sources/pillow/convertColor.json use them.
 var (
 	srgbPrimaries  = [3][2]float64{{0.64, 0.33}, {0.30, 0.60}, {0.15, 0.06}}
 	p3Primaries    = [3][2]float64{{0.680, 0.320}, {0.265, 0.690}, {0.150, 0.060}}

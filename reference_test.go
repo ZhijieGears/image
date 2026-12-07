@@ -19,7 +19,9 @@ import (
 // select limits the cases to those whose input is select.input or whose output format is select.output; with no
 // select every case of the file has an entry. Each entry names its case by note and holds the images the reference
 // gave (PNG) or the error it raised; skip is a case the reference cannot run, differs one where its output is known
-// to differ; both say why. The Pillow vectors in tests/sources/pillow are not here: tests/make writes every one of
+// to differ; both say why. It agrees with a case by an error where the case is invalid, or by images that pass the
+// case's own pixel comparison where it is valid; the cases are read as written, with HEIC, which the reference has
+// whatever this build has. The Pillow vectors in tests/sources/pillow are not here: tests/make writes every one of
 // them into tests/cases as a case.
 type referenceFile struct {
 	Reference struct {
@@ -53,9 +55,6 @@ func (f referenceFile) selects(c map[string]any) bool {
 	return (f.Select.Input != "" && c["input"] == f.Select.Input) || (f.Select.Output != "" && o["format"] == f.Select.Output)
 }
 
-// referenceAgrees says whether the reference's output meets the case: an error where the case is invalid, or images
-// that pass the case's own pixel comparison (imagecheck.Pixels: max_diff, min_psnr) where it is valid. The cases are
-// read as written, with the HEIC codec: the reference has it whatever this build has.
 func referenceAgrees(e referenceEntry, c map[string]any) (bool, error) {
 	if e.Error != "" || c["valid"] != true {
 		return e.Error != "" && c["valid"] == false, nil
