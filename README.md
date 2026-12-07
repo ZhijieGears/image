@@ -48,7 +48,7 @@
 ## 用例
 
 - `tests/cases/` 由 `tests/make`（Go 的 `main` 包，`go run ./tests/make tests`）从 `tests/sources/pillow/` 的向量写出，每个用例的 `source` 都是 `reference`，要 HEIC 的再加上 `without: {heic: …}`；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件。
-- 向量是另一个运行时里的参照（launchpad `docs/platform/gears.md` 2.4 节）：`tests/sources/pillow/make.py` 用 Pillow 12.1.1、pillow-heif 1.8.1 与 numpy 写出（`uv run --no-project --python 3.14 --with pillow==12.1.1 --with pillow-heif==1.8.1 --with numpy python -I tests/sources/pillow/make.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；WebP 写出另有“质量 80 不比 libwebp 1.5.0 的保真度低 1 dB 以上”；无损的逐字节比；缩放与方向与 Pillow 的结果比；颜色转换与 Pillow 的 ImageCms（Little CMS）比，含转到黑点不是 0 的 profile 时的黑点补偿。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较像素的代码在 `imagecheck/`，测试与 bench 共用。
+- 向量是另一个运行时里的参照（launchpad `docs/platform/gears.md` 2.4 节）：`tests/sources/pillow/make.py` 用 Pillow 12.1.1、pillow-heif 1.8.1 与 numpy 写出（`uv run --no-project --python 3.14 --with pillow==12.1.1 --with pillow-heif==1.8.1 --with numpy python -I tests/sources/pillow/make.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；WebP 写出另有“质量 80 不比 libwebp 1.6.0 的保真度低 1 dB 以上”；无损的逐字节比；缩放与方向与 Pillow 的结果比；颜色转换与 Pillow 的 ImageCms（Little CMS）比，含转到黑点不是 0 的 profile 时的黑点补偿。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较像素的代码在 `imagecheck/`，测试与 bench 共用。
 
 ## 跟随的上游
 

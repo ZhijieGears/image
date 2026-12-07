@@ -481,5 +481,11 @@
   }
  ],
  "note": "Inputs carry metadata written by Pillow 12.1.1 and pillow-heif 1.8.1 from the values in make_cases.py (EXIF_FULL, XMP, Pillow's built-in sRGB profile); the expected tags are those values.",
- "operation": "readMetadata"
+ "operation": "readMetadata",
+ "reference": {
+  "name": "Pillow",
+  "runtime": "CPython 3.14.4, numpy 2.5.5, pillow-heif 1.8.1",
+  "settings": "tests/sources/pillow/make.py: inputs written and expected images computed with Pillow (its PyPI wheel), colour conversions with numpy from the standards' primaries and curves, HEIC with pillow-heif",
+  "version": "12.1.1"
+ }
 }

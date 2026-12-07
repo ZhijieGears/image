@@ -1,9 +1,9 @@
 // Command make writes tests/cases/*.json: go run ./tests/make <dir> writes cases/<file> under dir (go run
 // ./tests/make tests from the repository root to update them).
 //
-// The cases are the Pillow vectors in tests/sources/pillow, which tests/sources/pillow/make.py writes with Pillow
-// 12.1.1 and pillow-heif 1.8.1 (a reference in another runtime is kept as its output, launchpad
-// docs/platform/gears.md section 2.4), so every case is source reference. A case that needs the HEIC codec also gets
+// The cases are the Pillow vectors in tests/sources/pillow, written with Pillow 12.1.1 and pillow-heif 1.8.1 (a
+// reference in another runtime is kept as its output, launchpad docs/platform/gears.md section 2.4; the header
+// reference of each file names it and is not copied into the cases), so every case is source reference. A case that needs the HEIC codec also gets
 // without: {heic: ...}: the result of a build without the build tag heic, where the contract's problem unsupported
 // takes the place of the image (null for a field that is then left out).
 package main
@@ -61,6 +61,7 @@ func run(dir string) error {
 		if err := casejson.Decode(b, &f); err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
+		delete(f, "reference")
 		op, _ := f["operation"].(string)
 		cases, _ := f["cases"].([]any)
 		for _, c := range cases {

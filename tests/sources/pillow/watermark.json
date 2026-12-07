@@ -84,5 +84,11 @@
   }
  ],
  "note": "The image mark is compared with numpy's blend of Pillow's resized mark; text is checked by where the pixels change (changed: left, top, right, bottom of the only area that may differ, and must differ somewhere).",
- "operation": "watermark"
+ "operation": "watermark",
+ "reference": {
+  "name": "Pillow",
+  "runtime": "CPython 3.14.4, numpy 2.5.5, pillow-heif 1.8.1",
+  "settings": "tests/sources/pillow/make.py: inputs written and expected images computed with Pillow (its PyPI wheel), colour conversions with numpy from the standards' primaries and curves, HEIC with pillow-heif",
+  "version": "12.1.1"
+ }
 }

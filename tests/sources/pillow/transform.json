@@ -583,5 +583,11 @@
   }
  ],
  "note": "Expected images are Pillow 12.1.1's resize, crop and exif_transpose of the source pixels.",
- "operation": "transform"
+ "operation": "transform",
+ "reference": {
+  "name": "Pillow",
+  "runtime": "CPython 3.14.4, numpy 2.5.5, pillow-heif 1.8.1",
+  "settings": "tests/sources/pillow/make.py: inputs written and expected images computed with Pillow (its PyPI wheel), colour conversions with numpy from the standards' primaries and curves, HEIC with pillow-heif",
+  "version": "12.1.1"
+ }
 }

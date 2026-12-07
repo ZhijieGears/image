@@ -160,7 +160,7 @@
     }
    ],
    "input": "webp",
-   "note": "lossy webp to png: against libwebp 1.5.0's decoding",
+   "note": "lossy webp to png: against libwebp 1.6.0's decoding",
    "params": {
     "output": {
      "format": "png"
@@ -181,7 +181,7 @@
     }
    ],
    "input": "webp",
-   "note": "lossy webp with alpha to png: against libwebp 1.5.0's decoding",
+   "note": "lossy webp with alpha to png: against libwebp 1.6.0's decoding",
    "params": {
     "output": {
      "format": "png"
@@ -1191,7 +1191,7 @@
     }
    ],
    "input": "png",
-   "note": "png to webp at quality 80: at least libwebp 1.5.0's fidelity at quality 80, less 1 dB",
+   "note": "png to webp at quality 80: at least libwebp 1.6.0's fidelity at quality 80, less 1 dB",
    "params": {
     "output": {
      "format": "webp",
@@ -1204,5 +1204,11 @@
   }
  ],
  "note": "Inputs made by tests/sources/pillow/make.py with Pillow 12.1.1 and pillow-heif 1.8.1; expected images are Pillow's decoding (or the source pixels), compared exactly (max_diff 0) for lossless steps and by PSNR in dB (min_psnr) where a lossy codec or another decoder is involved.",
- "operation": "convert"
+ "operation": "convert",
+ "reference": {
+  "name": "Pillow",
+  "runtime": "CPython 3.14.4, numpy 2.5.5, pillow-heif 1.8.1",
+  "settings": "tests/sources/pillow/make.py: inputs written and expected images computed with Pillow (its PyPI wheel), colour conversions with numpy from the standards' primaries and curves, HEIC with pillow-heif",
+  "version": "12.1.1"
+ }
 }

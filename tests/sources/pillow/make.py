@@ -1,7 +1,7 @@
 # make.py writes the Pillow vectors tests/sources/pillow/*.json, from which go run ./tests/make writes tests/cases
 # (launchpad docs/platform/gears.md section 2.4: a reference in another runtime is kept as its output). Every input is
 # made here with Pillow 12.1.1 (its PyPI wheel, with
-# libjpeg-turbo, libwebp 1.5.0, libavif 1.3.0, libtiff 4.7.0 and Little CMS 2.17) and pillow-heif 1.8.1 (libheif
+# libjpeg-turbo 3.1.3, libwebp 1.6.0, libavif 1.3.0, libtiff 4.7.1 and Little CMS 2.17) and pillow-heif 1.8.1 (libheif
 # 1.23.6 with x265 and libde265), and every expected image is computed here by Pillow or numpy, never by the Gear.
 # Run from the repository root:  python -I tests/sources/pillow/make.py  (in a virtual environment with pillow==12.1.1,
 # pillow-heif==1.8.1 and numpy).
@@ -108,9 +108,18 @@ def resize(im, w, h, f="lanczos3"):
     return im.resize((w, h), resample(f))
 
 
+REFERENCE = {
+    "name": "Pillow",
+    "version": "12.1.1",
+    "runtime": f"CPython {sys.version.split()[0]}, numpy {np.__version__}, pillow-heif {pillow_heif.__version__}",
+    "settings": "tests/sources/pillow/make.py: inputs written and expected images computed with Pillow (its PyPI wheel), "
+                "colour conversions with numpy from the standards' primaries and curves, HEIC with pillow-heif",
+}
+
+
 def write(name, operation, note, cases):
     with open(f"{OUT}/{name}.json", "w") as f:
-        json.dump({"operation": operation, "note": note, "cases": cases}, f, indent=1, sort_keys=True)
+        json.dump({"reference": REFERENCE, "operation": operation, "note": note, "cases": cases}, f, indent=1, sort_keys=True)
         f.write("\n")
 
 
@@ -404,10 +413,10 @@ def convert_cases():
     cases.append(ok(jg, "jpeg to png (grayscale): against Pillow's (libjpeg-turbo) decoding", {"output": {"format": "png"}},
                     input="jpeg", images=[like_reference("png", jg, gray)]))
     w = save(ph, "WEBP", quality=90)
-    cases.append(ok(w, "lossy webp to png: against libwebp 1.5.0's decoding", {"output": {"format": "png"}},
+    cases.append(ok(w, "lossy webp to png: against libwebp 1.6.0's decoding", {"output": {"format": "png"}},
                     input="webp", images=[like_reference("png", w, ph)]))
     wa = save(pha, "WEBP", quality=80)
-    cases.append(ok(wa, "lossy webp with alpha to png: against libwebp 1.5.0's decoding", {"output": {"format": "png"}},
+    cases.append(ok(wa, "lossy webp with alpha to png: against libwebp 1.6.0's decoding", {"output": {"format": "png"}},
                     input="webp", images=[like_reference("png", wa, pha)]))
     wl = save(rgba, "WEBP", lossless=True)
     cases.append(ok(wl, "lossless webp to png: exact", {"output": {"format": "png"}}, input="webp", images=[expect("png", rgba)]))
@@ -490,7 +499,7 @@ def convert_cases():
     cases.append(bad("@@@@", "not base64", "corrupt", {"output": {"format": "png"}}, images=[]))
     pw = photo(96, 64, seed=3)
     ref = psnr(decode(save(pw, "WEBP", quality=80)).convert("RGB"), pw)
-    cases.append(ok(save(pw, "PNG"), "png to webp at quality 80: at least libwebp 1.5.0's fidelity at quality 80, less 1 dB",
+    cases.append(ok(save(pw, "PNG"), "png to webp at quality 80: at least libwebp 1.6.0's fidelity at quality 80, less 1 dB",
                     {"output": {"format": "webp", "quality": 80}}, input="png", images=[expect("webp", pw, min_psnr=float(np.floor((ref - 1) * 10) / 10))]))
     write("convert", "convert",
           "Inputs made by tests/sources/pillow/make.py with Pillow 12.1.1 and pillow-heif 1.8.1; expected images are Pillow's decoding (or the source pixels), "

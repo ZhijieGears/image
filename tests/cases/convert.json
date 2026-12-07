@@ -167,7 +167,7 @@
     }
    ],
    "input": "webp",
-   "note": "lossy webp to png: against libwebp 1.5.0's decoding",
+   "note": "lossy webp to png: against libwebp 1.6.0's decoding",
    "params": {
     "output": {
      "format": "png"
@@ -189,7 +189,7 @@
     }
    ],
    "input": "webp",
-   "note": "lossy webp with alpha to png: against libwebp 1.5.0's decoding",
+   "note": "lossy webp with alpha to png: against libwebp 1.6.0's decoding",
    "params": {
     "output": {
      "format": "png"
@@ -1271,7 +1271,7 @@
     }
    ],
    "input": "png",
-   "note": "png to webp at quality 80: at least libwebp 1.5.0's fidelity at quality 80, less 1 dB",
+   "note": "png to webp at quality 80: at least libwebp 1.6.0's fidelity at quality 80, less 1 dB",
    "params": {
     "output": {
      "format": "webp",
