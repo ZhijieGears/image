@@ -76,8 +76,8 @@ gen2brain 的几个库更新快、都是纯 Go 的移植，所以每月；Little
 - `bench/cases`：每个部分的用例（`Sources`），从 `tests/cases/` 选，另加在 bench 里生成的照片大小的输入（`bench/inputs`；用例里的图很小）。
 - `bench/adapt/<候选>`：每个候选的 `Prepare`（解输入、建选项、加载 WASM 模块，在计时之外）与 `Run`（计时）；`bench/kit` 是它们共用的解码、编码与读用例的小函数。WASM 形态的候选（libjpeg-turbo、libavif、Little CMS、moxcms、little_exif、resvg）各自带着 `.wasm` 与它的构建脚本。
 - `bench/compare/image.go`：每个部分的候选与 `Check`（图片比不了逐字节，按用例的容差判）。
-- `bench/footprint/<程序>`：一行 `measure.Run`，量资源占用。
-- 别的语言按原生方式量的候选列在 `bench/native.yaml`（`bench/native/image_parts.py` 与 `bench/native/rust`）。
+- `bench/footprint/<程序>`：一行 `measure.Run`，量资源占用；没通过适配的候选（launchpad `docs/platform/gears.md` 2.3 节）没有程序、不计时，只跑正确性测试。
+- 别的语言按原生方式量的候选列在 `bench/native.yaml`（`bench/native/image_parts.py` 准备用例、判结果，`bench/native/rust` 计时），同样只列通过适配的；没通过的候选以前量的读数留在 `candidates.yaml` 与 `bench/results/`。
 
 ## 版本
 
