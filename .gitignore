@@ -1,2 +1,4 @@
 # go test -cpuprofile and -c leave the test binary here; it must not be committed.
 *.test
+# Python leaves bytecode beside bench/native scripts; it must not be committed.
+__pycache__/
