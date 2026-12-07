@@ -176,6 +176,48 @@ def tiff_chain(next_of_last, first=None):
     return bytes(b)
 
 
+def boxes(b, start, end):
+    """The ISO base media file format boxes (ISO/IEC 14496-12 section 4.2) in b[start:end]: (type, start, body start, end)."""
+    out = []
+    while start + 8 <= end:
+        size, typ = struct.unpack(">I4s", b[start : start + 8])
+        out.append((typ, start, start + 8, start + size))
+        start += size
+    return out
+
+
+def unknown_essential(avif, prop=b"pixi"):
+    """The AVIF with the property prop of its items renamed to a type no reader knows and marked essential: a reader
+    must not process an item with an essential property it does not understand (ISO/IEC 23008-12, ItemPropertyAssociation)."""
+    b = bytearray(avif)
+    meta = next(x for x in boxes(b, 0, len(b)) if x[0] == b"meta")
+    iprp = next(x for x in boxes(b, meta[2] + 4, meta[3]) if x[0] == b"iprp")
+    inner = boxes(b, iprp[2], iprp[3])
+    ipco = next(x for x in inner if x[0] == b"ipco")
+    ipma = next(x for x in inner if x[0] == b"ipma")
+    props = boxes(b, ipco[2], ipco[3])
+    index = next(i + 1 for i, x in enumerate(props) if x[0] == prop)
+    b[props[index - 1][1] + 4 : props[index - 1][1] + 8] = b"zzzz"
+    version, flags = b[ipma[2]], int.from_bytes(b[ipma[2] + 1 : ipma[2] + 4], "big")
+    at = ipma[2] + 4
+    count = int.from_bytes(b[at : at + 4], "big")
+    at += 4
+    for _ in range(count):
+        at += 4 if version >= 1 else 2
+        n = b[at]
+        at += 1
+        for _ in range(n):
+            if flags & 1:
+                if int.from_bytes(b[at : at + 2], "big") & 0x7FFF == index:
+                    b[at] |= 0x80
+                at += 2
+            else:
+                if b[at] & 0x7F == index:
+                    b[at] |= 0x80
+                at += 1
+    return bytes(b)
+
+
 def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, preview_len=None, preview_compression=7,
         raw_jpeg=None, raw_photometric=32803, jpg_from_raw_type=7, preview_counts=None):
     """A minimal DNG 1.4 file: IFD0 is a reduced-resolution 8×8 RGB thumbnail with a SubIFD holding a 16×16 CFA image
@@ -372,6 +414,8 @@ def convert_cases():
     a = save(ph, "AVIF", quality=90)
     cases.append(ok(a, "avif (libavif 1.3.0) to png: against libavif's decoding", {"output": {"format": "png"}},
                     input="avif", images=[like_reference("png", a, ph)]))
+    cases.append(bad(unknown_essential(a), "avif whose item has an essential property of an unknown type: not decoded",
+                     "unsupported", {"output": {"format": "png"}}, input="avif", images=[]))
     h = save(ph, "HEIF", quality=90)
     cases.append(ok(h, "heic (libheif 1.23.6, x265) to png: against libheif with libde265's decoding", {"output": {"format": "png"}},
                     input="heic", images=[like_reference("png", h, ph)]))
