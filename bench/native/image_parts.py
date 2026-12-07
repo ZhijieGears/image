@@ -751,7 +751,18 @@ if CANDIDATE.startswith("rust:"):
     rust_main()
     sys.exit()
 
-run = getattr(SPEC, CANDIDATE)
+candidate_run = getattr(SPEC, CANDIDATE)
+
+
+def run(c):
+    """One call; a case the candidate fails by raising (it fails fit, launchpad docs/platform/gears.md section 2.3)
+    counts as a failed case and does not stop the readings."""
+    try:
+        return candidate_run(c)
+    except Exception:
+        return None
+
+
 cases = select()
 if mem:
     for _ in range(100):
