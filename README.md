@@ -5,7 +5,7 @@
 - Go：`github.com/ZhijieGears/image`；`image.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-image serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
 - 加载单位：水印的默认字体 `font`（Go Regular，随 `golang.org/x/image` 带来），颜色引擎 `lcms2`（编译 `lcms2.wasm` 并写出内置的 ICC），SVG 栅格化 `resvg`（编译 `resvg.wasm`）。默认启动时全部加载，实测 font 0.5 ms、lcms2 88 ms、resvg 0.96 s，一共约 1.03 s、常驻约 4.5 MB（`candidates.yaml` 的 `load`）；配置 `lazy`（例如 `{"lazy":["lcms2"]}`）列出的单位第一次用到时才加载（只由项目选）。测试在启动时加载的方式下跑全部用例；`gear_test.go` 的 `unitCase` 给每个单位指定一条用到它的用例，`TestLazyUnitsLoadOnFirstUse` 在全懒的 Gear 上跑它，再让 8 个请求同时第一次用到它；CI 带 `-race`。没有 `lcms2.wasm` 时 `convertColor` 返回 `gear.data_missing`，别的操作照常。
-- HEIC 默认不编进来：HEIC 里的 HEVC 要经专利池（[Access Advance](https://accessadvance.com/licensing-programs/hevc-advance/)、[Via LA](https://www.via-la.com/licensing-programs/hevc-vvc/)）取得许可，用不用由项目定。项目要 HEIC 时用构建标签 `heic` 编（`go build -tags heic`，`gear-image` 与引用这个模块的程序都一样），带进 gen2brain/h265；不带标签时读写 HEIC 都报 `unsupported`（`HEIC is not built into this Gear: build it with -tags heic`），别的格式照常。用例里要 HEIC 的那些带 `without_heic`：不带标签时期望的结果；`go test` 按不带标签的结果跑，`TestCasesWithHEIC` 再带 `-tags heic` 跑一遍全部用例。
+- HEIC 默认不编进来：HEIC 里的 HEVC 要经专利池（[Access Advance](https://accessadvance.com/licensing-programs/hevc-advance/)、[Via LA](https://www.via-la.com/licensing-programs/hevc-vvc/)）取得许可，用不用由项目定。项目要 HEIC 时用构建标签 `heic` 编（`go build -tags heic`，`gear-image` 与引用这个模块的程序都一样），带进 gen2brain/h265；不带标签时读写 HEIC 都报 `unsupported`（`HEIC is not built into this Gear: build it with -tags heic`），别的格式照常。用例里要 HEIC 的那些带 `without: {heic: {…}}`：不带标签时期望的结果（值为 `null` 的字段那时不出现），带标签的测试文件 `heic_test.go` 设 `casejson.Built["heic"]`；`go test` 按不带标签的结果跑，`TestCasesWithHEIC` 再带 `-tags heic` 跑一遍全部用例；`bench/` 的 HEIC 候选自己带着 gen2brain/h265，按带 HEIC 的结果比。
 
 功能目录分给这个 Gear 的功能：
 
@@ -47,7 +47,7 @@
 
 ## 用例
 
-- `tests/cases/` 由 `tests/make`（Go 的 `main` 包，`go run ./tests/make tests`）从 `tests/sources/pillow/` 的向量写出，每个用例的 `source` 都是 `reference`，要 HEIC 的再加上 `without_heic`；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件。
+- `tests/cases/` 由 `tests/make`（Go 的 `main` 包，`go run ./tests/make tests`）从 `tests/sources/pillow/` 的向量写出，每个用例的 `source` 都是 `reference`，要 HEIC 的再加上 `without: {heic: …}`；`TestGeneratedCasesAreCurrent` 重新生成、逐字节比提交的文件。
 - 向量是另一个运行时里的参照（launchpad `docs/platform/gears.md` 2.4 节）：`tests/sources/pillow/make.py` 用 Pillow 12.1.1、pillow-heif 1.8.1 与 numpy 写出（`uv run --no-project --python 3.14 --with pillow==12.1.1 --with pillow-heif==1.8.1 --with numpy python -I tests/sources/pillow/make.py`，同一环境下逐字节重现）。有损格式的期望是原图的像素，容差是参照解码器（Pillow 带的 libjpeg-turbo、libwebp、libavif，pillow-heif 带的 libde265）还原同一文件的 PSNR 减 1 dB；WebP 写出另有“质量 80 不比 libwebp 1.5.0 的保真度低 1 dB 以上”；无损的逐字节比；缩放与方向与 Pillow 的结果比；颜色转换与 Pillow 的 ImageCms（Little CMS）比，含转到黑点不是 0 的 profile 时的黑点补偿。炸弹与坏文件（声明巨大尺寸的 PNG、WebP，101 页的 TIFF，截断的文件）也在用例里。比较像素的代码在 `imagecheck/`，测试与 bench 共用。
 
 ## 跟随的上游

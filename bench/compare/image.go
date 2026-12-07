@@ -42,7 +42,7 @@ var input = []string{"value"}
 var Parts = []Part{
 	{Name: "JPEG 解码", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: "gen2brain/jpegn", Footprint: "jpegn", Prepare: jpegn.PrepareDecode, Run: jpegn.Decode},
-		{Name: "image/jpeg", Footprint: "stdjpeg", Prepare: stdjpeg.PrepareDecode, Run: stdjpeg.Decode},
+		{Name: "image/jpeg", Prepare: stdjpeg.PrepareDecode, Run: stdjpeg.Decode},
 	}},
 	{Name: "JPEG 编码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
 		{Name: "image/jpeg", Footprint: "stdjpeg-enc", Prepare: stdjpeg.PrepareEncode, Run: stdjpeg.Encode},
@@ -56,45 +56,45 @@ var Parts = []Part{
 	}},
 	{Name: "WebP 解码", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: "gen2brain/vpx", Footprint: "vpx", Prepare: vpx.PrepareDecode, Run: vpx.Decode},
-		{Name: "golang.org/x/image/webp", Footprint: "xwebp", Prepare: xwebp.PrepareDecode, Run: xwebp.Decode},
+		{Name: "golang.org/x/image/webp", Prepare: xwebp.PrepareDecode, Run: xwebp.Decode},
 	}},
 	{Name: "WebP 编码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
 		{Name: "gen2brain/vpx", Footprint: "vpx-enc", Prepare: vpx.PrepareEncode, Run: vpx.Encode},
-		{Name: "HugoSmits86/nativewebp", Footprint: "nativewebp", Prepare: nativewebp.PrepareEncode, Run: nativewebp.Encode},
+		{Name: "HugoSmits86/nativewebp", Prepare: nativewebp.PrepareEncode, Run: nativewebp.Encode},
 	}},
 	{Name: "AVIF 编解码", Input: input, Check: decodedOrFile, Candidates: []Candidate{
 		{Name: "gen2brain/gav1d", Footprint: "gav1d", Prepare: gav1d.Prepare, Run: gav1d.Run},
-		{Name: "libavif@wasm", Footprint: "libavif-wasm", Prepare: libavif.Prepare, Run: libavif.Run},
+		{Name: "libavif@wasm", Prepare: libavif.Prepare, Run: libavif.Run},
 	}},
 	{Name: "HEIC/HEIF 编解码", Input: input, Check: heicCheck, Candidates: []Candidate{
 		{Name: "gen2brain/h265", Footprint: "h265", Prepare: h265.Prepare, Run: h265.Run},
 	}},
 	{Name: "TIFF 编解码", Input: input, Check: pageCheck, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-tiff", Prepare: own.PrepareTIFF, Run: own.TIFF},
-		{Name: "golang.org/x/image/tiff", Footprint: "xtiff", Prepare: xtiff.Prepare, Run: xtiff.Run, Same: true},
+		{Name: "golang.org/x/image/tiff", Prepare: xtiff.Prepare, Run: xtiff.Run},
 	}},
 	{Name: "BMP 编解码", Input: input, Check: pageCheck, Candidates: []Candidate{
 		{Name: "golang.org/x/image/bmp", Footprint: "xbmp", Prepare: xbmp.Prepare, Run: xbmp.Run},
 	}},
 	{Name: "SVG 栅格化", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: "resvg@wasm", Footprint: "resvg-wasm", Prepare: resvg.Prepare, Run: resvg.Run},
-		{Name: "srwiley/oksvg", Footprint: "oksvg", Prepare: oksvg.Prepare, Run: oksvg.Run},
-		{Name: "tdewolff/canvas", Footprint: "canvas", Prepare: canvas.Prepare, Run: canvas.Run},
+		{Name: "srwiley/oksvg", Prepare: oksvg.Prepare, Run: oksvg.Run},
+		{Name: "tdewolff/canvas", Prepare: canvas.Prepare, Run: canvas.Run},
 	}},
 	{Name: "缩放", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-resize", Prepare: own.PrepareResize, Run: own.Resize},
-		{Name: "golang.org/x/image/draw", Footprint: "xdraw", Prepare: xdraw.Prepare, Run: xdraw.Run, Same: true},
-		{Name: "disintegration/imaging", Footprint: "imaging", Prepare: imaging.Prepare, Run: imaging.Run, Same: true},
-		{Name: "anthonynsimon/bild", Footprint: "bild", Prepare: bild.Prepare, Run: bild.Run, Same: true},
+		{Name: "golang.org/x/image/draw", Prepare: xdraw.Prepare, Run: xdraw.Run},
+		{Name: "disintegration/imaging", Prepare: imaging.Prepare, Run: imaging.Run},
+		{Name: "anthonynsimon/bild", Prepare: bild.Prepare, Run: bild.Run},
 	}},
 	{Name: "裁剪与方向", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-orient", Prepare: own.PrepareOrient, Run: own.Orient},
 	}},
 	{Name: "ICC 转换", Input: input, Check: pixels, Candidates: []Candidate{
 		{Name: "Little CMS@wasm", Footprint: "lcms-wasm", Prepare: lcms.Prepare, Run: lcms.Run},
-		{Name: "moxcms@wasm", Footprint: "moxcms-wasm", Prepare: moxcms.Prepare, Run: moxcms.Run},
+		{Name: "moxcms@wasm", Prepare: moxcms.Prepare, Run: moxcms.Run},
 	}},
-	{Name: "EXIF 读写", Input: input, Check: exifSame, Candidates: []Candidate{
+	{Name: "EXIF 读写", Input: input, Check: exifTagsMatch, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-exif", Prepare: own.PrepareExif, Run: own.Exif},
 		{Name: "little_exif@wasm", Footprint: "little-exif-wasm", Prepare: littleexif.Prepare, Run: littleexif.Run},
 	}},
@@ -180,7 +180,7 @@ func exifKeys(tags []gen.ExifTag) []string {
 	return out
 }
 
-func exifSame(got any, k map[string]any) bool {
+func exifTagsMatch(got any, k map[string]any) bool {
 	var tags []gen.ExifTag
 	switch g := got.(type) {
 	case []gen.ExifTag:
@@ -190,7 +190,7 @@ func exifSame(got any, k map[string]any) bool {
 		if err != nil {
 			return false
 		}
-		return exifSame(b, k)
+		return exifTagsMatch(b, k)
 	case []byte:
 		s, p := kit.Open(g)
 		if p != nil || s.Exif() == nil {

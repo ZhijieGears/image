@@ -20,10 +20,10 @@ github.com/ByteArena/poly2tri-go v0.0.0-20170716161910-d102ad91854f h1:l7moT9o/v
 github.com/ByteArena/poly2tri-go v0.0.0-20170716161910-d102ad91854f/go.mod h1:vIOkSdX3NDCPwgu8FIuTat2zDF0FPXXQ0RYFRy+oQic=
 github.com/HugoSmits86/nativewebp v1.3.0 h1:n1egtEzSV4KwFtealr7dzdYq1wI/uj/bOQ/QcTcIyVE=
 github.com/HugoSmits86/nativewebp v1.3.0/go.mod h1:YNQuWenlVmSUUASVNhTDwf4d7FwYQGbGhklC8p72Vr8=
-github.com/ZhijieGears/devkit/go v0.13.0 h1:vLqOIFKnpYTGJMsWS4T6GWHzSLoXD85zvmBxcDNJl9Q=
-github.com/ZhijieGears/devkit/go v0.13.0/go.mod h1:PP+5/ZLPkJgU3gdPQoIf4XJOVowAGXrJ35RWKHynSG8=
-github.com/ZhijieGears/gearkit/go v0.4.5 h1:Qgbqe8qqG3KNLU0vRYYnber6nUfRzNoyzfJqjBgQsNY=
-github.com/ZhijieGears/gearkit/go v0.4.5/go.mod h1:7ltc2zUQ8sFJIyxahunkOBYz/YnXPehSgrwC6/ch0Wo=
+github.com/ZhijieGears/devkit/go v0.14.1 h1:vf2NoGWhLd+go3FK6VmEFaQqnWts+WfBRA42cflYCic=
+github.com/ZhijieGears/devkit/go v0.14.1/go.mod h1:PP+5/ZLPkJgU3gdPQoIf4XJOVowAGXrJ35RWKHynSG8=
+github.com/ZhijieGears/gearkit/go v0.5.1 h1:1pksVPHIcyJDcuHlYfIfPoErijFEpSlF8QnE6DLdk9o=
+github.com/ZhijieGears/gearkit/go v0.5.1/go.mod h1:7ltc2zUQ8sFJIyxahunkOBYz/YnXPehSgrwC6/ch0Wo=
 github.com/ajstarks/svgo v0.0.0-20211024235047-1546f124cd8b h1:slYM766cy2nI3BwyRiyQj/Ud48djTMtMebDqepE95rw=
 github.com/ajstarks/svgo v0.0.0-20211024235047-1546f124cd8b/go.mod h1:1KcenG0jGWcpt8ov532z81sp/kMMUG485J2InIOyADM=
 github.com/andybalholm/brotli v1.2.7 h1:UgafRPGMam5ySHfRkhthMqOFA6IFoeF3D7mWIDLjG5A=

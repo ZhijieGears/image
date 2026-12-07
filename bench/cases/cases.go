@@ -41,6 +41,7 @@ func (s Source) Read(part, root string) ([]map[string]any, []string, error) {
 		}
 		echo = f.Echo
 		for _, c := range f.Cases {
+			c = casejson.ForBuild(c)
 			if s.Select == nil || s.Select(c) {
 				out = append(out, c)
 			}

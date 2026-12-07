@@ -17,7 +17,6 @@ type Candidate struct {
 	Footprint string
 	Prepare   func(c map[string]any) any
 	Run       func(in any) any
-	Same      bool
 }
 
 func (c Candidate) Input(k map[string]any) any {
@@ -49,10 +48,6 @@ func Find(names []string) ([]Part, error) {
 	return out, nil
 }
 
-func (p Part) OwnIndex() int {
-	return slices.IndexFunc(p.Candidates, func(c Candidate) bool { return c.Name == Own })
-}
-
 func (p Part) Cases(root string) ([]map[string]any, []string, error) {
 	src, err := cases.Of(p.Name)
 	if err != nil {
@@ -61,15 +56,18 @@ func (p Part) Cases(root string) ([]map[string]any, []string, error) {
 	return src.Read(p.Name, root)
 }
 
-func (p Part) BenchCandidates(cs []map[string]any, echo []string) []bench.Candidate {
-	out := make([]bench.Candidate, len(p.Candidates))
+func (p Part) BenchCandidates(cs []map[string]any) []bench.Candidate {
+	var out []bench.Candidate
 	for i, c := range p.Candidates {
-		out[i] = bench.Candidate{Calls: make([]func(), len(cs)), Pass: make([]bool, len(cs)), Same: c.Same}
+		if c.Footprint == "" {
+			continue
+		}
+		b := bench.Candidate{Index: i, Calls: make([]func(), len(cs))}
 		for j, k := range cs {
 			in := c.Input(k)
-			out[i].Calls[j] = func() { c.Run(in) }
-			out[i].Pass[j] = p.Passes(c, in, k, echo)
+			b.Calls[j] = func() { c.Run(in) }
 		}
+		out = append(out, b)
 	}
 	return out
 }

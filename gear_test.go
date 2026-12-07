@@ -144,24 +144,9 @@ func readCases(t *testing.T, path string) caseFile {
 		t.Fatalf("%s: %v", path, err)
 	}
 	for i, c := range f.Cases {
-		f.Cases[i] = forThisBuild(c)
+		f.Cases[i] = casejson.ForBuild(c)
 	}
 	return f
-}
-
-func forThisBuild(c map[string]any) map[string]any {
-	w, ok := c["without_heic"].(map[string]any)
-	delete(c, "without_heic")
-	if !ok || heicBuilt {
-		return c
-	}
-	k := maps.Clone(w)
-	for _, f := range append([]string{"value"}, casejson.NotCompared...) {
-		if v, ok := c[f]; ok {
-			k[f] = v
-		}
-	}
-	return k
 }
 
 func post(url string, body any) (int, string, []byte, error) {

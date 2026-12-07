@@ -30,18 +30,35 @@ func Matches(got any, c map[string]any, inputs, echo []string) bool {
 	if err != nil {
 		return false
 	}
-	if m, ok := g.(map[string]any); ok {
-		m = maps.Clone(m)
-		for _, k := range echo {
-			delete(m, k)
-		}
-		g = m
-	}
 	w, err := asJSON(Expected(c, inputs, echo))
 	if err != nil {
 		return false
 	}
+	for _, e := range echo {
+		path := strings.Split(e, ".")
+		g, w = without(g, path), without(w, path)
+	}
 	return Same(g, w)
+}
+
+func without(v any, path []string) any {
+	switch x := v.(type) {
+	case map[string]any:
+		m := maps.Clone(x)
+		if len(path) == 1 {
+			delete(m, path[0])
+		} else if inner, ok := m[path[0]]; ok {
+			m[path[0]] = without(inner, path[1:])
+		}
+		return m
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = without(e, path)
+		}
+		return out
+	}
+	return v
 }
 
 func Decode(b []byte, v any) error {
@@ -93,4 +110,26 @@ func asJSON(v any) (any, error) {
 	}
 	var out any
 	return out, Decode(b, &out)
+}
+
+var Built = map[string]bool{}
+
+func ForBuild(c map[string]any) map[string]any {
+	out := maps.Clone(c)
+	delete(out, "without")
+	alts, _ := c["without"].(map[string]any)
+	for _, tag := range slices.Sorted(maps.Keys(alts)) {
+		if Built[tag] {
+			continue
+		}
+		alt, _ := alts[tag].(map[string]any)
+		for k, v := range alt {
+			if v == nil {
+				delete(out, k)
+			} else {
+				out[k] = v
+			}
+		}
+	}
+	return out
 }

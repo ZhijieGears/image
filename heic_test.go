@@ -2,4 +2,6 @@
 
 package image
 
-const heicBuilt = true
+import "github.com/ZhijieGears/image/internal/casejson"
+
+func init() { casejson.Built["heic"] = true }

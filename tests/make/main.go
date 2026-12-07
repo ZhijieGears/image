@@ -4,8 +4,8 @@
 // The cases are the Pillow vectors in tests/sources/pillow, which tests/sources/pillow/make.py writes with Pillow
 // 12.1.1 and pillow-heif 1.8.1 (a reference in another runtime is kept as its output, launchpad
 // docs/platform/gears.md section 2.4), so every case is source reference. A case that needs the HEIC codec also gets
-// without_heic: the result of a build without the build tag heic, where the contract's problem unsupported takes the
-// place of the image.
+// without: {heic: ...}: the result of a build without the build tag heic, where the contract's problem unsupported
+// takes the place of the image (null for a field that is then left out).
 package main
 
 import (
@@ -67,7 +67,7 @@ func run(dir string) error {
 			k, _ := c.(m)
 			k["source"] = "reference"
 			if w := withoutHEIC(op, k); w != nil {
-				k["without_heic"] = w
+				k["without"] = m{"heic": w}
 			}
 		}
 		var out bytes.Buffer
@@ -102,6 +102,11 @@ func withoutHEIC(op string, k m) m {
 	}
 	if !slices.Contains([]string{"convert", "readMetadata", "stripMetadata"}, op) {
 		panic(fmt.Sprintf("%s: a HEIC case of an operation without its result for a build without HEIC", op))
+	}
+	for f := range k {
+		if _, ok := w[f]; !ok && f != "value" && !slices.Contains(casejson.NotCompared, f) {
+			w[f] = nil
+		}
 	}
 	return w
 }

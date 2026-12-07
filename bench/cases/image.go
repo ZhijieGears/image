@@ -8,10 +8,13 @@ import (
 	"github.com/ZhijieGears/image/bench/adapt/own"
 	"github.com/ZhijieGears/image/bench/inputs"
 	"github.com/ZhijieGears/image/bench/kit"
+	"github.com/ZhijieGears/image/internal/casejson"
 	"github.com/ZhijieGears/image/ops"
 )
 
 func init() {
+	// The HEIC candidates call gen2brain/h265 themselves, so the bench has HEIC whatever the Gear's build tags.
+	casejson.Built["heic"] = true
 	Sources = map[string]Source{
 		"JPEG 解码": {File: "convert.json", Select: note("jpeg to png"), Generate: func() []map[string]any { return large(inputs.JPEG()) }},
 		"JPEG 编码": {File: "convert.json", Select: outputIs("jpeg"), Generate: func() []map[string]any { return []map[string]any{encodeCase(85, false)} }},
