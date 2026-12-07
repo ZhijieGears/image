@@ -13,7 +13,6 @@ import (
 )
 
 func init() {
-	// The HEIC candidates call gen2brain/h265 themselves, so the bench has HEIC whatever the Gear's build tags.
 	casejson.Built["heic"] = true
 	Sources = map[string]Source{
 		"JPEG 解码": {File: "convert.json", Select: note("jpeg to png"), Generate: func() []map[string]any { return large(inputs.JPEG()) }},

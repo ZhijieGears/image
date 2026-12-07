@@ -11,7 +11,7 @@ import (
 type heifCodec struct {
 	decodeConfig func(io.Reader) (image.Config, error)
 	decode       func(r io.Reader, pixels int) (image.Image, error)
-	encode       func(w io.Writer, m image.Image, quality int, e Embed) error
+	encode       func(m image.Image, quality int, e Embed) ([]byte, error)
 	rawExif      func(io.Reader) ([]byte, error)
 	rawXMP       func(io.Reader) ([]byte, error)
 	unsupported  error

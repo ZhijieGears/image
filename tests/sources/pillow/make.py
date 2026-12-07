@@ -177,13 +177,14 @@ def tiff_chain(next_of_last, first=None):
 
 
 def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, preview_len=None, preview_compression=7,
-        raw_jpeg=None, raw_photometric=32803, jpg_from_raw_type=7):
+        raw_jpeg=None, raw_photometric=32803, jpg_from_raw_type=7, preview_counts=None):
     """A minimal DNG 1.4 file: IFD0 is a reduced-resolution 8×8 RGB thumbnail with a SubIFD holding a 16×16 CFA image
     (PhotometricInterpretation 32803), and the preview JPEG as a second SubIFD (NewSubfileType 1, Compression 7).
     jpg_from_raw adds a second JPEG in IFD0's JpgFromRaw tag 0x002E (https://exiftool.org/TagNames/PanasonicRaw.html);
-    tail puts the preview's bytes at the very end of the file; preview_len overrides its StripByteCounts;
-    preview_compression 6 marks the preview old-style JPEG (TIFF 6.0 section 22); raw_jpeg makes the raw image a
-    JPEG-compressed strip (Compression 7) with raw_photometric, CFA 32803 or LinearRaw 34892 (DNG 1.4 section 4)."""
+    tail puts the preview's bytes at the very end of the file; preview_len overrides its StripByteCounts, preview_counts
+    replaces them with a list; preview_compression 6 marks the preview old-style JPEG (TIFF 6.0 section 22); raw_jpeg
+    makes the raw image a JPEG-compressed strip (Compression 7) with raw_photometric, CFA 32803 or LinearRaw 34892
+    (DNG 1.4 section 4)."""
     le = "<"
     thumb = bytes([90] * (8 * 8 * 3))
     cfa = bytes(range(256)) * 2  # 16×16 at 16 bits
@@ -230,7 +231,7 @@ def dng(preview_jpeg, pw, ph, orientation=1, jpg_from_raw=None, tail=False, prev
 
     def layout(jpg_at):
         prev_entries = [(254, 4, [1]), (256, 4, [pw]), (257, 4, [ph]), (258, 3, [8, 8, 8]), (259, 3, [preview_compression]),
-                        (262, 3, [6]), (273, 4, [jpg_at]), (277, 3, [3]), (278, 4, [ph]), (279, 4, [preview_len or len(preview_jpeg)])]
+                        (262, 3, [6]), (273, 4, [jpg_at]), (277, 3, [3]), (278, 4, [ph]), (279, 4, preview_counts or [preview_len or len(preview_jpeg)])]
         raw_ifd = build(raw_entries, start)
         prev_at = start + len(raw_ifd)
         prev_ifd = build(prev_entries, prev_at)
@@ -414,6 +415,11 @@ def convert_cases():
                         {"output": {"format": "png"}}, input="raw", images=[like_reference("png", prev, prevsrc)]))
     cases.append(ok(dng(prev, 32, 24, jpg_from_raw=big, jpg_from_raw_type=1), "a DNG with a larger JPEG in JpgFromRaw stored as BYTE: used like UNDEFINED",
                     {"output": {"format": "png"}}, input="raw", images=[like_reference("png", big, photo(64, 48, seed=7))]))
+    same = save(photo(32, 24, seed=8), "JPEG", quality=92)
+    cases.append(ok(dng(prev, 32, 24, jpg_from_raw=same), "a DNG with a second JPEG of the same 32×24 in JpgFromRaw: the first found, IFD0's before its SubIFDs",
+                    {"output": {"format": "png"}}, input="raw", images=[like_reference("png", same, photo(32, 24, seed=8))]))
+    cases.append(bad(dng(prev, 32, 24, preview_counts=[len(prev), 0]), "a DNG whose preview has one strip offset and two byte counts: no preview",
+                     "unsupported", {"output": {"format": "png"}}, images=[]))
     cases.append(bad(dng(prev, 32, 24, preview_len=len(prev) + 4096), "a DNG whose preview runs past the end of the file: no preview",
                      "unsupported", {"output": {"format": "png"}}, images=[]))
     o6 = save(ph, "JPEG", quality=95, exif=exif_bytes(orientation=6))

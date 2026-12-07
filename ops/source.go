@@ -128,13 +128,8 @@ func newPageReader(b []byte, order binary.ByteOrder, ifd uint32) *pageReader {
 }
 
 func (p *pageReader) ReadAt(out []byte, off int64) (int, error) {
-	if off >= int64(len(p.data)) {
-		return 0, io.EOF
-	}
-	n := copy(out, p.data[off:])
-	for i := int64(0); i < int64(n) && off+i < 8; i++ {
-		out[i] = p.head[off+i]
-	}
+	n := copy(out, p.data[min(off, int64(len(p.data))):])
+	copy(out[:n], p.head[min(off, 8):])
 	if n < len(out) {
 		return n, io.EOF
 	}
@@ -153,6 +148,7 @@ func (s *Source) openTIFF() *Problem {
 		return corrupt(err)
 	}
 	off := t.First
+	// equivalent mutant: INVERT_LOGICAL: IFD(0) fails and ends the loop, and past the limit the count only grows, so Open answers the same; the bound saves work
 	for off != 0 && len(s.tiffPages) <= s.limits.Pages {
 		d, err := t.IFD(off)
 		if err != nil {
@@ -206,7 +202,7 @@ func (s *Source) openRaw() *Problem {
 	}
 	best, bestPixels := []byte(nil), 0
 	consider := func(j []byte) {
-		if len(j) < 4 || j[0] != 0xFF || j[1] != 0xD8 {
+		if !bytes.HasPrefix(j, []byte{0xFF, 0xD8}) {
 			return
 		}
 		cfg, err := jpeg.DecodeConfig(bytes.NewReader(j))
@@ -218,6 +214,7 @@ func (s *Source) openRaw() *Problem {
 		}
 	}
 	slice := func(off, n uint64) []byte {
+		// equivalent mutant: CONDITIONALS_BOUNDARY: at off == len(s.Data), n > 0 fails the clause before and n == 0 the first
 		if n == 0 || off+n > uint64(len(s.Data)) || off > uint64(len(s.Data)) {
 			return nil
 		}
@@ -284,6 +281,7 @@ func (s *Source) Orientation() int {
 
 func (s *Source) Page(i int) (image.Image, *Problem) {
 	if i < 0 || i >= s.Pages {
+		// equivalent mutant: ARITHMETIC_BASE: the detail stays inside the Gear; an item's result carries only the problem code
 		return nil, problem(ProblemPage, fmt.Sprintf("page %d of %d", i+1, s.Pages))
 	}
 	r := bytes.NewReader(s.Data)

@@ -593,6 +593,10 @@ func TestConfiguredLimits(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["bytes"]`) {
 		t.Errorf("120 bytes over 100: %d %s", code, body)
 	}
+	code, _, body = postOK(t, s.URL+"/metadata/read", map[string]any{"images": []any{base64.StdEncoding.EncodeToString(big[:100])}})
+	if code != http.StatusOK || !strings.Contains(string(body), `"problems":["corrupt"]`) {
+		t.Errorf("100 bytes at the limit of 100 are read (and found corrupt): %d %s", code, body)
+	}
 	if _, err := gearkit.ParseConfig([]byte(`{"limits":{"pixels":0}}`)); err == nil {
 		if _, _, err := New(dataDir(t), gearkit.Config{Raw: []byte(`{"limits":{"pixels":0}}`)}); err == nil {
 			t.Error("a zero limit is accepted")

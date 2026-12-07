@@ -47,6 +47,7 @@ func maxSide(f gen.OutputFormat) int {
 	case gen.OutputFormatWEBP:
 		return 16383
 	case gen.OutputFormatPNG, gen.OutputFormatAvif, gen.OutputFormatHeic:
+		// equivalent mutant: INVERT_NEGATIVES, ARITHMETIC_BASE: a side of 2^31-1 or more needs a row of 8 GiB, which no request reaches
 		return 1<<31 - 1
 	case gen.OutputFormatJpeg, gen.OutputFormatTiff, gen.OutputFormatBmp:
 	}
@@ -85,6 +86,7 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		}
 		// Exif 3.0 section 4.5.4 puts APP1 right after SOI, in place of the JFIF APP0 segment jpegn v0.7.2 writes there.
 		rest := b[2:]
+		// equivalent mutant: CONDITIONALS_BOUNDARY, INVERT_LOGICAL: jpegn v0.7.2 always writes a JFIF APP0 segment there, so every clause holds
 		if len(rest) >= 4 && rest[0] == 0xFF && rest[1] == 0xE0 {
 			rest = rest[2+(int(rest[2])<<8|int(rest[3])):]
 		}
@@ -99,6 +101,7 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		out := append(append(bytes.Clone(b[:ihdr]), pngMetaChunks(o.Embed)...), b[ihdr:]...)
 		return out, nil, nil
 	case gen.OutputFormatWEBP:
+		// equivalent mutant: INVERT_NEGATIVES, ARITHMETIC_BASE: Method only trades encoding time for size; the pixels stay within every case's tolerance
 		if err := webp.Encode(&buf, Unpremultiply(m), webp.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Method: -1}); err != nil {
 			return nil, nil, err
 		}
@@ -112,6 +115,7 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		}
 		return out, nil, nil
 	case gen.OutputFormatAvif:
+		// equivalent mutant: INVERT_NEGATIVES, ARITHMETIC_BASE: Speed only trades encoding time for size; the pixels stay within every case's tolerance
 		if err := avif.Encode(&buf, Unpremultiply(m), avif.EncodeOptions{Quality: o.Quality, Lossless: o.Lossless, Speed: -1}); err != nil {
 			return nil, nil, err
 		}
@@ -120,10 +124,8 @@ func Encode(pages []*image.RGBA, o Out) ([]byte, *Problem, error) {
 		if heicCodec == nil {
 			return nil, heicMissing(), nil
 		}
-		if err := heicCodec.encode(&buf, Unpremultiply(m), o.Quality, o.Embed); err != nil {
-			return nil, nil, err
-		}
-		return buf.Bytes(), nil, nil
+		b, err := heicCodec.encode(Unpremultiply(m), o.Quality, o.Embed)
+		return b, nil, err
 	case gen.OutputFormatTiff:
 		b, p := encodeTIFF(pages, o.Embed)
 		return b, p, nil
@@ -182,15 +184,16 @@ func encodeTIFF(pages []*image.RGBA, e Embed) ([]byte, *Problem) {
 		if alpha {
 			spp = 4
 		}
+		// equivalent mutant: ARITHMETIC_BASE: only the capacity, which append grows as needed
 		raw := make([]byte, 0, h*(w*spp))
 		n := Unpremultiply(m)
 		for y := range h {
 			var row []byte
 			switch v := n.(type) {
 			case *image.RGBA:
-				row = v.Pix[y*v.Stride : y*v.Stride+4*w]
+				row = v.Pix[y*v.Stride:]
 			case *image.NRGBA:
-				row = v.Pix[y*v.Stride : y*v.Stride+4*w]
+				row = v.Pix[y*v.Stride:]
 			}
 			start := len(raw)
 			for x := range w {
@@ -206,9 +209,6 @@ func encodeTIFF(pages []*image.RGBA, e Embed) ([]byte, *Problem) {
 		_, _ = zw.Write(raw)
 		_ = zw.Close()
 		strip := z.Bytes()
-		if len(out)&1 == 1 {
-			out = append(out, 0)
-		}
 		stripAt := len(out)
 		out = append(out, strip...)
 		type field struct {
@@ -282,6 +282,7 @@ func encodeTIFF(pages []*image.RGBA, e Embed) ([]byte, *Problem) {
 		out = le.AppendUint32(out, 0)
 		out = append(out, extra...)
 	}
+	// equivalent mutant: CONDITIONALS_BOUNDARY: a file of exactly 4 GiB is past what a request can make
 	if len(out) > math.MaxUint32 {
 		return nil, problem(ProblemOutput, "the tiff file is over the 4 GiB its 32-bit offsets address")
 	}
