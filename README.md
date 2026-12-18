@@ -5,6 +5,7 @@
 - Go：`github.com/ZhijieGears/image`；`image.New(数据目录, 配置)` 实现生成的 `gen.Handler`，`Open`、`Handler`、`Manifest` 与 `New` 的签名每个 Gear 都一样，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
 - 单独运行：`gear-image serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
 - 加载单位：水印的默认字体 `font`（Go Regular，随 `golang.org/x/image` 带来），颜色引擎 `lcms2`（编译 `lcms2.wasm` 并写出内置的 ICC），SVG 栅格化 `resvg`（编译 `resvg.wasm`）。默认启动时全部加载，实测 font 0.5 ms、lcms2 88 ms、resvg 0.96 s，一共约 1.03 s、常驻约 4.5 MB（`candidates.yaml` 的 `load`）；配置 `lazy`（例如 `{"lazy":["lcms2"]}`）列出的单位第一次用到时才加载（只由项目选）。测试在启动时加载的方式下跑全部用例；`gear_test.go` 的 `unitCase` 给每个单位指定一条用到它的用例，`TestLazyUnitsLoadOnFirstUse` 在全懒的 Gear 上跑它，再让 8 个请求同时第一次用到它；CI 带 `-race`。没有 `lcms2.wasm` 时 `convertColor` 返回 `gear.data_missing`，别的操作照常。
+- lcms2 与 resvg 经 gearkit 的 WebAssembly 池编译与运行（实例数取 `GOMAXPROCS`）：部署设了 `GEAR_WASM_CACHE`（一个只属于服务账号的目录）时，编出的机器码存在那里，重启后直接读、不再编译；请求的期限（`Gear-Timeout`）到了时，`lcms2.wasm`、`resvg.wasm` 里正在跑的调用一起停下，请求返回 `gear.timeout`，那个实例丢掉、下一次用新的（gearkit 的 README，WebAssembly 一节）。
 - HEIC 默认不编进来：HEIC 里的 HEVC 要经专利池（[Access Advance](https://accessadvance.com/licensing-programs/hevc-advance/)、[Via LA](https://www.via-la.com/licensing-programs/hevc-vvc/)）取得许可，用不用由项目定。项目要 HEIC 时用构建标签 `heic` 编（`go build -tags heic`，`gear-image` 与引用这个模块的程序都一样），带进 gen2brain/h265；不带标签时读写 HEIC 都报 `unsupported`（`HEIC is not built into this Gear: build it with -tags heic`），别的格式照常。用例里要 HEIC 的那些带 `without: {heic: {…}}`：不带标签时期望的结果（值为 `null` 的字段那时不出现），带标签的测试文件 `heic_test.go` 设 `casejson.Built["heic"]`；`go test` 按不带标签的结果跑；`gear.yaml` 声明了 `build_tags: [heic]`，gearcheck（devkit go/v0.15.0 起）再带 `-tags heic` 跑一遍 lint 与全部测试；h265 是纯 Go，CI 不用另装 C 库；`bench/` 的 HEIC 候选自己带着 gen2brain/h265，按带 HEIC 的结果比。
 
 功能目录分给这个 Gear 的功能：
@@ -41,7 +42,7 @@
 
 ## SVG
 
-- 栅格化用 resvg 0.50.0，编成 WebAssembly 的原始文件 `resvg.wasm`，由 wazero 在进程内运行（`resvg/`，实例池在 `wasmpool/`，与 lcms2 共用）；没有它时 svg 输入报 `unsupported`，别的格式照常。
+- 栅格化用 resvg 0.50.0，编成 WebAssembly 的原始文件 `resvg.wasm`，由 wazero 在进程内运行（`resvg/`）；没有它时 svg 输入报 `unsupported`，别的格式照常。
 - 安全：有文档类型声明的文档报 `unsafe`（Go 这边在交给 resvg 之前查，排除实体展开与外部实体）；`<image>` 只画内嵌的 PNG、JPEG、GIF、WebP，文件名、网址与内嵌的 SVG 一律不取；脚本与动画不运行。文字只用 Go Regular（`golang.org/x/image/font/gofont/goregular`，每个实例启动时交给 resvg），别的字体名都落到它。尺寸按文档的 CSS 像素乘 `scale`，先核对上限再画。
 - 构建：`data/resvg` 是一个只导出 C ABI 的 Rust 库（`src/lib.rs`），`Cargo.lock` 钉住全部 crate；配方 `data/recipes.go` 钉住 Rust 1.99.1 各平台的工具链与 `Cargo.lock` 里每个 `.crate` 的 sha256，`data/resvg/build.sh` 离线编出，结果要等于配方钉住的 sha256（两次构建逐字节相同）。`go run ./data/build build resvg DIR` 编出并放进缓存；发布打标签 `data/resvg/0.50.0`。crate 的许可都是 MIT、Apache-2.0、BSD、Zlib 一类，yoke 与 zerofrom 是 Unicode-3.0。
 

@@ -1,4 +1,4 @@
-// Package moxcms runs moxcms.wasm, moxcms 0.9.2 built for WebAssembly by wasm/build.sh, through the Gear's wasmpool:
+// Package moxcms runs moxcms.wasm, moxcms 0.9.2 built for WebAssembly by wasm/build.sh, through gearkit's wasmpool:
 // the candidate moxcms@wasm of the part ICC 转换.
 package moxcms
 
@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/ZhijieGears/gearkit/go/wasmpool"
 	"github.com/ZhijieGears/image/bench/adapt/lcms"
-	"github.com/ZhijieGears/image/wasmpool"
 )
 
 //go:embed moxcms.wasm

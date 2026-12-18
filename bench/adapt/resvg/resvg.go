@@ -3,6 +3,7 @@
 package resvg
 
 import (
+	"context"
 	"runtime"
 	"sync"
 
@@ -44,7 +45,7 @@ func Run(in any) any {
 	if !ok {
 		return nil
 	}
-	s, p := ops.Open(j.doc, j.env)
+	s, p := ops.Open(context.Background(), j.doc, j.env)
 	if p != nil {
 		return nil
 	}

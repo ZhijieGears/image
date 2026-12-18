@@ -1,6 +1,7 @@
 package inputs
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -54,7 +55,7 @@ func ExifJPEG() []byte {
 	if err != nil {
 		panic(err)
 	}
-	r := ops.WriteMetadata(edits, gen.OptString{}, base64.StdEncoding.EncodeToString(JPEG()), ops.Env{Limits: ops.DefaultLimits()})
+	r := ops.WriteMetadata(context.Background(), edits, gen.OptString{}, base64.StdEncoding.EncodeToString(JPEG()), ops.Env{Limits: ops.DefaultLimits()})
 	img, ok := r.Image.Get()
 	if !ok {
 		panic(fmt.Sprint(r.Problems))

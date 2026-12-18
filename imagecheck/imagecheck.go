@@ -2,6 +2,7 @@ package imagecheck
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -49,7 +50,7 @@ func Image(got any, want map[string]any, input string) []string {
 	if _, ok := want["ref"].(string); !ok || len(msgs) > 0 {
 		return msgs
 	}
-	s, p := ops.Open(data, ops.Env{Limits: ops.DefaultLimits()})
+	s, p := ops.Open(context.Background(), data, ops.Env{Limits: ops.DefaultLimits()})
 	if p != nil {
 		return append(msgs, "the output cannot be read: "+p.Error())
 	}

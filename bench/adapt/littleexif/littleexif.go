@@ -1,5 +1,5 @@
-// Package littleexif runs little_exif.wasm, little_exif 0.6.23 built for WebAssembly by wasm/build.sh, through the
-// Gear's wasmpool: the candidate little_exif@wasm of the part EXIF 读写.
+// Package littleexif runs little_exif.wasm, little_exif 0.6.23 built for WebAssembly by wasm/build.sh, through
+// gearkit's wasmpool: the candidate little_exif@wasm of the part EXIF 读写.
 package littleexif
 
 import (
@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/ZhijieGears/gearkit/go/wasmpool"
 	"github.com/ZhijieGears/image/bench/kit"
 	"github.com/ZhijieGears/image/gen"
-	"github.com/ZhijieGears/image/wasmpool"
 )
 
 //go:embed little_exif.wasm

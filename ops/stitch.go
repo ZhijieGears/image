@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"image"
 	"image/draw"
 	"math"
@@ -8,12 +9,12 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-func Stitch(req *gen.StitchRequest, images []string, l Env) (gen.StitchResult, error) {
+func Stitch(ctx context.Context, req *gen.StitchRequest, images []string, l Env) (gen.StitchResult, error) {
 	res := gen.StitchResult{Problems: []gen.ValueProblem{}}
 	var srcs []*Source
 	var pics []*image.RGBA
 	for i, b64 := range images {
-		s, p := Load(b64, l)
+		s, p := Load(ctx, b64, l)
 		var m *image.RGBA
 		if p == nil {
 			m, p = s.Oriented(0, true)

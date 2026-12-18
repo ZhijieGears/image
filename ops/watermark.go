@@ -2,6 +2,7 @@ package ops
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"image"
 	"image/color"
@@ -30,16 +31,19 @@ type oneFace struct{ f *font.Face }
 
 func (o oneFace) ResolveFace(rune) *font.Face { return o.f }
 
-func NewMark(req *gen.WatermarkRequest, def *font.Font, l Env) (*Mark, error) {
+func NewMark(ctx context.Context, req *gen.WatermarkRequest, def *font.Font, l Env) (*Mark, error) {
 	t, hasText := req.Text.Get()
 	if hasText == req.Mark.Set {
 		return nil, &RequestError{Detail: "give either text or mark"}
 	}
 	if req.Mark.Set {
-		s, p := Load(req.Mark.Value, l)
+		s, p := Load(ctx, req.Mark.Value, l)
 		var m *image.RGBA
 		if p == nil {
 			m, p = s.Oriented(0, true)
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 		if p != nil {
 			return nil, &RequestError{Detail: "mark: " + p.Error()}
@@ -278,9 +282,9 @@ func rotate(src *image.RGBA, angle float64) *image.RGBA {
 	return dst
 }
 
-func Watermark(req *gen.WatermarkRequest, mark *Mark, b64 string, l Env) (gen.ImageResult, error) {
+func Watermark(ctx context.Context, req *gen.WatermarkRequest, mark *Mark, b64 string, l Env) (gen.ImageResult, error) {
 	res := gen.ImageResult{Problems: []gen.ValueProblem{}}
-	s, p := Load(b64, l)
+	s, p := Load(ctx, b64, l)
 	if p != nil {
 		res.Problems = ProblemList(p)
 		return res, nil

@@ -102,82 +102,103 @@ func Open(dataDir string, c gearkit.Config) (http.Handler, error) {
 	return Handler(g)
 }
 
-func (g *Gear) Convert(_ context.Context, req *gen.ConvertRequest) (*gen.ConvertOK, error) {
+func (g *Gear) Convert(ctx context.Context, req *gen.ConvertRequest) (*gen.ConvertOK, error) {
 	out := make([]gen.ImagesResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Convert(req, b, g.env)
+		r, err := ops.Convert(ctx, req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.ConvertOK{Results: out}, nil
 }
 
-func (g *Gear) Transform(_ context.Context, req *gen.TransformRequest) (*gen.TransformOK, error) {
+func (g *Gear) Transform(ctx context.Context, req *gen.TransformRequest) (*gen.TransformOK, error) {
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Transform(req, b, g.env)
+		r, err := ops.Transform(ctx, req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.TransformOK{Results: out}, nil
 }
 
-func (g *Gear) Compress(_ context.Context, req *gen.CompressRequest) (*gen.CompressOK, error) {
+func (g *Gear) Compress(ctx context.Context, req *gen.CompressRequest) (*gen.CompressOK, error) {
 	out := make([]gen.CompressResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Compress(req, b, g.env)
+		r, err := ops.Compress(ctx, req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.CompressOK{Results: out}, nil
 }
 
-func (g *Gear) Stitch(_ context.Context, req *gen.StitchRequest) (*gen.StitchOK, error) {
+func (g *Gear) Stitch(ctx context.Context, req *gen.StitchRequest) (*gen.StitchOK, error) {
 	out := make([]gen.StitchResult, len(req.Groups))
 	for i, grp := range req.Groups {
-		r, err := ops.Stitch(req, grp.Images, g.env)
+		r, err := ops.Stitch(ctx, req, grp.Images, g.env)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.StitchOK{Results: out}, nil
 }
 
-func (g *Gear) ReadMetadata(_ context.Context, req *gen.ReadMetadataRequest) (*gen.ReadMetadataOK, error) {
+func (g *Gear) ReadMetadata(ctx context.Context, req *gen.ReadMetadataRequest) (*gen.ReadMetadataOK, error) {
 	out := make([]gen.MetadataResult, len(req.Images))
 	for i, b := range req.Images {
-		out[i] = ops.ReadMetadata(b, g.env)
+		out[i] = ops.ReadMetadata(ctx, b, g.env)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.ReadMetadataOK{Results: out}, nil
 }
 
-func (g *Gear) WriteMetadata(_ context.Context, req *gen.WriteMetadataRequest) (*gen.WriteMetadataOK, error) {
+func (g *Gear) WriteMetadata(ctx context.Context, req *gen.WriteMetadataRequest) (*gen.WriteMetadataOK, error) {
 	edits, err := ops.ExifEdits(req.Exif)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		out[i] = ops.WriteMetadata(edits, req.Xmp, b, g.env)
+		out[i] = ops.WriteMetadata(ctx, edits, req.Xmp, b, g.env)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.WriteMetadataOK{Results: out}, nil
 }
 
-func (g *Gear) StripMetadata(_ context.Context, req *gen.StripMetadataRequest) (*gen.StripMetadataOK, error) {
+func (g *Gear) StripMetadata(ctx context.Context, req *gen.StripMetadataRequest) (*gen.StripMetadataOK, error) {
 	out := make([]gen.StripResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.StripMetadata(req, b, g.env)
+		r, err := ops.StripMetadata(ctx, req, b, g.env)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.StripMetadataOK{Results: out}, nil
 }
@@ -201,26 +222,32 @@ func (g *Gear) ConvertColor(ctx context.Context, req *gen.ConvertColorRequest) (
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.ConvertColorOK{Results: out}, nil
 }
 
-func (g *Gear) Watermark(_ context.Context, req *gen.WatermarkRequest) (*gen.WatermarkOK, error) {
+func (g *Gear) Watermark(ctx context.Context, req *gen.WatermarkRequest) (*gen.WatermarkOK, error) {
 	def, err := g.font()
 	if err != nil {
 		return nil, err
 	}
-	mark, err := ops.NewMark(req, def, g.env)
+	mark, err := ops.NewMark(ctx, req, def, g.env)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]gen.ImageResult, len(req.Images))
 	for i, b := range req.Images {
-		r, err := ops.Watermark(req, mark, b, g.env)
+		r, err := ops.Watermark(ctx, req, mark, b, g.env)
 		if err != nil {
 			return nil, err
 		}
 		out[i] = r
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 	}
 	return &gen.WatermarkOK{Results: out}, nil
 }

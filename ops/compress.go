@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"errors"
 	"image"
 	"math"
@@ -38,9 +39,9 @@ func fitQuality(m *image.RGBA, out Out, lo, hi, maxBytes int) (b []byte, q int, 
 	return best, bestQ, best != nil, nil
 }
 
-func Compress(req *gen.CompressRequest, b64 string, l Env) (gen.CompressResult, error) {
+func Compress(ctx context.Context, req *gen.CompressRequest, b64 string, l Env) (gen.CompressResult, error) {
 	res := gen.CompressResult{Problems: []gen.ValueProblem{}}
-	s, p := Load(b64, l)
+	s, p := Load(ctx, b64, l)
 	if p != nil {
 		res.Problems = ProblemList(p)
 		return res, nil

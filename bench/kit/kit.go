@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"context"
 	"encoding/base64"
 	"image"
 	"os"
@@ -41,7 +42,7 @@ func Data(k map[string]any) []byte {
 
 var env = ops.Env{Limits: ops.DefaultLimits()}
 
-func Open(b []byte) (*ops.Source, *ops.Problem) { return ops.Open(b, env) }
+func Open(b []byte) (*ops.Source, *ops.Problem) { return ops.Open(context.Background(), b, env) }
 
 func Source(k map[string]any) *image.RGBA {
 	if m, ok := k["rgba"].(*image.RGBA); ok {

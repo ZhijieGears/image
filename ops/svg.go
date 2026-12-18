@@ -2,7 +2,6 @@ package ops
 
 import (
 	"bytes"
-	"context"
 	"encoding/xml"
 	"errors"
 	"image"
@@ -57,7 +56,7 @@ func (s *Source) openSVG() *Problem {
 	if err != nil {
 		return problem(ProblemUnsupported, "svg needs the data file resvg.wasm: "+err.Error())
 	}
-	w, h, err := r.Size(context.Background(), s.Data)
+	w, h, err := r.Size(s.ctx, s.Data)
 	if errors.Is(err, resvg.ErrDocument) || (err == nil && (w <= 0 || h <= 0)) {
 		return problem(ProblemCorrupt, "the SVG document cannot be read")
 	}
@@ -84,7 +83,7 @@ func (s *Source) Scale(k float64) *Problem {
 }
 
 func (s *Source) rasterSVG() (image.Image, *Problem) {
-	pix, err := s.svg.Render(context.Background(), s.Data, s.Width, s.Height)
+	pix, err := s.svg.Render(s.ctx, s.Data, s.Width, s.Height)
 	if err != nil {
 		return nil, problem(ProblemCorrupt, err.Error())
 	}

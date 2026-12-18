@@ -2,6 +2,7 @@ package ops
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -24,6 +25,7 @@ import (
 )
 
 type Source struct {
+	ctx       context.Context
 	Format    gen.InputFormat
 	Data      []byte
 	Width     int
@@ -38,7 +40,10 @@ type Source struct {
 	svgH      float64
 }
 
-func Open(b []byte, l Env) (*Source, *Problem) {
+// Open reads one input of a request. The WebAssembly calls of the source (SVG) stop when ctx ends (gearkit/go v0.8.0
+// wasmpool, README section WebAssembly) and then give a Problem, so a caller checks ctx.Err() before taking a Problem
+// as the input's: once the request's time budget is spent, the whole request fails with it (gear.timeout).
+func Open(ctx context.Context, b []byte, l Env) (*Source, *Problem) {
 	if len(b) > l.FileBytes {
 		return nil, problem(ProblemBytes, fmt.Sprintf("%d bytes is over the limit %d", len(b), l.FileBytes))
 	}
@@ -46,7 +51,7 @@ func Open(b []byte, l Env) (*Source, *Problem) {
 	if !ok {
 		return nil, problem(ProblemFormat, "not an image format this Gear reads")
 	}
-	s := &Source{Format: f, Data: b, Pages: 1, limits: l}
+	s := &Source{ctx: ctx, Format: f, Data: b, Pages: 1, limits: l}
 	if p := s.open(); p != nil {
 		return nil, p
 	}

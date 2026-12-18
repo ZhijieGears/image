@@ -1,4 +1,4 @@
-// Package resvg runs resvg.wasm, resvg 0.50.0 built for WebAssembly by data/resvg/build.sh, through wasmpool.
+// Package resvg runs resvg.wasm, resvg 0.50.0 built for WebAssembly by data/resvg/build.sh, through gearkit's wasmpool.
 package resvg
 
 import (
@@ -7,7 +7,7 @@ import (
 	"errors"
 	"math"
 
-	"github.com/ZhijieGears/image/wasmpool"
+	"github.com/ZhijieGears/gearkit/go/wasmpool"
 )
 
 var ErrDocument = errors.New("the SVG document cannot be parsed")
@@ -39,6 +39,8 @@ func New(wasm, font []byte, instances int) (*Renderer, error) {
 	}
 	return &Renderer{pool: p}, nil
 }
+
+func (r *Renderer) Close(ctx context.Context) error { return r.pool.Close(ctx) }
 
 func known(err error) bool { return errors.Is(err, ErrDocument) }
 

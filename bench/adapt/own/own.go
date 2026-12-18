@@ -1,6 +1,7 @@
 package own
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"image"
@@ -107,7 +108,7 @@ func Exif(in any) any {
 		}
 		return ops.ExifTags(s.Exif())
 	case exifWrite:
-		r := ops.WriteMetadata(j.edits, gen.OptString{}, j.b64, ops.Env{Limits: ops.DefaultLimits()})
+		r := ops.WriteMetadata(context.Background(), j.edits, gen.OptString{}, j.b64, ops.Env{Limits: ops.DefaultLimits()})
 		img, ok := r.Image.Get()
 		if !ok {
 			return nil
@@ -142,7 +143,7 @@ func PrepareWatermark(k map[string]any) any {
 	if err != nil {
 		return nil
 	}
-	m, err := ops.NewMark(&req, f, ops.Env{Limits: ops.DefaultLimits()})
+	m, err := ops.NewMark(context.Background(), &req, f, ops.Env{Limits: ops.DefaultLimits()})
 	src := kit.Source(k)
 	if err != nil || src == nil {
 		return nil

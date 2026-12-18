@@ -1,13 +1,13 @@
 module github.com/ZhijieGears/image/bench
 
-go 1.27.4
+go 1.27.5
 
 replace github.com/ZhijieGears/image => ../
 
 require (
 	github.com/HugoSmits86/nativewebp v1.3.0
 	github.com/ZhijieGears/devkit/go v0.15.0
-	github.com/ZhijieGears/gearkit/go v0.5.1
+	github.com/ZhijieGears/gearkit/go v0.8.0
 	github.com/ZhijieGears/image v0.0.0
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/disintegration/imaging v1.6.2
@@ -65,8 +65,8 @@ require (
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
-	golang.org/x/exp v0.0.0-20251017212417-90e834f514db // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/exp v0.0.0-20261109185158-a52e3aef5920 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect

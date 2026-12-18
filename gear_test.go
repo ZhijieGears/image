@@ -5,6 +5,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"go/parser"
+	"go/token"
+	stdimage "image"
+	"image/png"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -17,6 +21,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -632,4 +637,92 @@ func postOK(t *testing.T, url string, body any) (int, string, []byte) {
 		t.Fatal(err)
 	}
 	return code, ct, b
+}
+
+// blurredSVG renders at 1000 by 1000 pixels in about a second, far past a Gear-Timeout of 1 ms.
+const blurredSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000">` +
+	`<filter id="b"><feGaussianBlur stdDeviation="30"/></filter>` +
+	`<g filter="url(#b)"><rect width="500" height="500" fill="red"/><circle cx="700" cy="700" r="250" fill="blue"/></g></svg>`
+
+func TestGearTimeoutStopsWebAssembly(t *testing.T) {
+	s := serverWith(t, dataDir(t), gearkit.Config{})
+	send := func(path string, body any, timeout string) (int, []byte) {
+		t.Helper()
+		b, _ := json.Marshal(body)
+		req, err := http.NewRequest(http.MethodPost, s.URL+path, bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if timeout != "" {
+			req.Header.Set(gearkit.TimeoutHeader, timeout)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		out, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode, out
+	}
+	svg := map[string]any{
+		"images": []any{base64.StdEncoding.EncodeToString([]byte(blurredSVG))},
+		"output": map[string]any{"format": "png"},
+	}
+	if code, body := send("/convert", svg, "1"); code != http.StatusGatewayTimeout || !strings.Contains(string(body), gearkit.CodeTimeout) {
+		t.Errorf("svg under a Gear-Timeout of 1 ms: %d %.200s", code, body)
+	}
+	if code, body := send("/convert", svg, ""); code != http.StatusOK || !strings.Contains(string(body), `"valid":true`) {
+		t.Errorf("svg after a stopped render: %d %.200s", code, body)
+	}
+	big := stdimage.NewRGBA(stdimage.Rect(0, 0, 3000, 3000))
+	for i := range big.Pix {
+		big.Pix[i] = byte(i * 7919 >> 3)
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, big); err != nil {
+		t.Fatal(err)
+	}
+	color := map[string]any{"images": []any{base64.StdEncoding.EncodeToString(b.Bytes())}, "to": "adobe-rgb"}
+	if code, body := send("/color/convert", color, "1"); code != http.StatusGatewayTimeout || !strings.Contains(string(body), gearkit.CodeTimeout) {
+		t.Errorf("color conversion under a Gear-Timeout of 1 ms: %d %.200s", code, body)
+	}
+	if code, body := send("/color/convert", map[string]any{"images": []any{png1}, "to": "gray"}, ""); code != http.StatusOK || !strings.Contains(string(body), `"valid":true`) {
+		t.Errorf("color conversion after a stopped one: %d %.200s", code, body)
+	}
+}
+
+// TestRuntimeComesFromGearkit keeps the Gear's WebAssembly on gearkit's pool, which holds the process's compilation
+// cache and stops calls at their deadline (README of gearkit/go v0.8.0, section WebAssembly).
+func TestRuntimeComesFromGearkit(t *testing.T) {
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && path != "." {
+			if _, err := os.Stat(filepath.Join(path, "go.mod")); err == nil {
+				return filepath.SkipDir
+			}
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, imp := range f.Imports {
+			p, _ := strconv.Unquote(imp.Path.Value)
+			if p == "github.com/tetratelabs/wazero" || strings.HasPrefix(p, "github.com/tetratelabs/wazero/imports") {
+				t.Errorf("%s imports %s: run WebAssembly through github.com/ZhijieGears/gearkit/go/wasmpool", path, p)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }

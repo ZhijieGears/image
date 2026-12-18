@@ -1,14 +1,15 @@
 package ops
 
 import (
+	"context"
 	"image"
 
 	"github.com/ZhijieGears/image/gen"
 )
 
-func Convert(req *gen.ConvertRequest, b64 string, l Env) (gen.ImagesResult, error) {
+func Convert(ctx context.Context, req *gen.ConvertRequest, b64 string, l Env) (gen.ImagesResult, error) {
 	res := gen.ImagesResult{Problems: []gen.ValueProblem{}, Images: []gen.OutImage{}}
-	s, p := Load(b64, l)
+	s, p := Load(ctx, b64, l)
 	if p == nil {
 		p = s.Scale(req.Scale.Or(1))
 	}

@@ -1,5 +1,5 @@
-// Package lcms runs lcms2.wasm, Little CMS 2.20 built for WebAssembly by data/lcms2/build.sh, in wazero v1.12.0
-// (https://github.com/tetratelabs/wazero/tree/v1.12.0).
+// Package lcms runs lcms2.wasm, Little CMS 2.20 built for WebAssembly by data/lcms2/build.sh, through gearkit's
+// wasmpool.
 package lcms
 
 import (
@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ZhijieGears/image/wasmpool"
+	"github.com/ZhijieGears/gearkit/go/wasmpool"
 )
 
 const (
@@ -47,6 +47,8 @@ func New(wasm []byte, instances int) (*Engine, error) {
 	}
 	return &Engine{pool: p}, nil
 }
+
+func (e *Engine) Close(ctx context.Context) error { return e.pool.Close(ctx) }
 
 func known(err error) bool {
 	return errors.Is(err, ErrSource) || errors.Is(err, ErrTarget) || errors.Is(err, ErrPair)

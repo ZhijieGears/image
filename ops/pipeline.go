@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/hex"
 	"image"
@@ -11,7 +12,7 @@ import (
 	"github.com/ZhijieGears/image/gen"
 )
 
-func Load(b64 string, l Env) (*Source, *Problem) {
+func Load(ctx context.Context, b64 string, l Env) (*Source, *Problem) {
 	if len(b64) > base64.StdEncoding.EncodedLen(l.FileBytes) {
 		return nil, problem(ProblemBytes, "the file is over limits.file_bytes")
 	}
@@ -19,7 +20,7 @@ func Load(b64 string, l Env) (*Source, *Problem) {
 	if err != nil {
 		return nil, problem(ProblemCorrupt, "not base64")
 	}
-	return Open(b, l)
+	return Open(ctx, b, l)
 }
 
 func (s *Source) Oriented(i int, orient bool) (*image.RGBA, *Problem) {

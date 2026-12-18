@@ -1,4 +1,4 @@
-// Package libjpegturbo runs jpeg.wasm, libjpeg-turbo 3.2.1 built for WebAssembly by wasm/build.sh, through the Gear's wasmpool:
+// Package libjpegturbo runs jpeg.wasm, libjpeg-turbo 3.2.1 built for WebAssembly by wasm/build.sh, through gearkit's wasmpool:
 // the candidate libjpeg-turbo@wasm of the part JPEG 编码.
 package libjpegturbo
 
@@ -10,9 +10,9 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/ZhijieGears/gearkit/go/wasmpool"
 	"github.com/ZhijieGears/image/bench/kit"
 	"github.com/ZhijieGears/image/ops"
-	"github.com/ZhijieGears/image/wasmpool"
 )
 
 //go:embed jpeg.wasm
