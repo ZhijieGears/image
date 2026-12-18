@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: image
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Decodes, converts, transforms and annotates still images, and reads, writes and removes their metadata. Every
     operation takes a batch of images with one set of options and returns one result per image (per group for
