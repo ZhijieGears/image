@@ -7,7 +7,7 @@ replace github.com/ZhijieGears/image => ../
 require (
 	github.com/HugoSmits86/nativewebp v1.3.0
 	github.com/ZhijieGears/devkit/go v0.15.0
-	github.com/ZhijieGears/gearkit/go v0.8.0
+	github.com/ZhijieGears/gearkit/go v0.9.0
 	github.com/ZhijieGears/image v0.0.0
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/disintegration/imaging v1.6.2

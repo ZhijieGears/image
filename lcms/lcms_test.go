@@ -33,7 +33,7 @@ func engine(t *testing.T) *lcms.Engine {
 	return e
 }
 
-func TestDeadlineStopsATransform(t *testing.T) {
+func TestTransformReturnsAtItsDeadline(t *testing.T) {
 	e := engine(t)
 	srgb, err := e.Builtin(context.Background(), lcms.SRGB)
 	if err != nil {
@@ -79,9 +79,9 @@ func TestDeadlineStopsATransform(t *testing.T) {
 		t.Fatalf("transform of %v under a deadline of %v: %v, want context.DeadlineExceeded", whole, whole/20, err)
 	}
 	if took := time.Since(start); took > whole/2 {
-		t.Errorf("the transform ran %v under a deadline of %v; a whole transform takes %v", took, whole/20, whole)
+		t.Errorf("the transform returned after %v under a deadline of %v; a whole transform takes %v", took, whole/20, whole)
 	}
 	if got, err := transform(context.Background(), small); err != nil || string(got) != string(want) {
-		t.Errorf("transform after a stopped transform: %v %v, want %v", got, err, want)
+		t.Errorf("transform after one past its deadline: %v %v, want %v", got, err, want)
 	}
 }

@@ -40,7 +40,7 @@ type Source struct {
 	svgH      float64
 }
 
-// Open reads one input of a request. The WebAssembly calls of the source (SVG) stop when ctx ends (gearkit/go v0.8.0
+// Open reads one input of a request. The WebAssembly calls of the source (SVG) return when ctx ends (gearkit/go v0.9.0
 // wasmpool, README section WebAssembly) and then give a Problem, so a caller checks ctx.Err() before taking a Problem
 // as the input's: once the request's time budget is spent, the whole request fails with it (gear.timeout).
 func Open(ctx context.Context, b []byte, l Env) (*Source, *Problem) {

@@ -644,7 +644,7 @@ const blurredSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height=
 	`<filter id="b"><feGaussianBlur stdDeviation="30"/></filter>` +
 	`<g filter="url(#b)"><rect width="500" height="500" fill="red"/><circle cx="700" cy="700" r="250" fill="blue"/></g></svg>`
 
-func TestGearTimeoutStopsWebAssembly(t *testing.T) {
+func TestGearTimeoutAnswersBeforeWebAssemblyEnds(t *testing.T) {
 	s := serverWith(t, dataDir(t), gearkit.Config{})
 	send := func(path string, body any, timeout string) (int, []byte) {
 		t.Helper()
@@ -676,7 +676,7 @@ func TestGearTimeoutStopsWebAssembly(t *testing.T) {
 		t.Errorf("svg under a Gear-Timeout of 1 ms: %d %.200s", code, body)
 	}
 	if code, body := send("/convert", svg, ""); code != http.StatusOK || !strings.Contains(string(body), `"valid":true`) {
-		t.Errorf("svg after a stopped render: %d %.200s", code, body)
+		t.Errorf("svg after one past its deadline: %d %.200s", code, body)
 	}
 	big := stdimage.NewRGBA(stdimage.Rect(0, 0, 3000, 3000))
 	for i := range big.Pix {
@@ -691,7 +691,7 @@ func TestGearTimeoutStopsWebAssembly(t *testing.T) {
 		t.Errorf("color conversion under a Gear-Timeout of 1 ms: %d %.200s", code, body)
 	}
 	if code, body := send("/color/convert", map[string]any{"images": []any{png1}, "to": "gray"}, ""); code != http.StatusOK || !strings.Contains(string(body), `"valid":true`) {
-		t.Errorf("color conversion after a stopped one: %d %.200s", code, body)
+		t.Errorf("color conversion after one past its deadline: %d %.200s", code, body)
 	}
 }
 

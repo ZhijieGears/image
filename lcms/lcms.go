@@ -82,7 +82,10 @@ func (e *Engine) Builtin(ctx context.Context, kind int) ([]byte, error) {
 			return err
 		}
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // Space gives the data colour space signature of a profile (ICC.1:2022 table 19, for example "RGB ", "CMYK", "GRAY"),
@@ -104,7 +107,10 @@ func (e *Engine) Space(ctx context.Context, profile []byte) (string, error) {
 		}
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return "", err
+	}
+	return out, nil
 }
 
 func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLayout int, in []byte, n, intent int, flags uint32) ([]byte, error) {
@@ -141,7 +147,10 @@ func (e *Engine) Transform(ctx context.Context, src, dst []byte, inLayout, outLa
 		out, err = m.Read(po, po.N)
 		return err
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func arg[T ~int | ~uint32](n T) uint64 { return uint64(n) }

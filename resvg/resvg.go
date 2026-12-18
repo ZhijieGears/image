@@ -44,8 +44,9 @@ func (r *Renderer) Close(ctx context.Context) error { return r.pool.Close(ctx) }
 
 func known(err error) bool { return errors.Is(err, ErrDocument) }
 
-func (r *Renderer) Size(ctx context.Context, doc []byte) (w, h float64, err error) {
-	err = r.pool.With(ctx, known, func(in *wasmpool.Instance) error {
+func (r *Renderer) Size(ctx context.Context, doc []byte) (float64, float64, error) {
+	var w, h float64
+	err := r.pool.With(ctx, known, func(in *wasmpool.Instance) error {
 		d, err := in.Put(ctx, doc, 0)
 		if err != nil {
 			return err
@@ -71,7 +72,10 @@ func (r *Renderer) Size(ctx context.Context, doc []byte) (w, h float64, err erro
 		h = float64(math.Float32frombits(binary.LittleEndian.Uint32(b[4:])))
 		return nil
 	})
-	return w, h, err
+	if err != nil {
+		return 0, 0, err
+	}
+	return w, h, nil
 }
 
 func (r *Renderer) Render(ctx context.Context, doc []byte, w, h int) ([]byte, error) {
@@ -97,5 +101,8 @@ func (r *Renderer) Render(ctx context.Context, doc []byte, w, h int) ([]byte, er
 		pix, err = in.Read(out, out.N)
 		return err
 	})
-	return pix, err
+	if err != nil {
+		return nil, err
+	}
+	return pix, nil
 }

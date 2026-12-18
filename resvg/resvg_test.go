@@ -39,7 +39,7 @@ const blurred = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="10
 	`<filter id="b"><feGaussianBlur stdDeviation="30"/></filter>` +
 	`<g filter="url(#b)"><rect width="500" height="500" fill="red"/><circle cx="700" cy="700" r="250" fill="blue"/></g></svg>`
 
-func TestDeadlineStopsARender(t *testing.T) {
+func TestRenderReturnsAtItsDeadline(t *testing.T) {
 	r := renderer(t)
 	small := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="red"/></svg>`)
 	render := func(ctx context.Context, doc []byte, side int) ([]byte, error) { return r.Render(ctx, doc, side, side) }
@@ -72,9 +72,9 @@ func TestDeadlineStopsARender(t *testing.T) {
 		t.Fatalf("render of %v under a deadline of %v: %v, want context.DeadlineExceeded", whole, whole/20, err)
 	}
 	if took := time.Since(start); took > whole/2 {
-		t.Errorf("the render ran %v under a deadline of %v; a whole render takes %v", took, whole/20, whole)
+		t.Errorf("the render returned after %v under a deadline of %v; a whole render takes %v", took, whole/20, whole)
 	}
 	if got, err := render(context.Background(), small, 2); err != nil || string(got) != string(want) {
-		t.Errorf("render after a stopped render: %v %v, want %v", got, err, want)
+		t.Errorf("render after one past its deadline: %v %v, want %v", got, err, want)
 	}
 }
